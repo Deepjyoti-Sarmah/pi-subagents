@@ -1,0 +1,2 @@
+{"window":272000,"tokens":151000,"override":true,"compacted":true,"reason":"threshold","settled":true,"modelReqs":3,"sumReqs":1,"requests":"model>model>SUM>model","taskInNextReq":true,"ms":1970}
+{"window":500000,"tokens":151000,"override":true,"compacted":true,"reason":"threshold","settled":true,"modelReqs":3,"sumReqs":1,"requests":"model>model>SUM>model","taskInNextReq":true,"ms":2035}

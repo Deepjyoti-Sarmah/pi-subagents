@@ -1,0 +1,8 @@
+{"window":272000,"tokens":160000,"override":false,"compacted":false,"settled":true,"modelReqs":3,"sumReqs":0,"requests":"model>model>model","taskInNextReq":true,"ms":1883}
+{"window":272000,"tokens":255000,"override":false,"compacted":false,"settled":true,"modelReqs":3,"sumReqs":0,"requests":"model>model>model","taskInNextReq":true,"ms":1896}
+{"window":272000,"tokens":149000,"override":true,"compacted":false,"settled":true,"modelReqs":3,"sumReqs":0,"requests":"model>model>model","taskInNextReq":true,"ms":1788}
+{"window":272000,"tokens":151000,"override":true,"compacted":true,"reason":"threshold","settled":true,"modelReqs":3,"sumReqs":1,"requests":"model>model>SUM>model","taskInNextReq":false,"ms":1699}
+{"window":500000,"tokens":149000,"override":true,"compacted":false,"settled":true,"modelReqs":3,"sumReqs":0,"requests":"model>model>model","taskInNextReq":true,"ms":1693}
+{"window":500000,"tokens":151000,"override":true,"compacted":true,"reason":"threshold","settled":true,"modelReqs":3,"sumReqs":1,"requests":"model>model>SUM>model","taskInNextReq":false,"ms":1675}
+{"window":128000,"tokens":110000,"override":true,"compacted":false,"settled":true,"modelReqs":3,"sumReqs":0,"requests":"model>model>model","taskInNextReq":true,"ms":1728}
+{"window":128000,"tokens":113000,"override":true,"compacted":true,"reason":"threshold","settled":true,"modelReqs":3,"sumReqs":1,"requests":"model>model>SUM>model","taskInNextReq":false,"ms":1690}
