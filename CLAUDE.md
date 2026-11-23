@@ -1,0 +1,22 @@
+# pi-subagents
+
+A subagent supervisor for pi 1.6.0. Read `GLOSSARY.md`, `.scratch/subagents/spec.md`, and your ticket first.
+
+## Rules
+- TypeScript run directly by Node (type stripping): erasable syntax only, explicit `.ts` imports, no runtime dependencies, no `any` outside the pi-API edge.
+- TDD, one vertical slice at a time: write the test, run it, SEE IT FAIL for the right reason, then implement. Record red and green output in the ticket's `## Evidence`.
+- Test only at the two seams in the spec. Run the real pi binary; fake only the model provider and the clock. Never mock our own modules.
+- Tests never call a real model, never read `~/.pi/agent/auth.json`, and never write outside a temp directory or this repo. Every test child gets its own `PI_CODING_AGENT_DIR`.
+- Kill only processes you started, by pid. Never `pkill`/`killall` by name. Never touch `~/Documents/Assigment` or `~/.pi`.
+- No fixed sleeps as assertions: wait for an event with a deadline.
+- A verifier timeout is `unverified`, not a failure and not a pass.
+- Every safety rule needs a mutant: break the rule, show a test fails, restore it.
+- Before reporting: `npm run verify` passes, and no processes or temp directories are left behind.
+- `prototype/` is read-only reference. It encodes measured decisions; do not import it.
+- pi is at `~/.pi/agent/install/releases/1.6.0/node_modules/@earendil-works/pi-coding-agent` (docs in `docs/`). Verify API claims there.
+
+## Agent skills
+### Issue tracker
+Local markdown under `.scratch/`. See `docs/agents/issue-tracker.md`.
+### Domain docs
+Single-context. See `docs/agents/domain.md`.
