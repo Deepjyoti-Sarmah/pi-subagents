@@ -1,0 +1,73 @@
+// A private copy of a root, and the identity of what is in it.
+import { createHash } from "node:crypto";
+import { constants, createReadStream } from "node:fs";
+import * as fs from "node:fs/promises";
+import path from "node:path";
+
+/** Copies `root` to `to` (which must not exist) and returns the copy's tree identity. */
+export async function freeze(root: string, to: string, signal: AbortSignal): Promise<string> {
+  await fs.mkdir(to);
+  for await (const entry of walk(root)) {
+    signal.throwIfAborted();
+    const target = path.join(to, entry.relative);
+    if (entry.kind === "directory") await fs.mkdir(target);
+    else if (entry.kind === "symlink") await fs.symlink(entry.link, target);
+    else await fs.copyFile(entry.absolute, target, constants.COPYFILE_FICLONE);
+  }
+  return treeId(to);
+}
+
+/** Names, kinds, permissions and contents, except the top-level .git, which git itself rewrites. */
+export async function treeId(root: string): Promise<string> {
+  const hash = createHash("sha256");
+  for await (const entry of walk(root)) {
+    if (entry.relative === ".git" || entry.relative.startsWith(".git" + path.sep)) continue;
+    const content = entry.kind === "file" ? await fileId(entry.absolute) : entry.kind === "symlink" ? entry.link : "";
+    hash.update(JSON.stringify([entry.relative, entry.kind, entry.mode, content]) + "\n");
+  }
+  return hash.digest("hex");
+}
+
+interface Entry {
+  relative: string;
+  absolute: string;
+  kind: "directory" | "file" | "symlink";
+  mode: number;
+  link: string;
+}
+
+async function* walk(root: string, below = ""): AsyncGenerator<Entry> {
+  for (const name of (await fs.readdir(path.join(root, below))).sort()) {
+    const relative = path.join(below, name);
+    const absolute = path.join(root, relative);
+    const stat = await fs.lstat(absolute);
+    // A linked worktree's .git file would let git in the copy change the real repository.
+    if (relative === ".git" && !stat.isDirectory()) continue;
+    if (stat.isDirectory()) {
+      yield { relative, absolute, kind: "directory", mode: 0, link: "" };
+      yield* walk(root, relative);
+    } else if (stat.isSymbolicLink()) {
+      yield { relative, absolute, kind: "symlink", mode: 0, link: await portableLink(root, absolute) };
+    } else if (stat.isFile()) {
+      yield { relative, absolute, kind: "file", mode: stat.mode & 0o777, link: "" };
+    } else {
+      throw new Error(`cannot copy special file ${relative}`);
+    }
+  }
+}
+
+/** A link target that means the same in a copy: relative if it stays inside the root, absolute if it leaves. */
+async function portableLink(root: string, absolute: string): Promise<string> {
+  const target = path.resolve(path.dirname(absolute), await fs.readlink(absolute));
+  const real = await fs.realpath(target).catch(() => target);
+  for (const inside of [target, real]) {
+    if (inside === root || inside.startsWith(root + path.sep)) return path.relative(path.dirname(absolute), inside) || ".";
+  }
+  return target;
+}
+
+async function fileId(file: string): Promise<string> {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(file)) hash.update(chunk as Buffer);
+  return hash.digest("hex");
+}

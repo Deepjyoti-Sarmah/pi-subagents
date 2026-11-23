@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createLab, gate, read, within, writeThenFinish } from "./support/lab.ts";
+
+test("spawn resolves before the run ends, and the child really edits a file in its root", async (t) => {
+  const hold = gate();
+  const lab = await createLab(t, async (request) => {
+    if (request.n === 0) await hold.opened;
+    return writeThenFinish("good")(request);
+  });
+  const { id, reused } = await within(lab.supervisor.spawn(lab.assignment()), "spawn");
+  // The model has not answered yet, so the run cannot have ended.
+  assert.equal(reused, false);
+  assert.match(lab.supervisor.check(id).state, /^(starting|running)$/);
+  assert.equal(read(lab.root, "a.txt"), "old");
+  hold.open();
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(read(lab.root, "a.txt"), "good");
+  assert.equal(run?.claim?.summary, "wrote a.txt");
+});
+
+test("with no check, a finished run is unverified", async (t) => {
+  const lab = await createLab(t, writeThenFinish());
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "unverified");
+  assert.equal(run?.claim?.status, "done");
+});
