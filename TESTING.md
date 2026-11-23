@@ -1,0 +1,14 @@
+# Testing rules
+1. **A test must be able to fail.** Each behaviour has a recorded red run before its green run, failing for the stated reason.
+2. **No tautologies.** Expected values come from the spec or a worked literal, never from the code under test. **[checked]** `assert(true)`, comparing an expression with itself, or comparing two literals.
+3. **Not structure-sensitive.** Test through a seam. **[checked]** Tests import only public entry points and `test/support/`. If a behaviour-preserving refactor breaks a test, the test is wrong.
+4. **[checked]** Every test asserts something. No `.only`, `.skip` or `.todo`.
+5. Fake only the model provider and the clock. Real pi, real processes, real files.
+6. A negative test needs a positive control: show the tool works before showing that the guard stops it.
+7. Every safety rule has a mutant that a test catches. A surviving mutant is a missing test.
+8. No sleeping to wait. Wait for an event with a deadline. A flaky test is a bug to diagnose, not to retry.
+9. A verifier that could not run proves nothing. Report `unverified`.
+10. A probe that shows "nothing happened" is suspect until a control shows it can detect the event. (Our first compaction probe reported no compaction because its history was too small.)
+
+## Seams
+S1 Supervisor interface; S2 pi extension (both in the spec). S3 command line of `tools/rules.ts` and `tools/ledger.ts`.
