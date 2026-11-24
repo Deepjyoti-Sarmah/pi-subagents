@@ -61,8 +61,8 @@ async function setTime(file: string, mtimeNs: bigint, tools: Tools, signal: Abor
 
 const isRepository = (entry: Entry): boolean => entry.kind === "directory" && path.basename(entry.relative) === ".git";
 
-/** Files by which a git directory names its worktrees, its work tree or a repository that it is part of. */
-const POINTERS = ["commondir", "gitdir", "worktrees"];
+/** By these a git directory names a repository that it is part of, or its linked worktrees. */
+const POINTERS = ["commondir", "worktrees"];
 
 async function detachRepository(git: string, tools: Tools, signal: AbortSignal): Promise<void> {
   for (const name of POINTERS) await fs.rm(path.join(git, name), { recursive: true, force: true });

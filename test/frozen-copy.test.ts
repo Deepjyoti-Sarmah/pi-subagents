@@ -269,8 +269,9 @@ test("git in the copy does not reach the linked worktrees of its repository", as
   const linked = path.join(lab.dir, "linked");
   repository(lab.root);
   git(lab.root, "worktree", "add", "-q", linked);
-  await judged(lab, sh(`git worktree remove --force ${linked}`));
-  assert.equal(fs.existsSync(linked), true, "a check removed a real worktree");
+  const before = read(linked, ".git");
+  await judged(lab, sh("git worktree repair"));
+  assert.equal(read(linked, ".git"), before, "a check rewrote a real worktree");
 });
 
 test("making, judging and discarding a copy changes nothing that its links lead to", async (t) => {
