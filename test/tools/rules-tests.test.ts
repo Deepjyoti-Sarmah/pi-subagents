@@ -51,6 +51,10 @@ const rejected: Rejected[] = [
   empty("a function merely named assert", 'const assertThing = (): void => undefined;\ntest("x", () => assertThing());', 'import { test } from "node:test";\n'),
   empty("a regex test instead of an assertion", 'test("x", () => { /x/.test("x"); });', 'import { test } from "node:test";\n'),
   empty("an assertion that is not called", 'test("x", () => { void assert.equal; });'),
+  skipped("options of an intersection type", `const options: { skip: boolean } & { timeout: number } = { skip: true, timeout: 1 };\ntest("x", options, ${BODY});`),
+  skipped("options that may be absent", `const make = (): { skip: boolean } | undefined => ({ skip: true });\ntest("x", make(), ${BODY});`),
+  empty("a diagnostic instead of an assertion", 'test("x", (t) => { t.diagnostic("x"); });', 'import { test } from "node:test";\n'),
+  empty("a type of this project named like the test context's assertions", 'interface TestContextAssert { ok(value: unknown): void }\nconst own: TestContextAssert = { ok: () => undefined };\ntest("x", () => { own.ok(process.pid); });', 'import { test } from "node:test";\n'),
   empty("helpers that call each other and assert nothing", 'function a(n: number): void { if (n > 0) b(n - 1); }\nfunction b(n: number): void { a(n); }\ntest("x", () => a(1));', 'import { test } from "node:test";\n'),
   tautology("assert(true)"),
   tautology("assert.ok(`a${1}`)"),
@@ -74,6 +78,7 @@ const rejected: Rejected[] = [
   ["a test importing an internal type", "test-seam", { "src/core/a.ts": "export type A = number;", ...file('import type { A } from "../src/core/a.ts";\ntest("x", () => { const a: A = process.pid; assert.equal(a, 1); });') }],
   ["a test importing by absolute path", "test-seam", file('import "/tmp/x.ts";\ntest("x", () => { assert.equal(process.pid, 1); });')],
   ["a test importing through a subpath import", "test-seam", { "package.json": '{"type":"module","imports":{"#core":"./src/core/a.ts"}}', "src/core/a.ts": "export const a = (): number => 1;", ...file('import { a } from "#core";\ntest("x", () => { assert.equal(a(), 1); });') }],
+  ["a test importing a package whose path only contains an allowed name", "test-seam", file('import "x/typebox/y";\ntest("x", () => { assert.equal(process.pid, 1); });')],
   ["a test importing another package", "test-seam", file('import ts from "typescript";\ntest("x", () => { assert.equal(ts.version, "x"); });')],
 ];
 
@@ -101,6 +106,13 @@ const accepted: Accepted[] = [
   ["a value compared with a literal", file('test("x", () => { assert.equal(process.pid, 1); assert.deepEqual([process.pid], [1]); });')],
   ["typebox and pi in a test", file('import { piVersion } from "@earendil-works/pi-coding-agent";\nimport { Type } from "typebox";\ntest("x", () => { assert.equal(piVersion, Type.String()); });')],
   ["an assertion in a callback given by name", file('const check = (n: number): void => assert.equal(n, process.pid);\ntest("x", () => { [1].forEach(check); });')],
+  ["functions of this project named skip, only and todo", file('function skip(): void { void process.pid; }\nfunction only(): void { skip(); }\nfunction todo(): void { only(); }\ntest("x", () => { todo(); assert.equal(process.pid, 1); });')],
+  ["reading a skip option", file('import type { TestOptions } from "node:test";\nconst read = (options: TestOptions): unknown => options.skip;\ntest("x", () => { assert.equal(read({}), process.pid); });')],
+  ["helpers below a directory named like the declarations of node:test", { "test/support/@types/node/test.d.ts/a.ts": "export function skip(): void { void process.pid; }\nexport interface TestContextAssert { ok(value: unknown): void }", ...file('import { skip, type TestContextAssert } from "./support/@types/node/test.d.ts/a.ts";\nconst own: TestContextAssert = { ok: () => undefined };\ntest("x", () => { skip(); own.ok(true); assert.equal(process.pid, 1); });') }],
+  ["helpers below a directory named like the declarations of node:assert", { "test/support/@types/node/assert.d.ts/a.ts": "export function ok(value: unknown): void { void value; }", ...file('import { ok } from "./support/@types/node/assert.d.ts/a.ts";\ntest("x", () => { ok(true); assert.equal(process.pid, 1); });') }],
+  ["a template of a literal and a value", file('test("x", () => { assert.ok(`a${1}${process.pid}`); });')],
+  ["a literal compared with a value", file('test("x", () => { assert.equal(1, process.pid); });')],
+  ["a message that is the value", file('test("x", () => { const v = process.title; assert.ok(v, v); });')],
   ["test helpers importing each other", { "test/support/a.ts": "export const a = 1;", "test/support/b.ts": 'export { a } from "./a.ts";', ...file('import { a } from "./support/b.ts";\ntest("x", () => { assert.equal(process.pid, a); });') }],
 ];
 

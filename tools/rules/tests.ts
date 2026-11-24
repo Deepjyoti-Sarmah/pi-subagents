@@ -18,8 +18,7 @@ function nameOf(declaration: ts.Declaration): string {
 
 function classifyTestFunction(declaration: ts.Declaration | undefined): TestCall | null {
   if (declaration === undefined || !isFrom(declaration, /\/@types\/node\/test\.d\.ts$/)) return null;
-  const isContext = ts.isMethodSignature(declaration) && ts.isInterfaceDeclaration(declaration.parent) && declaration.parent.name.text === "TestContext";
-  if (!ts.isFunctionDeclaration(declaration) && !isContext) return null;
+  if (!ts.isFunctionDeclaration(declaration) && !ts.isMethodSignature(declaration)) return null;
   const name = nameOf(declaration);
   if (SKIPS.includes(name)) return "skip";
   return name === "test" || name === "suite" ? name : null;
@@ -33,16 +32,14 @@ function classifyCall(node: ts.Node, checker: ts.TypeChecker): TestCall | null {
 function findAssertion(node: ts.Node, checker: ts.TypeChecker): string | null {
   if (!ts.isCallExpression(node)) return null;
   const declaration = checker.getResolvedSignature(node)?.declaration;
-  if (declaration === undefined || ts.isJSDocSignature(declaration)) return null;
+  if (declaration === undefined) return null;
   const isSnapshot = isFrom(declaration, /\/@types\/node\/test\.d\.ts$/) && ts.isInterfaceDeclaration(declaration.parent) && declaration.parent.name.text === "TestContextAssert";
   return isSnapshot || isFrom(declaration, /\/@types\/node\/assert(\/strict)?\.d\.ts$/) ? nameOf(declaration) : null;
 }
 
 /** The functions of this project that an expression stands for. */
-function findFunctions(node: ts.Node, checker: ts.TypeChecker): ts.Node[] {
-  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return [node];
-  const signatures = ts.isExpression(node) ? checker.getTypeAtLocation(node).getCallSignatures() : [];
-  return signatures.flatMap(({ declaration }) => declaration !== undefined && !declaration.getSourceFile().isDeclarationFile ? [declaration] : []);
+function findFunctions(node: ts.Expression, checker: ts.TypeChecker): ts.Node[] {
+  return checker.getTypeAtLocation(node).getCallSignatures().flatMap(({ declaration }) => declaration === undefined ? [] : [declaration]);
 }
 
 /** True when the node, or any function of this project that it calls or passes on, holds what is wanted. */
@@ -63,7 +60,8 @@ function reaches(start: ts.Node, isWanted: (node: ts.Node) => boolean, checker: 
 
 function hasSkipOption(call: ts.CallExpression, checker: ts.TypeChecker): boolean {
   return call.arguments.map((argument) => checker.getTypeAtLocation(argument))
-    .filter((type) => type.getCallSignatures().length === 0 && (type.flags & ts.TypeFlags.Object) !== 0)
+    .flatMap((type) => type.isUnion() ? type.types : [type])
+    .filter((type) => type.getCallSignatures().length === 0)
     .some((type) => SKIPS.some((name) => type.getProperty(name) !== undefined));
 }
 
@@ -98,7 +96,6 @@ function checkTautology(call: ts.CallExpression, assertion: string, report: Repo
 
 /** Naming a skip is enough to be refused, so binding or storing one first does not hide it. */
 function isSkipReference(node: ts.Node, checker: ts.TypeChecker): boolean {
-  if (!ts.isIdentifier(node) && !ts.isStringLiteralLike(node)) return false;
   return checker.getSymbolAtLocation(node)?.declarations?.some((declaration) => classifyTestFunction(declaration) === "skip") === true;
 }
 

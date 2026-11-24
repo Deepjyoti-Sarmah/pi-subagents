@@ -1,0 +1,680 @@
+TAP version 13
+# Subtest: rejects test.only
+ok 1 - rejects test.only
+  ---
+  duration_ms: 5.617382
+  type: 'test'
+  ...
+# Subtest: rejects test.todo
+ok 2 - rejects test.todo
+  ---
+  duration_ms: 0.270035
+  type: 'test'
+  ...
+# Subtest: rejects the only option
+ok 3 - rejects the only option
+  ---
+  duration_ms: 0.167205
+  type: 'test'
+  ...
+# Subtest: rejects the todo option
+ok 4 - rejects the todo option
+  ---
+  duration_ms: 0.190176
+  type: 'test'
+  ...
+# Subtest: rejects a quoted skip key
+ok 5 - rejects a quoted skip key
+  ---
+  duration_ms: 0.161377
+  type: 'test'
+  ...
+# Subtest: rejects a computed skip key
+ok 6 - rejects a computed skip key
+  ---
+  duration_ms: 0.128789
+  type: 'test'
+  ...
+# Subtest: rejects options in a variable
+ok 7 - rejects options in a variable
+  ---
+  duration_ms: 0.150508
+  type: 'test'
+  ...
+# Subtest: rejects options spread from a variable
+ok 8 - rejects options spread from a variable
+  ---
+  duration_ms: 0.118277
+  type: 'test'
+  ...
+# Subtest: rejects shorthand skip
+ok 9 - rejects shorthand skip
+  ---
+  duration_ms: 0.156105
+  type: 'test'
+  ...
+# Subtest: rejects it.skip
+ok 10 - rejects it.skip
+  ---
+  duration_ms: 0.330199
+  type: 'test'
+  ...
+# Subtest: rejects it.only
+ok 11 - rejects it.only
+  ---
+  duration_ms: 0.176006
+  type: 'test'
+  ...
+# Subtest: rejects describe.skip
+ok 12 - rejects describe.skip
+  ---
+  duration_ms: 0.129895
+  type: 'test'
+  ...
+# Subtest: rejects describe.only
+ok 13 - rejects describe.only
+  ---
+  duration_ms: 0.141251
+  type: 'test'
+  ...
+# Subtest: rejects describe with a skip option
+ok 14 - rejects describe with a skip option
+  ---
+  duration_ms: 0.083848
+  type: 'test'
+  ...
+# Subtest: rejects suite.skip
+ok 15 - rejects suite.skip
+  ---
+  duration_ms: 0.062718
+  type: 'test'
+  ...
+# Subtest: rejects t.skip()
+ok 16 - rejects t.skip()
+  ---
+  duration_ms: 0.056288
+  type: 'test'
+  ...
+# Subtest: rejects t.runOnly()
+ok 17 - rejects t.runOnly()
+  ---
+  duration_ms: 0.055593
+  type: 'test'
+  ...
+# Subtest: rejects test.skip given a plain function type
+ok 18 - rejects test.skip given a plain function type
+  ---
+  duration_ms: 0.082307
+  type: 'test'
+  ...
+# Subtest: rejects t.todo()
+ok 19 - rejects t.todo()
+  ---
+  duration_ms: 0.057681
+  type: 'test'
+  ...
+# Subtest: rejects t.skip under another name
+ok 20 - rejects t.skip under another name
+  ---
+  duration_ms: 0.056779
+  type: 'test'
+  ...
+# Subtest: rejects a subtest with a skip option
+ok 21 - rejects a subtest with a skip option
+  ---
+  duration_ms: 0.055458
+  type: 'test'
+  ...
+# Subtest: rejects a subtest with a quoted only option
+ok 22 - rejects a subtest with a quoted only option
+  ---
+  duration_ms: 0.188253
+  type: 'test'
+  ...
+# Subtest: rejects an aliased import
+ok 23 - rejects an aliased import
+  ---
+  duration_ms: 0.075385
+  type: 'test'
+  ...
+# Subtest: rejects a directly imported skip
+ok 24 - rejects a directly imported skip
+  ---
+  duration_ms: 0.058696
+  type: 'test'
+  ...
+# Subtest: rejects a namespace import
+ok 25 - rejects a namespace import
+  ---
+  duration_ms: 0.086031
+  type: 'test'
+  ...
+# Subtest: rejects a default import
+ok 26 - rejects a default import
+  ---
+  duration_ms: 0.067544
+  type: 'test'
+  ...
+# Subtest: rejects a skip stored in a variable
+ok 27 - rejects a skip stored in a variable
+  ---
+  duration_ms: 0.057644
+  type: 'test'
+  ...
+# Subtest: rejects a destructured skip
+ok 28 - rejects a destructured skip
+  ---
+  duration_ms: 0.057075
+  type: 'test'
+  ...
+# Subtest: rejects a skip by element access
+ok 29 - rejects a skip by element access
+  ---
+  duration_ms: 0.054712
+  type: 'test'
+  ...
+# Subtest: rejects a skip by element access that is not called
+ok 30 - rejects a skip by element access that is not called
+  ---
+  duration_ms: 0.055483
+  type: 'test'
+  ...
+# Subtest: rejects an empty it
+ok 31 - rejects an empty it
+  ---
+  duration_ms: 0.071211
+  type: 'test'
+  ...
+# Subtest: rejects an empty aliased test
+ok 32 - rejects an empty aliased test
+  ---
+  duration_ms: 0.053362
+  type: 'test'
+  ...
+# Subtest: rejects an empty test from a namespace
+ok 33 - rejects an empty test from a namespace
+  ---
+  duration_ms: 0.085055
+  type: 'test'
+  ...
+# Subtest: rejects an empty test from a default import
+ok 34 - rejects an empty test from a default import
+  ---
+  duration_ms: 0.057038
+  type: 'test'
+  ...
+# Subtest: rejects a test with no body
+ok 35 - rejects a test with no body
+  ---
+  duration_ms: 0.057421
+  type: 'test'
+  ...
+# Subtest: rejects a suite with no test
+ok 36 - rejects a suite with no test
+  ---
+  duration_ms: 0.076769
+  type: 'test'
+  ...
+# Subtest: rejects an empty test in a suite
+ok 37 - rejects an empty test in a suite
+  ---
+  duration_ms: 0.068755
+  type: 'test'
+  ...
+# Subtest: rejects an empty subtest
+ok 38 - rejects an empty subtest
+  ---
+  duration_ms: 0.052954
+  type: 'test'
+  ...
+# Subtest: rejects a named body that asserts nothing
+ok 39 - rejects a named body that asserts nothing
+  ---
+  duration_ms: 0.075375
+  type: 'test'
+  ...
+# Subtest: rejects a helper that asserts nothing
+ok 40 - rejects a helper that asserts nothing
+  ---
+  duration_ms: 0.056441
+  type: 'test'
+  ...
+# Subtest: rejects a function merely named assert
+ok 41 - rejects a function merely named assert
+  ---
+  duration_ms: 0.046517
+  type: 'test'
+  ...
+# Subtest: rejects a regex test instead of an assertion
+ok 42 - rejects a regex test instead of an assertion
+  ---
+  duration_ms: 0.045971
+  type: 'test'
+  ...
+# Subtest: rejects an assertion that is not called
+ok 43 - rejects an assertion that is not called
+  ---
+  duration_ms: 0.047625
+  type: 'test'
+  ...
+# Subtest: rejects options of an intersection type
+not ok 44 - rejects options of an intersection type
+  ---
+  duration_ms: 2.39597
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:68:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:68:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects options that may be absent
+not ok 45 - rejects options that may be absent
+  ---
+  duration_ms: 0.519467
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:68:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:68:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a diagnostic instead of an assertion
+ok 46 - rejects a diagnostic instead of an assertion
+  ---
+  duration_ms: 0.101219
+  type: 'test'
+  ...
+# Subtest: rejects a type of this project named like the test context's assertions
+ok 47 - rejects a type of this project named like the test context's assertions
+  ---
+  duration_ms: 0.056854
+  type: 'test'
+  ...
+# Subtest: rejects helpers that call each other and assert nothing
+ok 48 - rejects helpers that call each other and assert nothing
+  ---
+  duration_ms: 0.04732
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert(true)
+ok 49 - rejects the tautology assert(true)
+  ---
+  duration_ms: 0.046195
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.ok(`a${1}`)
+ok 50 - rejects the tautology assert.ok(`a${1}`)
+  ---
+  duration_ms: 0.04562
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.equal(`a${1}`, `b${2}`)
+ok 51 - rejects the tautology assert.equal(`a${1}`, `b${2}`)
+  ---
+  duration_ms: 0.053766
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert("x")
+ok 52 - rejects the tautology assert("x")
+  ---
+  duration_ms: 0.049527
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.ok(1)
+ok 53 - rejects the tautology assert.ok(1)
+  ---
+  duration_ms: 0.043834
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.ok((true))
+ok 54 - rejects the tautology assert.ok((true))
+  ---
+  duration_ms: 0.043929
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.ok(!false)
+ok 55 - rejects the tautology assert.ok(!false)
+  ---
+  duration_ms: 0.045592
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.equal(-1, -1)
+ok 56 - rejects the tautology assert.equal(-1, -1)
+  ---
+  duration_ms: 0.044806
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.equal(undefined, undefined)
+ok 57 - rejects the tautology assert.equal(undefined, undefined)
+  ---
+  duration_ms: 0.058577
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.equal((v), v)
+ok 58 - rejects the tautology assert.equal((v), v)
+  ---
+  duration_ms: 0.0453
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.deepEqual(v, v)
+ok 59 - rejects the tautology assert.deepEqual(v, v)
+  ---
+  duration_ms: 0.048443
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.notEqual(undefined, 1)
+ok 60 - rejects the tautology assert.notEqual(undefined, 1)
+  ---
+  duration_ms: 0.045483
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.strictEqual(null, null)
+ok 61 - rejects the tautology assert.strictEqual(null, null)
+  ---
+  duration_ms: 0.044937
+  type: 'test'
+  ...
+# Subtest: rejects a tautology through an aliased assert
+ok 62 - rejects a tautology through an aliased assert
+  ---
+  duration_ms: 0.046432
+  type: 'test'
+  ...
+# Subtest: rejects a tautology through a named assert
+ok 63 - rejects a tautology through a named assert
+  ---
+  duration_ms: 0.04799
+  type: 'test'
+  ...
+# Subtest: rejects a tautology through t.assert
+ok 64 - rejects a tautology through t.assert
+  ---
+  duration_ms: 0.04548
+  type: 'test'
+  ...
+# Subtest: rejects a test importing a tool's internals
+ok 65 - rejects a test importing a tool's internals
+  ---
+  duration_ms: 0.100891
+  type: 'test'
+  ...
+# Subtest: rejects a test helper importing internals
+ok 66 - rejects a test helper importing internals
+  ---
+  duration_ms: 0.050884
+  type: 'test'
+  ...
+# Subtest: rejects a test importing internals dynamically
+ok 67 - rejects a test importing internals dynamically
+  ---
+  duration_ms: 0.04689
+  type: 'test'
+  ...
+# Subtest: rejects a test importing an internal type
+ok 68 - rejects a test importing an internal type
+  ---
+  duration_ms: 0.048654
+  type: 'test'
+  ...
+# Subtest: rejects a test importing by absolute path
+ok 69 - rejects a test importing by absolute path
+  ---
+  duration_ms: 0.078086
+  type: 'test'
+  ...
+# Subtest: rejects a test importing through a subpath import
+ok 70 - rejects a test importing through a subpath import
+  ---
+  duration_ms: 0.046619
+  type: 'test'
+  ...
+# Subtest: rejects a test importing a package whose path only contains an allowed name
+ok 71 - rejects a test importing a package whose path only contains an allowed name
+  ---
+  duration_ms: 0.088813
+  type: 'test'
+  ...
+# Subtest: rejects a test importing another package
+ok 72 - rejects a test importing another package
+  ---
+  duration_ms: 0.072703
+  type: 'test'
+  ...
+# Subtest: accepts an assertion in a helper
+ok 73 - accepts an assertion in a helper
+  ---
+  duration_ms: 0.122158
+  type: 'test'
+  ...
+# Subtest: accepts an assertion two helpers deep
+ok 74 - accepts an assertion two helpers deep
+  ---
+  duration_ms: 0.045299
+  type: 'test'
+  ...
+# Subtest: accepts an assertion in an imported helper
+ok 75 - accepts an assertion in an imported helper
+  ---
+  duration_ms: 0.042884
+  type: 'test'
+  ...
+# Subtest: accepts a recursive helper
+ok 76 - accepts a recursive helper
+  ---
+  duration_ms: 0.059468
+  type: 'test'
+  ...
+# Subtest: accepts a template of a value
+ok 77 - accepts a template of a value
+  ---
+  duration_ms: 0.043511
+  type: 'test'
+  ...
+# Subtest: accepts a body that has a property named only
+ok 78 - accepts a body that has a property named only
+  ---
+  duration_ms: 0.042593
+  type: 'test'
+  ...
+# Subtest: accepts the entry files imported by a test
+ok 79 - accepts the entry files imported by a test
+  ---
+  duration_ms: 0.04396
+  type: 'test'
+  ...
+# Subtest: accepts a named test body
+ok 80 - accepts a named test body
+  ---
+  duration_ms: 0.047875
+  type: 'test'
+  ...
+# Subtest: accepts a named arrow body
+ok 81 - accepts a named arrow body
+  ---
+  duration_ms: 0.056407
+  type: 'test'
+  ...
+# Subtest: accepts a snapshot
+ok 82 - accepts a snapshot
+  ---
+  duration_ms: 0.053705
+  type: 'test'
+  ...
+# Subtest: accepts t.assert.ok
+ok 83 - accepts t.assert.ok
+  ---
+  duration_ms: 0.04311
+  type: 'test'
+  ...
+# Subtest: accepts assert called directly
+ok 84 - accepts assert called directly
+  ---
+  duration_ms: 0.041808
+  type: 'test'
+  ...
+# Subtest: accepts a named assert import
+ok 85 - accepts a named assert import
+  ---
+  duration_ms: 0.041978
+  type: 'test'
+  ...
+# Subtest: accepts a regex's own test method
+ok 86 - accepts a regex's own test method
+  ---
+  duration_ms: 0.059366
+  type: 'test'
+  ...
+# Subtest: accepts an object's own skip and test methods
+ok 87 - accepts an object's own skip and test methods
+  ---
+  duration_ms: 0.043708
+  type: 'test'
+  ...
+# Subtest: accepts options without skip, only or todo
+ok 88 - accepts options without skip, only or todo
+  ---
+  duration_ms: 0.041752
+  type: 'test'
+  ...
+# Subtest: accepts subtests
+ok 89 - accepts subtests
+  ---
+  duration_ms: 0.040305
+  type: 'test'
+  ...
+# Subtest: accepts a suite with tests
+ok 90 - accepts a suite with tests
+  ---
+  duration_ms: 0.04237
+  type: 'test'
+  ...
+# Subtest: accepts tests made in a loop
+ok 91 - accepts tests made in a loop
+  ---
+  duration_ms: 0.046389
+  type: 'test'
+  ...
+# Subtest: accepts rejects and throws
+ok 92 - accepts rejects and throws
+  ---
+  duration_ms: 0.04216
+  type: 'test'
+  ...
+# Subtest: accepts a value compared with a literal
+ok 93 - accepts a value compared with a literal
+  ---
+  duration_ms: 0.041169
+  type: 'test'
+  ...
+# Subtest: accepts typebox and pi in a test
+ok 94 - accepts typebox and pi in a test
+  ---
+  duration_ms: 0.043972
+  type: 'test'
+  ...
+# Subtest: accepts an assertion in a callback given by name
+ok 95 - accepts an assertion in a callback given by name
+  ---
+  duration_ms: 0.041647
+  type: 'test'
+  ...
+# Subtest: accepts functions of this project named skip, only and todo
+ok 96 - accepts functions of this project named skip, only and todo
+  ---
+  duration_ms: 0.041102
+  type: 'test'
+  ...
+# Subtest: accepts reading a skip option
+ok 97 - accepts reading a skip option
+  ---
+  duration_ms: 0.041205
+  type: 'test'
+  ...
+# Subtest: accepts helpers below a directory named like the declarations of node:test
+ok 98 - accepts helpers below a directory named like the declarations of node:test
+  ---
+  duration_ms: 0.041398
+  type: 'test'
+  ...
+# Subtest: accepts helpers below a directory named like the declarations of node:assert
+ok 99 - accepts helpers below a directory named like the declarations of node:assert
+  ---
+  duration_ms: 0.043279
+  type: 'test'
+  ...
+# Subtest: accepts a template of a literal and a value
+ok 100 - accepts a template of a literal and a value
+  ---
+  duration_ms: 0.057078
+  type: 'test'
+  ...
+# Subtest: accepts a literal compared with a value
+ok 101 - accepts a literal compared with a value
+  ---
+  duration_ms: 0.042892
+  type: 'test'
+  ...
+# Subtest: accepts a message that is the value
+ok 102 - accepts a message that is the value
+  ---
+  duration_ms: 0.049088
+  type: 'test'
+  ...
+# Subtest: accepts test helpers importing each other
+ok 103 - accepts test helpers importing each other
+  ---
+  duration_ms: 0.052269
+  type: 'test'
+  ...
+1..103
+# tests 103
+# suites 0
+# pass 101
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7599.089112

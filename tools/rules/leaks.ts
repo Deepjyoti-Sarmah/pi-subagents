@@ -22,7 +22,7 @@ export function leaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecke
     const matching = expected.types.filter((member) => checker.isTypeAssignableTo(actual, member));
     return matching.length > 0 && matching.every((member) => leaks(actual, member, checker, depth));
   }
-  if (!has(actual, STRUCTURED) || !has(expected, STRUCTURED)) return false;
+  if (!has(actual, STRUCTURED) && !has(expected, STRUCTURED)) return false;
   if (isReference(actual) && isReference(expected) && actual.target === expected.target) return argumentLeaks(checker.getTypeArguments(actual), checker.getTypeArguments(expected), checker, depth);
   return mappedLeaks(actual, expected, checker, depth) || awaitedLeaks(actual, expected, checker, depth) || elementLeaks(actual, expected, checker, depth) || signatureLeaks(actual, expected, checker, depth) || indexLeaks(actual, expected, checker, depth) || propertyLeaks(actual, expected, checker, depth);
 }

@@ -94,3 +94,22 @@ test("the working directory does not change the result for a named project", (t)
     assert.match(result.output, /src\/adapters\/x\/a\.ts:1 \[no-any\]/);
   }
 });
+
+test("a test that asserts nothing and a suite that has no test are each called what they are", (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-"));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  writeProject(base, { "test/a.test.ts": 'import { describe, test } from "node:test";\ntest("x", () => undefined);\ndescribe("d", () => undefined);' });
+  const { output } = runRules([base]);
+  assert.match(output, /a\.test\.ts:2.*this test asserts nothing/);
+  assert.match(output, /a\.test\.ts:3.*this suite has no test/);
+});
+
+test("a project reached through a link is checked", (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-"));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const [real, link] = [path.join(base, "real"), path.join(base, "link")];
+  fs.mkdirSync(real);
+  writeProject(real, { "src/core/a.ts": "export const a = 1;" });
+  fs.symlinkSync(real, link);
+  assert.deepEqual(runRules([link]), { status: 0, output: `${link}: rules ok\n` });
+});

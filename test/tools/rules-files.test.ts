@@ -47,6 +47,8 @@ const accepted: Accepted[] = [
   ["files that are not source", { ...clean, "README.md": "x", "src/core/notes.json": "{}", "docs/probe.mjs": "x", "prototype/a.ts": "const a: any = 1;", ".scratch/a.js": "x", LICENSE: "x", ".gitignore": "x", "src/core/notes.txt": "x", "docs/.a/b": "x", "node_modules/zed/index.js": "x" }],
   ["an exact version", { ...clean, "package.json": '{"devDependencies":{"x":"1.2.3"}}' }],
   ["a project with every source folder", { ...clean, "test/support/h.ts": "export const h = 1;", "tools/t.ts": "export const t = 1;" }],
+  ["a file whose name only contains .mts", { "src/core/a.mts.ts": "export const a = 1;" }],
+  ["prototype code that a tool uses, which is not checked", { ...clean, "tools/a.ts": 'import { p } from "../prototype/src/p.ts";\nexport const a = p;', "prototype/src/p.ts": "export const p = JSON.parse(\"1\") as number;" }],
 ];
 
 testProjects(rejected, accepted);

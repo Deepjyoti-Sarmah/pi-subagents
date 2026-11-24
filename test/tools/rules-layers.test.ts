@@ -1,5 +1,9 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { type Accepted, type Rejected, testProjects } from "../support/rules.ts";
+import { test } from "node:test";
+import { type Accepted, type Rejected, runRules, testProjects, writeProject } from "../support/rules.ts";
 
 const value = "export const v = 1;";
 const uses = (from: string) => `import { v } from "${from}";\nexport const w = v;`;
@@ -142,6 +146,9 @@ const rejected: Rejected[] = [
   ["a cycle of inline type imports, which still load the module", "cycle", { "src/core/a.ts": 'import { type B } from "./b.ts";\nexport type A = { b?: B };\nexport const a = 1;', "src/core/b.ts": 'import { a, type A } from "./a.ts";\nexport type B = { a?: A };\nexport const b = a;' }],
   ["a cycle of three", "cycle", { "src/core/a.ts": 'import { b } from "./b.ts";\nexport const a = (): unknown => b;', "src/core/b.ts": 'import { c } from "./c.ts";\nexport const b = (): unknown => c;', "src/core/c.ts": 'import { a } from "./a.ts";\nexport const c = (): unknown => a;' }],
   ["an optional runtime dependency", "dependencies", { "package.json": '{"type":"module","optionalDependencies":{"zod":"4.0.0"}}' }],
+  ["an imported symbol that another file only declares, beside a type of its name", "layers", { "src/core/b.ts": "export declare const mark: unique symbol;\nexport interface mark { a: 1 }\n", "src/core/a.ts": 'import { mark } from "./b.ts";\nexport const a: unknown = mark;' }],
+  impure("fetch as a destructured default", "export const f = ({ a = fetch }: { a?: unknown }): unknown => a;"),
+  ["an import by the name of the compiled file", "dependencies", { "src/core/b.ts": value, "src/core/a.ts": uses("./b.js") }],
 ];
 
 const accepted: Accepted[] = [
@@ -179,6 +186,23 @@ const accepted: Accepted[] = [
   ["pi in the extension and the child", { "src/extension.ts": 'import { piVersion } from "@earendil-works/pi-coding-agent";\nexport const a = piVersion;', "src/child/a.ts": 'import { piVersion } from "@earendil-works/pi-coding-agent";\nexport const a = piVersion;' }],
   ["typebox in schema and core", { "src/schema/a.ts": 'import { Type } from "typebox";\nexport const a = Type.String();', "src/core/a.ts": 'import { Value } from "typebox/value";\nimport { a as s } from "../schema/a.ts";\nexport const f = (x: unknown): boolean => Value.Check(s, x);' }],
   ["a dynamic import of a known module", { "src/adapters/x/a.ts": value, "src/adapters/x/b.ts": 'export const f = async (): Promise<number> => (await import("./a.ts")).v;' }],
+  ["a label in pure code", core("export const f = (): number => { outer: for (;;) { for (;;) break outer; } return 1; };")],
+  ["a declared field in pure code", core("class A { x = 1; }\nexport class B extends A { declare x: 1; }")],
+  ["new.target in pure code", core("export class A { constructor() { void new.target; } }")],
+  ["a brand exported by name", core("declare const brand: unique symbol;\nexport { brand };")],
 ];
 
 testProjects(rejected, accepted);
+
+test("a cycle is reported once, however many files lead to it, and a package whose name only contains a provided one is not provided", (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-"));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  writeProject(base, {
+    "src/core/a.ts": 'import { b } from "./b.ts";\nexport const a = (): unknown => b;',
+    "src/core/b.ts": 'import { a } from "./a.ts";\nexport const b = (): unknown => a;',
+    "src/core/c.ts": 'import { a } from "./a.ts";\nimport "my-typebox/x";\nexport const c = a;',
+  });
+  const { output } = runRules([base]);
+  assert.equal(output.match(/\[cycle\]/g)?.length, 1, output);
+  assert.match(output, /my-typebox\/x is not provided by pi/);
+});

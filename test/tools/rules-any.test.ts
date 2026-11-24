@@ -38,6 +38,18 @@ const rejected: Rejected[] = [
   ["an any in a partial record of a type parameter", "no-any", adapter("export const f = <K extends string>(x: Partial<Record<K, ANY>>): Partial<Record<K, number>> => x;")],
   ["an any in a library's type, in a type of this project", "no-any", adapter("export const f = (x: PropertyDescriptor): { value?: number } => x;")],
   ["a loop over any elements, each named", "no-any", adapter("const keep: unknown[] = [];\nexport const f = (x: unknown): void => { if (Array.isArray(x)) for (const item of x) keep.push(item); };")],
+  ["a mapped type of another alias", "no-any", adapter("type All<K extends string> = { [P in K]: ANY };\nexport const f = <K extends string>(x: All<K>): { [P in K]: number } => x;")],
+  ["a loop over an iterable with a property literally named like the iterator's symbol", "no-any", adapter("export const f = (list: { \"__@iterator@1\"(): Set<number>; [Symbol.iterator](): Iterator<ANY> }): void => { let n = 0; for (n of list) void n; };")],
+  ["a loop over a stream with a property literally named like the iterator's symbol", "no-any", adapter("export const f = async (list: { \"__@asyncIterator@1\"(): Set<number>; [Symbol.asyncIterator](): AsyncIterator<ANY> }): Promise<void> => { let n = 0; for await (n of list) void n; };")],
+  ["a stream inside an object, with a property literally named like the iterator's symbol", "no-any", adapter("export const f = (x: { a: { \"__@asyncIterator@1\"(): Set<number>; [Symbol.asyncIterator](): AsyncIterator<ANY> } }): { a: AsyncIterable<number> } => x;")],
+  ["an any that is a statement", "no-any", adapter("export const f = (): void => { JSON.parse(\"1\"); };")],
+  ["an empty untyped Map used as an object type", "no-any", adapter("export const f = (): { size: number } => new Map();")],
+  ["an any in a property, for the second of two indexes", "no-any", adapter("export const f = (x: { a: ANY }): { [s: symbol]: string; [n: string]: number } => x;")],
+  ["an any in the second of two indexes, for an optional property", "no-any", adapter("export const f = (x: { [s: symbol]: string; [n: string]: ANY }): { a?: number } => x;")],
+  ["a callback's own type where a library writes any[] as one parameter", "no-any", adapter("export const f = (run: (n: number) => number) => new Proxy(run, { apply: (target, self: unknown, values: number[]): number => target(values[0] ?? 0) });")],
+  ["an any before a rest parameter", "no-any", adapter("export const f = (x: (a: number, ...rest: string[]) => void): (a: ANY, ...rest: string[]) => void => x;")],
+  ["a string used as an object whose method takes any", "no-any", adapter("export const f = (x: string): { charAt(at: ANY): string } => x;")],
+  ["an any beside a type parameter", "no-any", adapter("export const f = <T extends { a: number }>(x: T & { a: ANY }): T => x;")],
 ];
 
 const accepted: Accepted[] = [
@@ -56,6 +68,18 @@ const accepted: Accepted[] = [
   ["a promise of any given for its name", adapter("import { Readable } from \"node:stream\";\nexport const f = (x: Readable): { readonly [Symbol.toStringTag]: string } => x.find(() => true);")],
   ["an any given to a constructor that takes any", adapter("export const f = (): unknown => new String(JSON.parse(\"1\"));")],
   ["a library module imported by name at run time", adapter("export const f = (): Promise<typeof import(\"node:fs\")> => import(\"node:fs\");")],
+  ["a template literal type as a string", adapter("export const f = (x: `a${string}`): string => x;")],
+  ["an alias whose argument leaves no any", adapter("type Size<T> = { n: [T] extends [number] ? 1 : 2 };\nexport const f = (x: Size<ANY>): Size<number> => x;")],
+  ["a mapped type over a type parameter that holds no any", adapter("export const f = <K extends string>(x: { [P in K]: 1 }): { [P in K]: number } => x;")],
+  ["a loop that names no element", adapter("export const f = (list: ANY[]): number => { let n = 0; for (const {} of list) n += 1; return n; };")],
+  ["a number index beside a symbol index", adapter("export const f = (x: { [n: number]: ANY }): { [s: symbol]: number } => x;")],
+  ["a property named by a number beside a symbol index", adapter("export const f = (x: { \"1\": ANY }): { [s: symbol]: number } => x;")],
+  ["another overload's promise", adapter("type Both<T> = { (x: string): Promise<{ a: number }>; (x: number): T };\nexport const f = (x: Both<{ a: ANY }>): Both<{ a: unknown }> => x;")],
+  ["a callback with two type parameters of its own", adapter("export const f = (x: <A, B>(a: A, b: B) => void): (...pair: [ANY, ANY]) => void => x;")],
+  ["a label", adapter("export const f = (): number => { outer: for (;;) { for (;;) break outer; } return 1; };")],
+  ["import.meta and new.target", adapter("export const here = import.meta.dirname;\nexport class A { constructor() { void new.target; } }")],
+  ["a property of a class that is any until it is read", adapter("export class A { x: ANY = 1; }")],
+  ["an any in a property that is unknown", adapter("export const f = (): { m: unknown } => ({ m: JSON.parse(\"1\") });")],
 ];
 
 testProjects(rejected, accepted);

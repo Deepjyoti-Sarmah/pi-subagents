@@ -52,6 +52,7 @@ test("what the command wrote to stderr is kept and counts as its output", (t) =>
   const repo = createRepository(t);
   assertPasses(record(repo, "red", "echo out; echo boom >&2; exit 1", "--expect", "boom"));
   const hash = createHash("sha256").update("out\nboom\n").digest("hex");
+  assert.ok(fs.readdirSync(path.join(repo, ".git/evidence/outputs")).includes(hash), "stdout, then stderr");
   assert.equal(fs.readFileSync(path.join(repo, ".git/evidence/outputs", hash), "utf8"), "out\nboom\n");
   assert.match(fs.readFileSync(ledgerFile(repo), "utf8"), new RegExp(`"outputHash":"${hash}"`));
 });

@@ -142,6 +142,20 @@ test("a tree that does not hold the files that were added is refused", (t) => {
   assertGateRefuses(repo, /does not hold the files/);
 });
 
+test("an answer of a git command that failed is not used", (t) => {
+  const repo = createApproved(t);
+  replaceGitCommand(t, "check-attr", "printf 'code.txt\\0filter\\0unspecified\\0'; exit 1");
+  assertGateRefuses(repo, /git check-attr -z --stdin filter failed/);
+});
+
+test("a setting that git cannot read as a path is refused", (t) => {
+  const repo = createRepository(t);
+  fs.appendFileSync(path.join(repo, ".git/config"), "[core]\n\tautocrlf\n");
+  const refused = record(repo, "green", "true");
+  assertRefused(refused);
+  assert.match(refused.output, /missing value for 'core\.autocrlf'/);
+});
+
 test("a tree without files is refused", (t) => {
   const repo = createApproved(t);
   git(repo, "rm", "-q", "--cached", "code.txt");
