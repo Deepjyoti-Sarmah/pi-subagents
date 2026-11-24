@@ -53,7 +53,8 @@ n=0
 for m in M:
     if m['key'] in keys: continue
     if time.time()>end: print('time slice over'); break
-    f=m['file']; shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp); shutil.rmtree(d,ignore_errors=True); copy(snap,d); os.symlink(f'{W}/node_modules',f'{d}/node_modules')
+    f=m['file']; subprocess.run(['chmod','-R','u+rwX',tmp],capture_output=True); shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp); # a stopped test may leave a directory that cannot be listed
+    shutil.rmtree(d,ignore_errors=True); copy(snap,d); os.symlink(f'{W}/node_modules',f'{d}/node_modules')
     open(f'{d}/{f}','w').write(m['text'])
     b=os.path.basename(f)[:-3]; first=[f'{kind}.test.ts' if o==kind else f'{kind}-{o}.test.ts' for o in own.get(b,[b])]
     h=hits.get(f,{}); first=sorted(h,key=lambda k:-h[k])+first
