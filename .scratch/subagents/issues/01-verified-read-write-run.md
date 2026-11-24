@@ -37,7 +37,9 @@ Ledger (entries 1-8): green baselines, then mutants; after each, `git checkout -
 - verifier timeout -> failed: "a check that times out is unverified"
 - wall limit never lifted: "the wall limit is the child's"
 
-28 further mutants, run outside the ledger in a scratch copy, were all caught (`mutants-summary.txt`, diffs and output in `mutants.txt`). Read it with care: failures of "the wall limit is the child's" there are noise (first a 6 s limit under load, since raised to 15 s; then the runner's 40 s per-file limit); "127 -> failed" was rerun after a load spike; "root may hold state dir" ran while I replaced node_modules, and only its `Missing expected rejection` is its own.
+29 further mutants, run outside the ledger in a scratch copy, were all caught (`mutants-summary.txt`, diffs and output in `mutants.txt`). Read it with care: failures of "the wall limit is the child's" there are noise (first a 6 s limit under load, since raised to 15 s; then the runner's 40 s per-file limit); "127 -> failed" was rerun after a load spike; "root may hold state dir" ran while I replaced node_modules, and only its `Missing expected rejection` is its own.
+
+`npm run verify` at 0351665 (only this file changed since), three consecutive runs: pass 109, fail 0, exit 0 each; 105 s, 93 s, 325 s (the machine was shared with another worktree's suite).
 
 ## Comments
 Readings taken where the spec was silent:
