@@ -116,7 +116,10 @@ for (const [what, mode, moment, replacement] of SWAPS) {
       const run = await judged(lab, "true");
       assert.equal(swaps, 1, "control: the directory was replaced");
       assert.equal(state(outside), before, `discarding a copy changed what is outside: ${what}`);
-      if (moment === "after") assert.deepEqual(fs.readdirSync(moved), [], "the directory that was opened is not the one that was listed");
+      if (moment === "after") {
+        assert.ok(fs.existsSync(moved), "discarding a copy removed what came into a directory after it was listed");
+        assert.deepEqual(fs.readdirSync(moved), [], "the directory that was opened is not the one that was listed");
+      }
       assert.equal(run.state, "done", run.reason);
     } finally {
       execFileSync("chmod", ["-R", "u+rwx", lab.dir]); // or the lab cannot be removed
