@@ -105,13 +105,25 @@ Found by item 6, a defect since the first version: `fs.rm` rejects at the first 
 
 Equivalent, so untested: one of the two places that detach a repository (removing either leaves the other); `stat` for `lstat` in `tree-id.ts` (the pin refuses the link first); `throwIfAborted` after a tool's exit (a killed program already rejects), which was therefore removed.
 
+### Independent review of 386ce48
+Reds 298-302, greens 384-388 on the final code and tests (303-307 are of earlier tests); greens 308, 309, 389, 390 of tests that passed at once or were rewritten. Mutants 312-371 are the earlier set, rerun; 372-383 and 391-406 are of this change. All are caught. The tests were corrected between 383 and 391: seven mutants were refused by the ledger at first, three for the hard links (the link was removed before `chmod -R` could reach it), three for the mounts (the script died before it could report) and one for the swapped directory. 391-406 are the final ones.
+
+| Finding | What reproduced | Test |
+|---|---|---|
+| 1 `chmod -R` changes hard-linked files | yes, all three. A copy is now removed by a walk of its own (`remove-tree.ts`): only directories get another mode, through an open handle, parents first; no link is followed | `test/discarded-copy.test.ts` (298-300), mutants "opens files too" and "fallback to chmod -R" 391-396, 397-400, 404, 405 |
+| 2 mounts in a copy | yes, if the supervisor sees the mount, of the same device too. A walk that meets another mount, told by its mount id, stops; the copy stays | 301, 302; mutants 401-403 |
+| 3 `${ino}` survived | no red: the code was right | "a root over which another filesystem was mounted ..."; mutant 406 |
+| 4 nits | `resolve-directory.ts` uses `AcceptedRoot`; 279 and 281 rerecorded with a meaningful text as 364, 366 | |
+
+"a copy is discarded ... though a file in it went away" replaced the program `chmod`, which is not used any more; it now makes a file go away after its directory was listed, with that as its control (mutant 381). Its other assertions are the same.
+
 ### Limits
 - Not an OS boundary: the guard can be raced between judging and use; the check runs as the user with the live root and the real git directories reachable by absolute path (ticket 03).
 - Tree identity includes the permissions of the root itself, and setuid, setgid and sticky bits. It leaves out modification times, owners, extended attributes, and the contents of `.git` at any depth. A link to a directory that holds the root gives `unverified`, as do names and link targets that are not UTF-8.
-- The copy's git is detached only as far as tested: an `[include]` in its config, or the config of a submodule under `.git/modules`, may still name a live work tree or a path outside. Links to outside the root (also `.git/objects` or refs) are kept, so a check can write through them (ticket 03). Copying and judging do not.
+- The copy's git is detached only as far as tested: an `[include]` in its config, or the config of a submodule under `.git/modules`, may still name a live work tree or a path outside. Links to outside the root (also `.git/objects` or refs) are kept, so a check can write through them (ticket 03). Copying, judging and discarding write through neither links, hard links nor mounts that they find; what a surviving process of a check does to the copy meanwhile is held off only where a copy is discarded.
 - Once a child or check has exited, its pipes are cut after 500 ms. pi starts in the supervisor's group and is killed alone, so any descendant of pi lives on. Of a check, whose group is killed, a descendant that left the group does (ticket 03).
 - The root is pinned in memory only (ticket 04), between admission reading its path and its identity there is a moment, and a directory that is deleted and made again may get the same inode (its contents are still judged). A root that is swapped and put back between two checks of the pin is not noticed; copying may then have read the other directory, and the comparison decides on the contents. The directory a child starts in is not checked against the pin. On a filesystem with unstable inodes a run is `unverified`.
-- A copy is removed as well as can be; one that cannot be removed stays in the state directory.
+- A copy is removed as well as can be; what cannot be removed stays in the state directory. That includes a copy in which something is mounted: what is mounted is neither changed nor removed. Removing stops at the first entry that fails. It needs Linux's `/proc`, has no time limit, and holds one descriptor for each level of directories.
 - Search results: grep lines that look like `.git` paths are dropped even when they are not; matches in `.git` use up grep's match limit; `ls` shows the name `.git` only.
 - A bind mount from deeper than one level inside the state directory is not recognised as the state directory.
 - The 1 TB sparse file test is not counted as a red.

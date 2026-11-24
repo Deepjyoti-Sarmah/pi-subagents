@@ -190,18 +190,31 @@ test("reading one huge file ends when the check's time is up", async (t) => {
 });
 
 test("a copy is discarded, read-only directories included, though a file in it went away meanwhile", async (t) => {
-  const outer = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "pi-subagents-chmod-"));
-  t.after(() => fs.rmSync(outer, { recursive: true, force: true }));
-  replaceProgram(t, outer, "chmod", `touch ${outer}/ran; /usr/bin/chmod "$@"; exit 1`); // as when a file goes away
   const lab = await createLab(t, writeThenFinish("good"));
   const fixed = path.join(lab.root, "fixed");
   fs.mkdirSync(fixed);
   fs.writeFileSync(path.join(fixed, "f"), "");
+  fs.writeFileSync(path.join(fixed, "g"), "");
   fs.chmodSync(fixed, 0o555);
-  const run = await judged(lab, sh("true"));
+  const { readdir } = fs.promises;
+  const checked = path.join(lab.dir, "checked");
+  let gone = false;
+  t.mock.method(fs.promises, "readdir", async (...args: Parameters<typeof readdir>) => {
+    const directory = String(args[0]);
+    const found = await readdir(...args);
+    const real = fs.realpathSync(directory);
+    if (!real.startsWith(path.join(lab.stateDir, "frozen")) || path.basename(real) !== "fixed") return found;
+    if (!fs.existsSync(checked)) return found; // the copy is listed before the check runs, too
+    fs.rmSync(path.join(real, "g"));
+    gone = true;
+    return found;
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  const run = await judged(lab, sh(`touch ${checked}`));
   fs.chmodSync(fixed, 0o755);
   assert.equal(run.state, "done", run.reason);
-  assert.ok(fs.existsSync(path.join(outer, "ran")), "control: the replaced chmod ran");
+  assert.ok(gone, "control: a file went away after it was listed");
   assert.deepEqual(frozenLeft(lab), [], "a copy was left behind");
 });
 

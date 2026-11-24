@@ -101,7 +101,7 @@ test("what was written for a child is read even when it arrives just after the c
       spawn("/bin/sh", ["-c", 'sleep 0.1; printf "%s" "$1"', "sh", records], { stdio: ["ignore", "inherit", "inherit"] });
       process.exit(0);`),
   });
-  assert.equal((await ended(lab)).claim?.summary, "s");
+  assert.equal((await ended(lab)).claim?.summary, "s", "what a child wrote was lost");
 });
 
 test("a prompt that pi does not take ends the run with pi's exit", async (t) => {
