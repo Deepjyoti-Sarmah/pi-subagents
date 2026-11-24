@@ -19,3 +19,9 @@
 ## Evidence
 
 ## Comments
+
+Decided by the user on 2026-11-24:
+
+- Tests, check config and manifests are protected by default. The parent may list files the child is allowed to change; the list is recorded in the result.
+- The minimum test count is read from a machine-readable report. A missing or unclear count never gives `done`.
+- Without a sandbox, spawn refuses. With the explicit opt-in, the run ends at most `unverified`.
