@@ -90,6 +90,13 @@ const rejected: Rejected[] = [
   impure("a destructured constructor under its own name", "const { constructor } = Object;\nexport const a: unknown = constructor;"),
   impure("a quoted destructured constructor", 'const { "constructor": c } = Object;\nexport const a: unknown = c;'),
   impure("a constructor reached through a key that may be it", 'export const f = (k: "constructor" | "name"): unknown => Object[k];'),
+  impure("a symbol that is only declared", "declare const brand: unique symbol;\nexport const a = { [brand]: 1 };"),
+  impure("a symbol that is only declared, in a class", "declare const brand: unique symbol;\nexport class A { readonly [brand] = 1; }"),
+  impure("a declared constant that is not a symbol", "declare const process: { pid: number };\nexport const a = 1;"),
+  impure("a symbol made by a machine's global", "declare const console: unique symbol;\nexport const a: unknown = console;"),
+  impure("a declared variable of a readonly type", "declare const a: readonly string[];\nexport type A = typeof a;"),
+  impure("a global given to a unique symbol", "export const a: unique symbol = process;"),
+  impure("a declared variable that may be reassigned", "declare let a: symbol;\nexport const b = 1;"),
   impure("Atomics", "export const a = Atomics.isLockFree(4);"),
   impure("a base class from the globals", "export class A extends Date {}"),
   impure("a base class from the globals, by name", "export class A extends globalThis.Date {}"),
@@ -128,6 +135,7 @@ const rejected: Rejected[] = [
 ];
 
 const accepted: Accepted[] = [
+  ["core with a branded type", core("declare const brand: unique symbol;\nexport type RunId = string & { readonly [brand]: \"RunId\" };\nexport interface Branded { readonly [brand]: true }\nexport type Key = typeof brand;")],
   ["core reading a property through a constant key", core('const k = "a";\nconst o = { a: 1 };\nexport const a = o[k];')],
   ["core implementing a global interface", core("export class A implements Iterable<number> {\n  *[Symbol.iterator](): Generator<number> { yield 1; }\n}")],
   ...pairs.filter((pair) => pair.isAllowed).map((pair): Accepted => [`${pair.name} (table)`, pair.files]),

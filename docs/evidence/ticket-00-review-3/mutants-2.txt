@@ -1,0 +1,5 @@
+CAUGHT   | r3 spread past the end | tools/rules/any.ts | 'Math.max(index, signature.parameters.length - 1)' -> 'signature.parameters.length - 1' | 1/132 fail | rejects an any spread into the middle of a rest parameter
+CAUGHT   | r3 every argument treated as spread | tools/rules/any.ts | 'ts.isSpreadElement(node) ? Math.max(index, signature.parameters.length - 1) : index;' -> 'Math.max(index, signature.parameters.length - 1);' | 1/132 fail | accepts any given to a parameter that takes any, before one that does not
+CAUGHT   | r3 brand: any type operator | tools/rules/purity.ts | ' && parent.type.operator === ts.SyntaxKind.UniqueKeyword' -> '' | 1/172 fail | rejects core using a declared variable of a readonly type
+CAUGHT   | r3 tree: parent accepted | tools/ledger/repository.ts | 'here === ".." || here.startsWith("../")' -> 'here.startsWith("../")' | 1/18 fail | a run outside the tree that git is told to describe is refused
+# mutants 4 caught 4 survived 0

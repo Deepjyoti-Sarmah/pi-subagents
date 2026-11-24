@@ -46,6 +46,7 @@ export function visitDescendants(node: ts.Node, visit: (node: ts.Node) => void):
 /** True when this identifier names something rather than being a value that is used. */
 export function isNameOnly(node: ts.Node): boolean {
   const parent = node.parent;
+  if (ts.isPrivateIdentifier(node)) return true; // TypeScript has no type for the name itself
   if (!ts.isIdentifier(node)) return false;
   if (ts.isQualifiedName(parent) || ts.isTypeReferenceNode(parent) || ts.isMetaProperty(parent)) return true;
   if (ts.isPropertyAccessExpression(parent)) return parent.name === node;

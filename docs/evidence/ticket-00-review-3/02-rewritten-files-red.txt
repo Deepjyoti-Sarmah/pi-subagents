@@ -1,0 +1,199 @@
+$ node --test --test-timeout=120000 --test-reporter=tap test/tools/ledger-tree.test.ts
+TAP version 13
+# Subtest: a repository inside the repository is refused, because the tree does not cover its files
+ok 1 - a repository inside the repository is refused, because the tree does not cover its files
+  ---
+  duration_ms: 5109.07019
+  type: 'test'
+  ...
+# Subtest: a change of file mode counts even where git is told to ignore it
+ok 2 - a change of file mode counts even where git is told to ignore it
+  ---
+  duration_ms: 3628.18037
+  type: 'test'
+  ...
+# Subtest: attributes outside the tree are refused or ignored, because a filter in them can hide a change
+ok 3 - attributes outside the tree are refused or ignored, because a filter in them can hide a change
+  ---
+  duration_ms: 3058.345414
+  type: 'test'
+  ...
+# Subtest: a test removed by git sparse-checkout changes the tree
+ok 4 - a test removed by git sparse-checkout changes the tree
+  ---
+  duration_ms: 2555.205275
+  type: 'test'
+  ...
+# Subtest: a test edited under core.sparseCheckout changes the tree
+ok 5 - a test edited under core.sparseCheckout changes the tree
+  ---
+  duration_ms: 2399.477008
+  type: 'test'
+  ...
+# Subtest: a test edited under a worktree's own core.sparseCheckout changes the tree
+ok 6 - a test edited under a worktree's own core.sparseCheckout changes the tree
+  ---
+  duration_ms: 2531.919722
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: ident
+not ok 7 - a file that git rewrites is refused: ident
+  ---
+  duration_ms: 639.192077
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:112:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ledger entry 1 bf9a17049f430d66f946ceabcc11c1c00ce3a9d30fa4fbd94a0fbcd6e2fb3fea\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ledger entry 1 bf9a17049f430d66f946ceabcc11c1c00ce3a9d30fa4fbd94a0fbcd6e2fb3fea
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:122:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a file that git rewrites is refused: end of line
+not ok 8 - a file that git rewrites is refused: end of line
+  ---
+  duration_ms: 648.701095
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:112:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ledger entry 1 168317b66ab8ba42c48a028655a9e2801ef89bcf594f59f2bae86b06c02f3214\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ledger entry 1 168317b66ab8ba42c48a028655a9e2801ef89bcf594f59f2bae86b06c02f3214
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:122:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a file that git rewrites is refused: an encoding
+not ok 9 - a file that git rewrites is refused: an encoding
+  ---
+  duration_ms: 663.651235
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:112:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ledger entry 1 47075bf485a6ecc543a62898758a9517a3336a4b0614188ca03c5591a50fa388\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ledger entry 1 47075bf485a6ecc543a62898758a9517a3336a4b0614188ca03c5591a50fa388
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:122:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a file that git rewrites is refused: core.autocrlf
+not ok 10 - a file that git rewrites is refused: core.autocrlf
+  ---
+  duration_ms: 661.409413
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:112:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ledger entry 1 edabafead2326f3b04ee613bcb6a972955a3aa186f56e4109dec1d086c54536f\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ledger entry 1 edabafead2326f3b04ee613bcb6a972955a3aa186f56e4109dec1d086c54536f
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:122:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a file that git rewrites is refused: a filter from the configuration
+not ok 11 - a file that git rewrites is refused: a filter from the configuration
+  ---
+  duration_ms: 657.291621
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:112:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ledger entry 1 e01d0a18c77a21edda4f27efc804ff82a56f2ec390c7535e2afc4141dcaf96f2\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ledger entry 1 e01d0a18c77a21edda4f27efc804ff82a56f2ec390c7535e2afc4141dcaf96f2
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:122:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a tree with links, odd names and unused attributes is hashed as before
+ok 12 - a tree with links, odd names and unused attributes is hashed as before
+  ---
+  duration_ms: 2484.982932
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 7
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25230.090373
+exit 1

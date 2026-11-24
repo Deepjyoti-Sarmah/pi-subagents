@@ -113,9 +113,15 @@ function isGivenToAnyParameter(node: ts.Expression, checker: ts.TypeChecker): bo
   const call = node.parent;
   if (!ts.isCallExpression(call) && !ts.isNewExpression(call)) return false;
   const index = call.arguments?.indexOf(node) ?? -1;
+  if (call.arguments?.slice(0, Math.max(index, 0)).some(ts.isSpreadElement) === true) return false; // it moves the arguments after it
   const signature = checker.getResolvedSignature(call);
-  const declaration = index < 0 || signature === undefined ? undefined : findParameter(signature, index);
-  return declaration !== undefined && isWrittenAny(declaration);
+  if (index < 0 || signature === undefined) return false;
+  const last = ts.isSpreadElement(node) ? Math.max(index, signature.parameters.length - 1) : index; // a spread may fill every parameter that is left
+  for (let at = index; at <= last; at += 1) {
+    const declaration = findParameter(signature, at);
+    if (declaration === undefined || !isWrittenAny(declaration)) return false;
+  }
+  return true;
 }
 
 /** The parameter (y) => ... takes its type from its context. Each use of it is checked, so its name alone hides nothing. */

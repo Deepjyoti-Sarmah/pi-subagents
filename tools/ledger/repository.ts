@@ -1,5 +1,6 @@
 // What git says about the code a command runs on.
 import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -19,8 +20,8 @@ function withoutGitVariables(): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
 }
 
-/** Settings that would let a changed file look unchanged. */
-const HONEST = ["core.fileMode=true", "core.attributesFile=/dev/null"].flatMap((setting) => ["-c", setting]);
+/** Other values of these would let a changed file look unchanged, or one commit stand in for another. */
+const HONEST = ["core.sparseCheckout=false", "core.fileMode=true", "core.symlinks=true", "core.ignoreCase=false", "core.useReplaceRefs=false", "core.attributesFile=/dev/null"].flatMap((setting) => ["-c", setting]);
 
 function readGit(args: string[], extra: NodeJS.ProcessEnv = {}): string {
   const result = spawnSync("git", [...HONEST, ...args], { encoding: "utf8", env: { ...withoutGitVariables(), ...extra }, maxBuffer: 64 * 1024 * 1024 });
@@ -39,16 +40,45 @@ function requireNoInnerRepository(files: string): void {
   if (inner !== undefined) throw new Refusal(`${inner.slice(inner.indexOf("\t") + 1)} is a repository of its own, so the tree does not cover its files`);
 }
 
+function readAsStored(file: string, mode: string): Buffer {
+  try {
+    return mode === "120000" ? fs.readlinkSync(file, { encoding: "buffer" }) : fs.readFileSync(file);
+  } catch (error) {
+    throw new Refusal(`${file} cannot be read: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/** Attributes, filters and end-of-line settings can store different bytes as one blob. */
+function requireStoredAsIs(top: string, files: string): void {
+  for (const line of files.split("\0").filter((entry) => entry !== "")) {
+    const name = line.slice(line.indexOf("\t") + 1);
+    const [mode = "", id = ""] = line.split(" ");
+    const content = readAsStored(path.join(top, name), mode);
+    const hash = crypto.createHash(id.length === 64 ? "sha256" : "sha1").update(`blob ${content.length}\0`).update(content).digest("hex");
+    if (hash !== id) throw new Refusal(`${name} is not stored as it is on disk: an attribute, filter or end-of-line setting rewrites it`);
+  }
+}
+
+/** The setting core.worktree can name any directory. */
+function readTop(): string {
+  const top = readGit(["rev-parse", "--show-toplevel"]);
+  const here = path.relative(fs.realpathSync(top), process.cwd());
+  if (here === ".." || here.startsWith("../")) throw new Refusal(`${process.cwd()} is outside the working tree ${top}`);
+  return top;
+}
+
 /** The whole working tree, including uncommitted and untracked files, without touching the real index. */
 function hashWorkingTree(): string {
   requireNoPrivateAttributes();
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-index-"));
   try {
     const index = { GIT_INDEX_FILE: path.join(directory, "index") };
-    const top = readGit(["rev-parse", "--show-toplevel"]);
+    const top = readTop();
     readGit(["-C", top, "read-tree", "HEAD"], index); // keeps tracked files that are also ignored
     readGit(["-C", top, "add", "-A"], index);
-    requireNoInnerRepository(readGit(["-C", top, "ls-files", "--stage", "-z"], index));
+    const files = readGit(["-C", top, "ls-files", "--stage", "-z"], index);
+    requireNoInnerRepository(files);
+    requireStoredAsIs(top, files);
     return readGit(["write-tree"], index);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });

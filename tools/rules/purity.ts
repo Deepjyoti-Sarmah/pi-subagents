@@ -13,7 +13,7 @@ const PURE_GLOBALS = new Set([
 function isInType(node: ts.Node): boolean {
   for (let parent = node.parent; parent !== undefined && !ts.isStatement(parent); parent = parent.parent) {
     if (ts.isExpressionWithTypeArguments(parent)) return !ts.isHeritageClause(parent.parent) ? false : parent.parent.token === ts.SyntaxKind.ImplementsKeyword || ts.isInterfaceDeclaration(parent.parent.parent);
-    if (ts.isTypeNode(parent)) return true;
+    if (ts.isTypeNode(parent) || ts.isPropertySignature(parent)) return true;
   }
   return false;
 }
@@ -23,6 +23,12 @@ function isGlobal(node: ts.Identifier, checker: ts.TypeChecker): boolean {
   const symbol = ts.isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node);
   const declarations = symbol?.declarations ?? [];
   return declarations.every((declaration) => (ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient) !== 0 || declaration.getSourceFile().isDeclarationFile);
+}
+
+/** A branded type needs `declare const brand: unique symbol`. It makes nothing at run time, and each use of it as a value is still reported. */
+function isBrand(node: ts.Identifier): boolean {
+  const { parent } = node;
+  return ts.isVariableDeclaration(parent) && parent.name === node && parent.type !== undefined && ts.isTypeOperatorNode(parent.type) && parent.type.operator === ts.SyntaxKind.UniqueKeyword;
 }
 
 /** Math is pure except for Math.random, so it may only be used as `Math.name`. */
@@ -49,6 +55,6 @@ export function checkPurity(file: ts.SourceFile, checker: ts.TypeChecker, report
   visitDescendants(file, (node) => {
     if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) report(node, "layers", "pure code may not use import.meta");
     if (isConstructorAccess(node, checker)) report(node, "layers", "pure code may not reach for a constructor");
-    if (ts.isIdentifier(node) && !isNameOnly(node) && !isInType(node) && isGlobal(node, checker) && !isPureUse(node)) report(node, "layers", `pure code may not use ${node.text}`);
+    if (ts.isIdentifier(node) && !isNameOnly(node) && !isInType(node) && !isBrand(node) && isGlobal(node, checker) && !isPureUse(node)) report(node, "layers", `pure code may not use ${node.text}`);
   });
 }

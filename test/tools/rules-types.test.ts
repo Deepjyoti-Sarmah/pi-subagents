@@ -4,6 +4,17 @@ const core = (text: string) => ({ "src/core/a.ts": text });
 const adapter = (text: string) => ({ "src/adapters/x/a.ts": text });
 
 const rejected: Rejected[] = [
+  ["an any spread into the middle of a rest parameter", "no-any", adapter('export const f = (x: unknown): string => Array.isArray(x) ? "a".concat("b", "c", ...x) : "";')],
+  ["a callback whose rest parameter takes a later any", "no-any", adapter('declare function on<T>(f: (a: string, b: T) => void): void;\nexport const g = (): void => on<ReturnType<typeof JSON.parse>>((...xs: string[]) => console.log(xs.length));')],
+  ["a suppression after a tab", "no-suppression", core('//\t@ts-ignore\nexport const a: number = "x";')],
+  ["an any spread over more than the parameter that takes any", "no-any", adapter('export const f = (t: [string, ReturnType<typeof JSON.parse>]): string => JSON.stringify(...t);')],
+  ["an any after a spread, past the parameter that takes any", "no-any", adapter('export const f = (pair: [Function, string]): unknown => Reflect.apply(...pair, JSON.parse("[]"));')],
+  ["an any read from a private field", "no-any", adapter('export class Q { #i: ReturnType<typeof JSON.parse> = 1; g(): number { return this.#i; } }')],
+  ["an any held in a private field", "no-any", adapter('export class Q { #i = JSON.parse("1"); g(): unknown { return this.#i; } }')],
+  ["an any assigned to a private field", "no-any", adapter('export class Q { #i = 1; s(): void { this.#i = JSON.parse("1"); } g(): number { return this.#i; } }')],
+  ["an any returned by a private method", "no-any", adapter('export class Q { #m(x: string) { return JSON.parse(x); } g(): number { return this.#m("1"); } }')],
+  ["a private method that gives a number from a private any", "no-any", adapter('export class Q { #m(): ReturnType<typeof JSON.parse> { return 1; } g(): number { return this.#m(); } }')],
+  ["an array of any in a private field", "no-any", adapter('export class Q { #a: ReturnType<typeof JSON.parse>[] = []; g(): number[] { return this.#a; } }')],
   ["an any given to a generic callback's plain parameter", "no-any", adapter('const one = <T>(x: number, y: T): number => x + (y === x ? 1 : 0);\nexport const f = (v: unknown): number[] => Array.isArray(v) ? v.map(one) : [];')],
   ["a callback for the caller's type given any", "no-any", adapter('export const f = <T>(v: unknown, run: (x: T) => void): void => { if (Array.isArray(v)) v.forEach(run); };')],
   ["a generic callback given any where its type is bounded", "no-any", adapter('const size = <T extends string>(x: T): number => x.length;\nexport const f = (v: unknown): number[] => Array.isArray(v) ? v.map(size) : [];')],
@@ -87,6 +98,10 @@ const rejected: Rejected[] = [
 ];
 
 const accepted: Accepted[] = [
+  ["any given to a parameter that takes any, before one that does not", adapter('export const f = (): string => JSON.stringify(JSON.parse("1"), null);')],
+  ["any spread over rest parameters that take any", adapter('export const f = (x: unknown): void => { if (Array.isArray(x)) console.log(...x); };')],
+  ["any given before a spread to a parameter that takes any", adapter('export const f = (rest: [string]): void => console.log(JSON.parse("1"), ...rest);')],
+  ["private names", core("export class Q<T> {\n  #i = 1;\n  #list: T[] = [];\n  #map = new Map<string, number>();\n  static #count = 0;\n  #m(): number { return this.#i + Q.#count; }\n  get #size(): number { return this.#list.length + this.#map.size; }\n  has(o: object): boolean { return #m in o && this.#m() > this.#size; }\n  set(n: number): void { this.#i = n; }\n}")],
   ["an array of any as one that may hold unknown", adapter('export const f = (v: unknown): unknown => {\n  if (!Array.isArray(v)) return 0;\n  const a: unknown[] | number[] = v;\n  return a.length;\n};')],
   ["types that refer to themselves", adapter('interface P { next: P; a: number }\ninterface R { next: R; a: number; b: number }\nexport const f = (r: R): P => r;')],
   ["a function that returns any where no result is wanted", adapter('const run = (cb: (text: string) => void): void => cb("1");\nexport const f = (): void => run(JSON.parse);')],
