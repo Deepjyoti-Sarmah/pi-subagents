@@ -116,3 +116,35 @@ test("the same label finished by another actor still passes", (t) => {
   assertPasses(record(repo, "green", CHECK, "--actor", "a2"));
   assertPasses(approveThenGate(repo));
 });
+
+test("a survivor stays until the same command in the same directory catches it", (t) => {
+  const repo = createRepository(t);
+  change(repo, "sub/code.txt", "one");
+  commit(repo);
+  recordRedThenGreen(repo);
+  assertPasses(approveThenGate(repo));
+  const mutate = (cwd: string, text: string, shell: string) => {
+    change(repo, "code.txt", text);
+    const result = record(cwd, "mutant", shell, "--expect", "not fixed", "--label", "m1");
+    change(repo, "code.txt", "fixed");
+    return result;
+  };
+  assert.match(mutate(repo, "mutated but fixed", CHECK).output, /mutant survived/);
+  assertPasses(mutate(repo, "broken", `${CHECK} # another command`));
+  assertPasses(mutate(path.join(repo, "sub"), "broken", CHECK));
+  const refused = approveThenGate(repo);
+  assertRefused(refused);
+  assert.match(refused.output, /mutant m1 survived/);
+  assertPasses(mutate(repo, "broken", CHECK));
+  assertPasses(approveThenGate(repo));
+});
+
+test("the gate sees a change outside the directory it is run in", (t) => {
+  const repo = createRepository(t);
+  change(repo, "sub/a.txt", "a");
+  commit(repo);
+  recordRedThenGreen(repo);
+  assertPasses(approveThenGate(repo));
+  change(repo, "code.txt", "reverted");
+  assertRefused(approveThenGate(path.join(repo, "sub")));
+});

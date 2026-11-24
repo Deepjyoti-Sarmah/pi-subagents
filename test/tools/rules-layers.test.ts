@@ -1,3 +1,4 @@
+import path from "node:path";
 import { type Accepted, type Rejected, testProjects } from "../support/rules.ts";
 
 const value = "export const v = 1;";
@@ -5,7 +6,24 @@ const uses = (from: string) => `import { v } from "${from}";\nexport const w = v
 const core = (text: string) => ({ "src/core/a.ts": text });
 const impure = (name: string, text: string): Rejected => [`core using ${name}`, "layers", core(text)];
 
+// The table of ARCHITECTURE.md, written again here. A layer imports itself within one module.
+const files: Record<string, { file: string; mayImport: string[] }> = {
+  entry: { file: "src/supervisor.ts", mayImport: ["entry", "features", "adapters", "core", "ports", "schema"] },
+  features: { file: "src/features/x/a.ts", mayImport: ["features", "core", "ports", "schema"] },
+  adapters: { file: "src/adapters/x/a.ts", mayImport: ["adapters", "core", "ports", "schema"] },
+  core: { file: "src/core/a.ts", mayImport: ["core", "schema"] },
+  ports: { file: "src/ports/a.ts", mayImport: ["ports", "schema"] },
+  schema: { file: "src/schema/a.ts", mayImport: ["schema"] },
+  child: { file: "src/child/a.ts", mayImport: ["child", "schema"] },
+};
+const pairs = Object.entries(files).flatMap(([from, { file, mayImport }]) => Object.entries(files).map(([to, { file: other }]) => {
+  const target = from === to ? file.replace("supervisor", "extension").replace("a.ts", "b.ts") : other;
+  const specifier = path.relative(path.dirname(file), target);
+  return { name: `${from} importing ${to}`, isAllowed: mayImport.includes(to), files: { [file]: uses(specifier.startsWith(".") ? specifier : `./${specifier}`), [target]: value } };
+}));
+
 const rejected: Rejected[] = [
+  ...pairs.filter((pair) => !pair.isAllowed).map((pair): Rejected => [`${pair.name} (table)`, "layers", pair.files]),
   ["core re-exporting an adapter", "layers", { "src/adapters/x/a.ts": value, "src/core/b.ts": 'export { v } from "../adapters/x/a.ts";' }],
   ["core re-exporting everything from an adapter", "layers", { "src/adapters/x/a.ts": value, "src/core/b.ts": 'export * from "../adapters/x/a.ts";' }],
   ["core importing an adapter dynamically", "layers", { "src/adapters/x/a.ts": value, "src/core/b.ts": 'export const b = import("../adapters/x/a.ts");' }],
@@ -63,6 +81,24 @@ const rejected: Rejected[] = [
   impure("new Function", 'export const a = new Function("return 1");'),
   impure("a constructor reached through a value", 'export const a: unknown = (() => 1).constructor("return 1");'),
   impure("a constructor reached by name", 'export const a: unknown = (() => 1)["constructor"]("return 1");'),
+  impure("a constructor reached through a constant key", 'const k = "constructor";\nexport const a: unknown = Object[k];'),
+  impure("a constructor destructured through a constant key", 'const k = "constructor";\nconst { [k]: c } = Object;\nexport const a: unknown = c;'),
+  impure("a constructor assigned by destructuring", "let c: unknown = 1;\n({ constructor: c } = Object);\nexport const a = c;"),
+  impure("a constructor assigned through a constant key", 'const k = "constructor";\nlet c: unknown = 1;\n({ [k]: c } = Object);\nexport const a = c;'),
+  impure("a shorthand constructor assigned by destructuring", "let constructor: unknown = 1;\n({ constructor } = Object);\nexport const a = constructor;"),
+  impure("a destructured constructor", "const { constructor: c } = Object;\nexport const a: unknown = c;"),
+  impure("a destructured constructor under its own name", "const { constructor } = Object;\nexport const a: unknown = constructor;"),
+  impure("a quoted destructured constructor", 'const { "constructor": c } = Object;\nexport const a: unknown = c;'),
+  impure("a constructor reached through a key that may be it", 'export const f = (k: "constructor" | "name"): unknown => Object[k];'),
+  impure("Atomics", "export const a = Atomics.isLockFree(4);"),
+  impure("a base class from the globals", "export class A extends Date {}"),
+  impure("a base class from the globals, by name", "export class A extends globalThis.Date {}"),
+  impure("a base class with type arguments", "export class A extends FinalizationRegistry<number> {}"),
+  impure("WebAssembly", "export const a = WebAssembly;"),
+  impure("Reflect", "export const a = Reflect.ownKeys({});"),
+  impure("Proxy", "export const a = new Proxy({}, {});"),
+  impure("navigator", "export const a = navigator.userAgent;"),
+  impure("Buffer", 'export const a = Buffer.from("x").length;'),
   impure("import.meta", "export const a = import.meta.url;"),
   impure("an ambient declaration", "declare const clock: { now(): number };\nexport const a = clock.now();"),
   impure("AbortSignal.timeout", "export const a = AbortSignal.timeout(1);"),
@@ -72,8 +108,13 @@ const rejected: Rejected[] = [
   ["a bare node module name", "dependencies", { "src/adapters/x/a.ts": 'import fs from "fs";\nexport const a = fs.constants;' }],
   ["an absolute import", "dependencies", { "src/adapters/x/a.ts": 'import "/etc/x.ts";\nexport const a = 1;' }],
   ["require", "dependencies", { "src/adapters/x/a.ts": 'import { createRequire } from "node:module";\nconst require = createRequire(import.meta.url);\nexport const a: unknown = require("zod");' }],
+  ["createRequire behind another type", "dependencies", { "src/adapters/x/a.ts": 'import { createRequire } from "node:module";\nconst load: (name: string) => unknown = createRequire(import.meta.url);\nexport const a = load("zod");' }],
+  ["createRequire under another name", "dependencies", { "src/adapters/x/a.ts": 'import { createRequire as make } from "node:module";\nconst f: (from: string) => (name: string) => unknown = make;\nexport const a = f(import.meta.url)("zod");' }],
+  ["createRequire of the whole module", "dependencies", { "src/adapters/x/a.ts": 'import module from "node:module";\nconst f: (from: string) => (name: string) => unknown = module["createRequire"];\nexport const a = f(import.meta.url)("zod");' }],
   ["import equals", "layers", { "src/adapters/x/a.ts": "export const v = 1;", "src/core/a.ts": 'import x = require("../adapters/x/a.ts");\nexport const a = 1;' }],
   ["a node module that does not exist", "dependencies", { "src/adapters/x/a.ts": 'import "node:nope";\nexport const a = 1;' }],
+  ["a plain require of a package", "dependencies", { "src/adapters/x/a.ts": 'export const a: unknown = require("lodash");' }],
+  ["a local import of a directory", "dependencies", { "src/core/x/b.ts": value, "src/core/a.ts": 'import "./x";\nexport const a = 1;' }],
   ["a local import of a file that does not exist", "dependencies", core('import { v } from "./missing.ts";\nexport const a: unknown = v;')],
   ["a pi import that does not resolve", "dependencies", { "src/extension.ts": 'import "@earendil-works/pi-missing";\nexport const a = 1;' }],
   ["an adapter importing pi", "layers", { "src/adapters/x/a.ts": 'import { piVersion } from "@earendil-works/pi-coding-agent";\nexport const a = piVersion;' }],
@@ -87,6 +128,9 @@ const rejected: Rejected[] = [
 ];
 
 const accepted: Accepted[] = [
+  ["core reading a property through a constant key", core('const k = "a";\nconst o = { a: 1 };\nexport const a = o[k];')],
+  ["core implementing a global interface", core("export class A implements Iterable<number> {\n  *[Symbol.iterator](): Generator<number> { yield 1; }\n}")],
+  ...pairs.filter((pair) => pair.isAllowed).map((pair): Accepted => [`${pair.name} (table)`, pair.files]),
   ["every allowed direction", {
     "src/schema/a.ts": value, "src/schema/b.ts": uses("./a.ts"),
     "src/ports/a.ts": uses("../schema/a.ts"), "src/ports/b.ts": 'export * from "./a.ts";',

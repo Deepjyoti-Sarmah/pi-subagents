@@ -1,0 +1,446 @@
+$ node --test --test-timeout=120000 --test-reporter=tap test/tools/rules-types.test.ts
+TAP version 13
+# Subtest: rejects a suppression hidden behind a template literal
+ok 1 - rejects a suppression hidden behind a template literal
+  ---
+  duration_ms: 3.153633
+  type: 'test'
+  ...
+# Subtest: rejects a suppression hidden behind a regex with a backtick
+ok 2 - rejects a suppression hidden behind a regex with a backtick
+  ---
+  duration_ms: 0.262816
+  type: 'test'
+  ...
+# Subtest: rejects a suppression hidden behind a regex with quotes
+ok 3 - rejects a suppression hidden behind a regex with quotes
+  ---
+  duration_ms: 0.188361
+  type: 'test'
+  ...
+# Subtest: rejects a suppression at the end of a line of code
+ok 4 - rejects a suppression at the end of a line of code
+  ---
+  duration_ms: 0.171625
+  type: 'test'
+  ...
+# Subtest: rejects a suppression inside a template substitution
+ok 5 - rejects a suppression inside a template substitution
+  ---
+  duration_ms: 0.207958
+  type: 'test'
+  ...
+# Subtest: rejects a suppression as the last thing in a file
+ok 6 - rejects a suppression as the last thing in a file
+  ---
+  duration_ms: 0.217369
+  type: 'test'
+  ...
+# Subtest: rejects @ts-expect-error
+ok 7 - rejects @ts-expect-error
+  ---
+  duration_ms: 0.149189
+  type: 'test'
+  ...
+# Subtest: rejects @ts-nocheck
+ok 8 - rejects @ts-nocheck
+  ---
+  duration_ms: 0.147333
+  type: 'test'
+  ...
+# Subtest: rejects a suppression in a block comment
+ok 9 - rejects a suppression in a block comment
+  ---
+  duration_ms: 0.219681
+  type: 'test'
+  ...
+# Subtest: rejects a suppression on a later line of a block comment
+ok 10 - rejects a suppression on a later line of a block comment
+  ---
+  duration_ms: 0.380427
+  type: 'test'
+  ...
+# Subtest: rejects @ts-ignore with letters after it
+ok 11 - rejects @ts-ignore with letters after it
+  ---
+  duration_ms: 0.191854
+  type: 'test'
+  ...
+# Subtest: rejects @ts-expect-error with letters after it
+ok 12 - rejects @ts-expect-error with letters after it
+  ---
+  duration_ms: 0.153093
+  type: 'test'
+  ...
+# Subtest: rejects @ts-ignore with an underscore after it
+ok 13 - rejects @ts-ignore with an underscore after it
+  ---
+  duration_ms: 0.102235
+  type: 'test'
+  ...
+# Subtest: rejects @ts-ignore with a digit after it in a block comment
+ok 14 - rejects @ts-ignore with a digit after it in a block comment
+  ---
+  duration_ms: 0.070032
+  type: 'test'
+  ...
+# Subtest: rejects @ts-nocheck with a colon after it
+ok 15 - rejects @ts-nocheck with a colon after it
+  ---
+  duration_ms: 0.063047
+  type: 'test'
+  ...
+# Subtest: rejects @ts-nocheck in capitals
+ok 16 - rejects @ts-nocheck in capitals
+  ---
+  duration_ms: 0.061841
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a lone carriage return in a block comment
+ok 17 - rejects a suppression after a lone carriage return in a block comment
+  ---
+  duration_ms: 0.061354
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a line separator in a block comment
+ok 18 - rejects a suppression after a line separator in a block comment
+  ---
+  duration_ms: 0.060405
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a paragraph separator in a block comment
+ok 19 - rejects a suppression after a paragraph separator in a block comment
+  ---
+  duration_ms: 0.087916
+  type: 'test'
+  ...
+# Subtest: rejects a suppression in a documentation comment at the end of a file
+not ok 20 - rejects a suppression in a documentation comment at the end of a file
+  ---
+  duration_ms: 3.721167
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-suppression'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-suppression'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a suppression after a class member
+ok 21 - rejects a suppression after a class member
+  ---
+  duration_ms: 0.187773
+  type: 'test'
+  ...
+# Subtest: rejects an angle bracket assertion
+ok 22 - rejects an angle bracket assertion
+  ---
+  duration_ms: 0.143209
+  type: 'test'
+  ...
+# Subtest: rejects a definite assignment
+ok 23 - rejects a definite assignment
+  ---
+  duration_ms: 0.074402
+  type: 'test'
+  ...
+# Subtest: rejects a definite property
+ok 24 - rejects a definite property
+  ---
+  duration_ms: 0.067226
+  type: 'test'
+  ...
+# Subtest: rejects as const followed by another assertion
+ok 25 - rejects as const followed by another assertion
+  ---
+  duration_ms: 0.107756
+  type: 'test'
+  ...
+# Subtest: rejects JSON.parse given a typed function type
+ok 26 - rejects JSON.parse given a typed function type
+  ---
+  duration_ms: 0.069514
+  type: 'test'
+  ...
+# Subtest: rejects JSON.parse passed as a typed callback
+ok 27 - rejects JSON.parse passed as a typed callback
+  ---
+  duration_ms: 0.085605
+  type: 'test'
+  ...
+# Subtest: rejects an object holding a function that returns any
+ok 28 - rejects an object holding a function that returns any
+  ---
+  duration_ms: 0.066464
+  type: 'test'
+  ...
+# Subtest: rejects a Map with any type arguments
+ok 29 - rejects a Map with any type arguments
+  ---
+  duration_ms: 0.062361
+  type: 'test'
+  ...
+# Subtest: rejects a Map of any given a typed name
+ok 30 - rejects a Map of any given a typed name
+  ---
+  duration_ms: 0.075983
+  type: 'test'
+  ...
+# Subtest: rejects the any array from Array.isArray
+ok 31 - rejects the any array from Array.isArray
+  ---
+  duration_ms: 0.063573
+  type: 'test'
+  ...
+# Subtest: rejects an any in a promise
+ok 32 - rejects an any in a promise
+  ---
+  duration_ms: 0.060216
+  type: 'test'
+  ...
+# Subtest: rejects an any spread into a typed object
+ok 33 - rejects an any spread into a typed object
+  ---
+  duration_ms: 0.067751
+  type: 'test'
+  ...
+# Subtest: rejects an any in a property of a variable
+ok 34 - rejects an any in a property of a variable
+  ---
+  duration_ms: 0.073125
+  type: 'test'
+  ...
+# Subtest: rejects an any in one member of a union
+ok 35 - rejects an any in one member of a union
+  ---
+  duration_ms: 0.062298
+  type: 'test'
+  ...
+# Subtest: rejects the any a yield gives back
+ok 36 - rejects the any a yield gives back
+  ---
+  duration_ms: 0.071388
+  type: 'test'
+  ...
+# Subtest: rejects an any destructured
+ok 37 - rejects an any destructured
+  ---
+  duration_ms: 0.075784
+  type: 'test'
+  ...
+# Subtest: rejects a catch variable typed any
+ok 38 - rejects a catch variable typed any
+  ---
+  duration_ms: 0.066833
+  type: 'test'
+  ...
+# Subtest: rejects a switch missing null
+ok 39 - rejects a switch missing null
+  ---
+  duration_ms: 0.090702
+  type: 'test'
+  ...
+# Subtest: rejects a switch missing undefined
+ok 40 - rejects a switch missing undefined
+  ---
+  duration_ms: 0.071989
+  type: 'test'
+  ...
+# Subtest: rejects a switch over a type parameter
+ok 41 - rejects a switch over a type parameter
+  ---
+  duration_ms: 0.065896
+  type: 'test'
+  ...
+# Subtest: rejects a switch over a discriminant of a type parameter
+ok 42 - rejects a switch over a discriminant of a type parameter
+  ---
+  duration_ms: 0.087039
+  type: 'test'
+  ...
+# Subtest: rejects a switch over number literals
+ok 43 - rejects a switch over number literals
+  ---
+  duration_ms: 0.064126
+  type: 'test'
+  ...
+# Subtest: rejects a switch over a boolean
+ok 44 - rejects a switch over a boolean
+  ---
+  duration_ms: 0.105386
+  type: 'test'
+  ...
+# Subtest: rejects a switch over literals too long to print in full
+ok 45 - rejects a switch over literals too long to print in full
+  ---
+  duration_ms: 0.121174
+  type: 'test'
+  ...
+# Subtest: rejects a switch whose string looks like the missing number
+ok 46 - rejects a switch whose string looks like the missing number
+  ---
+  duration_ms: 0.070831
+  type: 'test'
+  ...
+# Subtest: accepts prose mentioning @ts-ignore
+ok 47 - accepts prose mentioning @ts-ignore
+  ---
+  duration_ms: 0.153243
+  type: 'test'
+  ...
+# Subtest: accepts suppressions inside strings and templates
+ok 48 - accepts suppressions inside strings and templates
+  ---
+  duration_ms: 0.069781
+  type: 'test'
+  ...
+# Subtest: accepts a regex with a backtick and a comment
+ok 49 - accepts a regex with a backtick and a comment
+  ---
+  duration_ms: 0.056346
+  type: 'test'
+  ...
+# Subtest: accepts any given to a parameter that takes any
+ok 50 - accepts any given to a parameter that takes any
+  ---
+  duration_ms: 0.054451
+  type: 'test'
+  ...
+# Subtest: accepts any given to console.log's any rest parameter
+ok 51 - accepts any given to console.log's any rest parameter
+  ---
+  duration_ms: 0.057052
+  type: 'test'
+  ...
+# Subtest: accepts any given to unknown
+ok 52 - accepts any given to unknown
+  ---
+  duration_ms: 0.055157
+  type: 'test'
+  ...
+# Subtest: accepts any returned as unknown
+ok 53 - accepts any returned as unknown
+  ---
+  duration_ms: 0.053738
+  type: 'test'
+  ...
+# Subtest: accepts any in a promise awaited as unknown
+ok 54 - accepts any in a promise awaited as unknown
+  ---
+  duration_ms: 0.055006
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in a typed AsyncGenerator
+ok 55 - accepts yield as a statement in a typed AsyncGenerator
+  ---
+  duration_ms: 0.056909
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in an AsyncIterable
+ok 56 - accepts yield as a statement in an AsyncIterable
+  ---
+  duration_ms: 0.065586
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in a generator with an inferred type
+ok 57 - accepts yield as a statement in a generator with an inferred type
+  ---
+  duration_ms: 0.054678
+  type: 'test'
+  ...
+# Subtest: accepts a typed Map and Set
+ok 58 - accepts a typed Map and Set
+  ---
+  duration_ms: 0.051364
+  type: 'test'
+  ...
+# Subtest: accepts Array.isArray narrowing a known array
+ok 59 - accepts Array.isArray narrowing a known array
+  ---
+  duration_ms: 0.172289
+  type: 'test'
+  ...
+# Subtest: accepts a typed empty array
+ok 60 - accepts a typed empty array
+  ---
+  duration_ms: 0.112037
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch with null and undefined
+ok 61 - accepts an exhaustive switch with null and undefined
+  ---
+  duration_ms: 0.06188
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch over a type parameter
+ok 62 - accepts an exhaustive switch over a type parameter
+  ---
+  duration_ms: 0.05836
+  type: 'test'
+  ...
+# Subtest: accepts a switch over number and null with a default
+ok 63 - accepts a switch over number and null with a default
+  ---
+  duration_ms: 0.056839
+  type: 'test'
+  ...
+# Subtest: accepts a switch over true
+ok 64 - accepts a switch over true
+  ---
+  duration_ms: 0.114544
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch over a boolean
+ok 65 - accepts an exhaustive switch over a boolean
+  ---
+  duration_ms: 0.070015
+  type: 'test'
+  ...
+# Subtest: accepts a library object given to another library type
+ok 66 - accepts a library object given to another library type
+  ---
+  duration_ms: 0.059328
+  type: 'test'
+  ...
+# Subtest: accepts sorting and mapping standard containers
+ok 67 - accepts sorting and mapping standard containers
+  ---
+  duration_ms: 0.055199
+  type: 'test'
+  ...
+# Subtest: accepts reading a caught error
+ok 68 - accepts reading a caught error
+  ---
+  duration_ms: 0.055602
+  type: 'test'
+  ...
+1..68
+# tests 68
+# suites 0
+# pass 67
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4953.234348
+exit 1

@@ -7,13 +7,25 @@ import { Refusal } from "../ledger/refusal.ts";
 import { type Project, readProjectFile, type Violation } from "./project.ts";
 
 const NOT_SOURCE = new Set(["node_modules", "prototype", "docs"]);
+const SOURCE = new Set(["src", "test", "tools"]);
 const Versions = Type.Record(Type.String(), Type.String());
 const PackageFile = Type.Object({ dependencies: Type.Optional(Versions), optionalDependencies: Type.Optional(Versions), devDependencies: Type.Optional(Versions) });
+
+function isSource(relative: string): boolean {
+  return SOURCE.has(relative.split("/")[0] ?? "");
+}
+
+/** Node runs a file without an extension as JavaScript, so under src, test and tools that is code too. */
+function isCode(relative: string): boolean {
+  const name = path.basename(relative);
+  return /\.([cm]?[jt]sx?|node|wasm)$/.test(name) || (path.extname(name) === "" && isSource(relative));
+}
 
 function listFiles(root: string, directory: string): fs.Dirent[] {
   return fs.readdirSync(path.join(root, directory), { withFileTypes: true }).flatMap((entry) => {
     const relative = path.join(directory, entry.name);
-    if (entry.name.startsWith(".") || NOT_SOURCE.has(relative)) return [];
+    const isHiddenDirectory = entry.isDirectory() && entry.name.startsWith(".") && !isSource(relative);
+    if (isHiddenDirectory || NOT_SOURCE.has(relative)) return [];
     return entry.isDirectory() ? listFiles(root, relative) : [entry];
   });
 }
@@ -23,8 +35,8 @@ export function checkEveryFileIsChecked({ root, files }: Project): Violation[] {
   const checked = new Set(files.map((file) => file.fileName).filter((name) => !/\.(tsx|mts|cts)$/.test(name)));
   return listFiles(root, "").flatMap((entry) => {
     const name = path.join(entry.parentPath, entry.name);
-    const isCode = /\.[cm]?[jt]sx?$/.test(entry.name) || entry.isSymbolicLink();
-    return isCode && !checked.has(name) ? [{ file: path.relative(root, name), line: 1, rule: "unchecked-file", message: "source must be a .ts file under src, test or tools" }] : [];
+    const isUnsafe = isCode(path.relative(root, name)) || entry.isSymbolicLink();
+    return isUnsafe && !checked.has(name) ? [{ file: path.relative(root, name), line: 1, rule: "unchecked-file", message: "source must be a .ts file under src, test or tools" }] : [];
   });
 }
 

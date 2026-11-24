@@ -5,7 +5,8 @@ A statement by an agent, including the author of this file, is a claim. Evidence
 `tools/ledger.ts` **runs the command itself** and records the command, the directory it ran in, exit code, output hash, commit, full tree hash, the test files, actor and time. No entry, result or hash is accepted as input. An agent supplies a label, not a result.
 - `red` needs a non-zero exit, not 126 or 127, and output containing a stated, non-empty reason. `green` needs exit 0. `mutant` needs a tree that equals no green tree of the ticket; a passing one is recorded as a survivor and fails.
 - `review` runs a command too and records `--verdict approve` (exit 0) or `reject` on the tree as it is.
-- A run during which the tree or commit changed is refused.
+- A run during which the tree or commit changed is refused. So is a run in a repository that contains another one (a tree holds only its commit, not its files) or that has `info/attributes`; git's `core.fileMode` and global attributes settings are overridden, because either can hide a change from the tree.
+- A line of the ledger must be exactly what the tool writes for its values: duplicate keys, added keys, spaces and CRLF are refused.
 - Entries form a hash chain; a kernel lock serialises appends and is held only for the append, so long runs do not block each other. Output is written to a temporary file, synced and renamed; stored output is never reopened for writing.
 - Entries from before format version 2 are readable. Their tool accepted typed-in entries, so they never count as a green, and none may follow a version 2 entry.
 - There is no edit or delete command. A correction is a new entry that names the old one.
@@ -28,6 +29,7 @@ A red or green marks an implementor, because those runs are the proof under revi
 Every agent here runs as the same Linux user, so a determined one could rewrite the whole ledger. That becomes visible at the next merge, not impossible. Two stronger steps are available: `sudo chattr +a` on the ledger file, which makes the kernel allow appends only, and keeping heads somewhere agents cannot write. A red run proves a test failed, not that it failed for a good reason; the reviewer judges that. 
 The gate and ledger also cannot see or stop:
 - environment variables, `PATH`, `NODE_OPTIONS`, and files git ignores (`node_modules`, global and `info/exclude` patterns), all of which can change a result;
+- a `.gitattributes` file that names a filter defined in git's configuration, `core.autocrlf`, and the system-wide attributes file, each of which can make different files give one tree;
 - a false actor name: names are not authenticated, so "another actor" stops mistakes, not impersonation;
 - direct edits by the same user, or code that calls the ledger's internal modules;
 - a file changed and restored while a command runs;

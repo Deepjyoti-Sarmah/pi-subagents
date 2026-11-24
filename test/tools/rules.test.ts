@@ -59,7 +59,9 @@ test("the exit code tells a script whether the rules hold", (t) => {
   writeProject(clean, { "src/core/a.ts": "export const a = 1;" });
   writeProject(broken, { "src/core/a.ts": "export const f = (x: any): string => String(x);" });
   assert.equal(runRules([clean]).status, 0);
-  assert.equal(runRules([broken]).status, 1);
+  const result = runRules([broken]);
+  assert.equal(result.status, 1);
+  assert.match(result.output, /src\/core\/a\.ts:1 \[no-any\]/);
 });
 
 test("without arguments the tool checks its own repository, whatever the working directory", (t) => {
@@ -86,5 +88,9 @@ test("the working directory does not change the result for a named project", (t)
   writeProject(project, { "src/adapters/x/a.ts": "export const p: NodeJS.Platform = process.platform;\nexport const n: number = process.pid;" });
   for (const cwd of [project, empty, "/"]) assert.equal(runRules([project], cwd).status, 0, cwd);
   writeProject(empty, { "src/adapters/x/a.ts": "export const y: number = process.env.HOME === undefined ? JSON.parse(\"1\") : 1;" });
-  for (const cwd of [project, empty, "/"]) assert.equal(runRules([empty], cwd).status, 1, cwd);
+  for (const cwd of [project, empty, "/"]) {
+    const result = runRules([empty], cwd);
+    assert.equal(result.status, 1, cwd);
+    assert.match(result.output, /src\/adapters\/x\/a\.ts:1 \[no-any\]/);
+  }
 });

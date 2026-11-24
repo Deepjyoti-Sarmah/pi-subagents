@@ -12,6 +12,7 @@ export type Verdict = Static<typeof Verdict>;
 const Text = Type.String({ minLength: 1 });
 const Hash = Type.String({ pattern: "^[0-9a-f]{64}$" });
 
+/** The order of these fields is the order in which they are written. */
 const firstFormat = {
   previousHash: Hash,
   time: Text,
@@ -22,9 +23,9 @@ const firstFormat = {
   expect: Type.Union([Type.String(), Type.Null()]),
   command: Type.Array(Type.String(), { minItems: 1 }),
   exitCode: Type.Integer(),
-  outputHash: Hash,
   commit: Text,
   tree: Text,
+  outputHash: Hash,
 };
 const currentFormat = {
   version: Type.Literal(2),
@@ -72,10 +73,18 @@ export function isSealIntact(entry: Entry): boolean {
   return entry.hash === (isCurrent(entry) ? hashCurrentFormat(entry) : hashFirstFormat(entry));
 }
 
+export function serializeEntry(entry: Entry): string {
+  const fields = new Map(Object.entries(entry));
+  const names = [...Object.keys(isCurrent(entry) ? currentFormat : firstFormat), "hash"];
+  return JSON.stringify(Object.fromEntries(names.map((name) => [name, fields.get(name)])));
+}
+
+/** Any other way to write the same values is refused: what a reader of the file sees must be what was checked. */
 export function parseEntry(line: string): Entry | null {
   try {
     const value: unknown = JSON.parse(line);
-    return Value.Check(CurrentEntry, value) || Value.Check(FirstEntry, value) ? value : null;
+    const isEntry = Value.Check(CurrentEntry, value) || Value.Check(FirstEntry, value);
+    return isEntry && serializeEntry(value) === line ? value : null;
   } catch {
     return null;
   }

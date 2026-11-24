@@ -1,0 +1,204 @@
+$ node --test --test-timeout=120000 --test-reporter=tap test/tools/rules-files.test.ts
+TAP version 13
+# Subtest: rejects a stray src/core/b.js
+ok 1 - rejects a stray src/core/b.js
+  ---
+  duration_ms: 3.916141
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.mjs
+ok 2 - rejects a stray src/core/b.mjs
+  ---
+  duration_ms: 0.305893
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.cjs
+ok 3 - rejects a stray src/core/b.cjs
+  ---
+  duration_ms: 0.22067
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.jsx
+ok 4 - rejects a stray src/core/b.jsx
+  ---
+  duration_ms: 0.177041
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.tsx
+ok 5 - rejects a stray src/core/b.tsx
+  ---
+  duration_ms: 0.195649
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.mts
+ok 6 - rejects a stray src/core/b.mts
+  ---
+  duration_ms: 0.180369
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.cts
+ok 7 - rejects a stray src/core/b.cts
+  ---
+  duration_ms: 0.227695
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.d.ts
+ok 8 - rejects a stray src/core/b.d.ts
+  ---
+  duration_ms: 0.163067
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.node
+ok 9 - rejects a stray src/core/b.node
+  ---
+  duration_ms: 0.222239
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.wasm
+ok 10 - rejects a stray src/core/b.wasm
+  ---
+  duration_ms: 0.456442
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b
+ok 11 - rejects a stray src/core/b
+  ---
+  duration_ms: 0.240692
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/.b
+ok 12 - rejects a stray src/core/.b
+  ---
+  duration_ms: 0.157155
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/.b.js
+ok 13 - rejects a stray src/core/.b.js
+  ---
+  duration_ms: 0.128512
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/.b.ts
+ok 14 - rejects a stray src/core/.b.ts
+  ---
+  duration_ms: 0.107551
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/.hidden/b.js
+ok 15 - rejects a stray src/core/.hidden/b.js
+  ---
+  duration_ms: 0.092981
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/.hidden/b.ts
+ok 16 - rejects a stray src/core/.hidden/b.ts
+  ---
+  duration_ms: 0.092148
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/.hidden/node_modules/b.js
+ok 17 - rejects a stray src/.hidden/node_modules/b.js
+  ---
+  duration_ms: 0.101254
+  type: 'test'
+  ...
+# Subtest: rejects a stray test/.b/c.mjs
+ok 18 - rejects a stray test/.b/c.mjs
+  ---
+  duration_ms: 0.100141
+  type: 'test'
+  ...
+# Subtest: rejects a stray tools/b
+ok 19 - rejects a stray tools/b
+  ---
+  duration_ms: 0.107375
+  type: 'test'
+  ...
+# Subtest: rejects a stray b.node
+ok 20 - rejects a stray b.node
+  ---
+  duration_ms: 0.07783
+  type: 'test'
+  ...
+# Subtest: rejects a stray .b.js
+ok 21 - rejects a stray .b.js
+  ---
+  duration_ms: 0.08474
+  type: 'test'
+  ...
+# Subtest: rejects a stray test/b.js
+ok 22 - rejects a stray test/b.js
+  ---
+  duration_ms: 0.075943
+  type: 'test'
+  ...
+# Subtest: rejects a stray tools/b.mjs
+ok 23 - rejects a stray tools/b.mjs
+  ---
+  duration_ms: 0.067826
+  type: 'test'
+  ...
+# Subtest: rejects a stray scripts/b.ts
+ok 24 - rejects a stray scripts/b.ts
+  ---
+  duration_ms: 0.068441
+  type: 'test'
+  ...
+# Subtest: rejects a stray lib/b.js
+ok 25 - rejects a stray lib/b.js
+  ---
+  duration_ms: 0.0668
+  type: 'test'
+  ...
+# Subtest: rejects a stray b.ts
+ok 26 - rejects a stray b.ts
+  ---
+  duration_ms: 0.067313
+  type: 'test'
+  ...
+# Subtest: rejects a stray b.js
+ok 27 - rejects a stray b.js
+  ---
+  duration_ms: 0.074307
+  type: 'test'
+  ...
+# Subtest: rejects source left out by tsconfig's exclude list
+ok 28 - rejects source left out by tsconfig's exclude list
+  ---
+  duration_ms: 0.070003
+  type: 'test'
+  ...
+# Subtest: accepts files that are not source
+ok 29 - accepts files that are not source
+  ---
+  duration_ms: 0.155302
+  type: 'test'
+  ...
+# Subtest: accepts a project with every source folder
+ok 30 - accepts a project with every source folder
+  ---
+  duration_ms: 0.08526
+  type: 'test'
+  ...
+# Subtest: rejects a link, because the code behind it is not read
+ok 31 - rejects a link, because the code behind it is not read
+  ---
+  duration_ms: 2082.604872
+  type: 'test'
+  ...
+# Subtest: a directory that is not a project is refused, and the other directories are still checked
+ok 32 - a directory that is not a project is refused, and the other directories are still checked
+  ---
+  duration_ms: 2271.443398
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7843.793665
+exit 0

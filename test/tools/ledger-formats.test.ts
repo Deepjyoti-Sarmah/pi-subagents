@@ -55,3 +55,64 @@ test("an old-format red needs an independent approval and an old-format green ne
   assertPasses(review(repo, "reviewer", "approve"));
   assertPasses(gate(repo));
 });
+
+/** The text of a ledger, and how its one line is written by the tool. */
+function installOneEntry(repo: string, format: string): string {
+  if (format === "old") installOldLedger(repo, `${OLD_ENTRY}\n`);
+  else assertPasses(record(repo, "green", "true"));
+  assertPasses(runLedger(repo, "verify"));
+  return fs.readFileSync(ledgerFile(repo), "utf8").trimEnd();
+}
+
+test("a line that is not written exactly as the tool writes it is refused, in both formats", (t) => {
+  for (const format of ["old", "new"]) {
+    const repo = createRepository(t);
+    const line = installOneEntry(repo, format);
+    const [, firstField = "", rest = ""] = /^\{("[^,]*"?[^,]*),(.*)\}$/.exec(line) ?? [];
+    const variants = {
+      "duplicate key": line.replace("{", '{"exitCode":9,'),
+      "space inside": line.replace(":", ": "),
+      "space before": ` ${line}`,
+      "space after": `${line} `,
+      "carriage return": `${line}\r`,
+      "another key order": `{${rest},${firstField}}`,
+      "an escaped letter": line.replace('"green"', `"${"\\"}u0067reen"`),
+      "another number": line.replace('"exitCode":0', '"exitCode":0e0'),
+    };
+    for (const [name, text] of Object.entries(variants)) {
+      assert.notEqual(text, line);
+      fs.writeFileSync(ledgerFile(repo), `${text}\n`);
+      const result = runLedger(repo, "verify");
+      assertRefused(result);
+      assert.match(result.output, /entry 1 is malformed/, `${format}: ${name}`);
+    }
+    fs.writeFileSync(ledgerFile(repo), `${line}\n`);
+    assertPasses(runLedger(repo, "verify"));
+  }
+});
+
+test("an unknown property is refused, in both formats", (t) => {
+  for (const format of ["old", "new"]) {
+    const repo = createRepository(t);
+    const line = installOneEntry(repo, format);
+    fs.writeFileSync(ledgerFile(repo), `${line.replace(/\}$/, ',"note":"x"}')}\n`);
+    const result = runLedger(repo, "verify");
+    assertRefused(result);
+    assert.match(result.output, /entry 1 is malformed/);
+  }
+});
+
+test("an old-format red or green makes its actor an implementor", (t) => {
+  for (const kind of ["red", "green"]) {
+    const repo = createRepository(t);
+    installOldLedger(repo, `${sealOldEntry("0".repeat(64), kind)}\n`);
+    assertPasses(record(repo, "red", CHECK, "--expect", "not fixed"));
+    recordRedThenGreenAfterRed(repo);
+    assertPasses(review(repo, "a", "approve"));
+    const refused = gate(repo);
+    assertRefused(refused);
+    assert.match(refused.output, /not independent: a recorded a red or green/);
+    assertPasses(review(repo, "reviewer", "approve"));
+    assertPasses(gate(repo));
+  }
+});

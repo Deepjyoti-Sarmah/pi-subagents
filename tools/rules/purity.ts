@@ -32,16 +32,23 @@ function isPureUse(node: ts.Identifier): boolean {
 }
 
 /** A function's constructor compiles text into code that can reach every global. */
-function isConstructorAccess(node: ts.Node): boolean {
+function isConstructorAccess(node: ts.Node, checker: ts.TypeChecker): boolean {
+  if (ts.isElementAccessExpression(node)) return mayBeConstructor(node.argumentExpression, checker);
+  if (ts.isComputedPropertyName(node)) return mayBeConstructor(node.expression, checker);
   if (!ts.isIdentifier(node) && !ts.isStringLiteralLike(node) || node.text !== "constructor") return false;
   const { parent } = node;
-  return ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent) || ts.isBindingElement(parent);
+  return ts.isPropertyAccessExpression(parent) || ts.isBindingElement(parent) || ts.isPropertyAssignment(parent) || ts.isShorthandPropertyAssignment(parent);
+}
+
+function mayBeConstructor(key: ts.Expression, checker: ts.TypeChecker): boolean {
+  const type = checker.getTypeAtLocation(key);
+  return (type.isUnion() ? type.types : [type]).some((part) => part.isStringLiteral() && part.value === "constructor");
 }
 
 export function checkPurity(file: ts.SourceFile, checker: ts.TypeChecker, report: Report): void {
   visitDescendants(file, (node) => {
     if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) report(node, "layers", "pure code may not use import.meta");
-    if (isConstructorAccess(node)) report(node, "layers", "pure code may not reach for a constructor");
+    if (isConstructorAccess(node, checker)) report(node, "layers", "pure code may not reach for a constructor");
     if (ts.isIdentifier(node) && !isNameOnly(node) && !isInType(node) && isGlobal(node, checker) && !isPureUse(node)) report(node, "layers", `pure code may not use ${node.text}`);
   });
 }

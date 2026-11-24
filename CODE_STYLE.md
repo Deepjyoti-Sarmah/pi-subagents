@@ -2,8 +2,8 @@
 Items marked **[checked]** are enforced by `npm run rules`. The rest are judged in review.
 
 ## Types, end to end
-- **[checked]** No `any` is written, and no value of type `any` is used as anything but `unknown`, including one inside a container, a promise or a callback's result. An argument may be `any` where the called function declares that it takes `any` (`String(x)`). Not checked: an `any` nested more than three levels deep, or inside a type that a library declares; review judges those. Unknown data is `unknown` until a schema parses it.
-- **[checked]** No type assertions (`x as T`), except `as const`. No non-null or definite-assignment `!`. No `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`.
+- **[checked]** No `any` is written, and no value of type `any` is used as anything but `unknown`, including one inside a container, a promise, or a callback's parameters or result. A callback may take `any` elements as `unknown` (`(x) =>` is fine while every use of `x` is). An argument may be `any` where the called function declares that it takes `any` (`String(x)`), and a callback's parameter may have any type where the library that calls it writes that parameter as `any` (`stream.on("data", (chunk: Buffer) => ...)`, `promise.catch((e: Error) => ...)`). Not checked: an `any` nested more than three levels deep, inside a type that a library declares, in a construct signature, or in an overload other than the last; whether a type predicate is true; review judges those. Unknown data is `unknown` until a schema parses it.
+- **[checked]** No type assertions (`x as T`), except `as const`. No non-null or definite-assignment `!`. No comment that starts with `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`, in any case, with anything after it, on any line of a block comment.
 - A value has one type from the boundary to its last use. Types derive from the schema (`Static<typeof Schema>`); never write the same shape twice.
 - Parse at every boundary, once, then trust the type inside: tool arguments, child RPC events, journal and log lines read back, check output, configuration, environment.
 - Schemas are strict: unknown keys are rejected for data we own (`additionalProperties: false`). For pi's events, validate the fields we use and ignore the rest, so a pi update does not break us.
@@ -11,7 +11,7 @@ Items marked **[checked]** are enforced by `npm run rules`. The rest are judged 
 - Schema library: **TypeBox**, which pi already ships and uses for tools. No Zod: it would be a second source of truth and a new production dependency.
 
 ## Dependencies
-- **[checked]** No entry in `dependencies`. Runtime imports: `node:*`, pi's packages and `typebox`, all provided by pi. Each must resolve, and its name may not be computed.
+- **[checked]** No entry in `dependencies`. Runtime imports: `node:*`, pi's packages and `typebox`, all provided by pi. Each must resolve, its name may not be computed, and `createRequire` may not be named in `src`.
 - Development: `typescript`, `@types/node`, `typebox` (the version pi ships), exact versions only.
 
 ## State machines

@@ -2,7 +2,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { type Entry, GENESIS_HASH, isCurrent, isSealIntact, parseEntry, seal, sha256, type Unsealed } from "./entry.ts";
+import { type Entry, GENESIS_HASH, isCurrent, isSealIntact, parseEntry, seal, serializeEntry, sha256, type Unsealed } from "./entry.ts";
 import { Refusal } from "./refusal.ts";
 import { locateEvidenceDirectory } from "./repository.ts";
 
@@ -120,7 +120,7 @@ export function appendEntry(draft: Draft, accept: (earlier: Entry[]) => void): {
     accept(earlier);
     const entry = seal({ ...draft, previousHash: earlier.at(-1)?.hash ?? GENESIS_HASH });
     const { directory, file } = locate();
-    appendLine(file, `${JSON.stringify(entry)}\n`);
+    appendLine(file, `${serializeEntry(entry)}\n`);
     syncDirectory(directory);
     return { position: earlier.length + 1, hash: entry.hash };
   });

@@ -2,7 +2,7 @@
 import path from "node:path";
 import ts from "typescript";
 import type { Import, ImportsOf } from "./imports.ts";
-import type { Project, Report } from "./project.ts";
+import { type Project, type Report, visitDescendants } from "./project.ts";
 import { checkPurity } from "./purity.ts";
 
 type Layer = "entry" | "features" | "adapters" | "core" | "ports" | "schema" | "child";
@@ -49,10 +49,18 @@ function checkImport(relative: string, layer: Layer, { specifier, target, isReso
   else if (!isResolved) report(node, "dependencies", `${specifier} cannot be found`);
 }
 
+/** It loads modules by names that checkImport could not see once its result has another type. */
+function checkNoCreateRequire(file: ts.SourceFile, report: Report): void {
+  visitDescendants(file, (node) => {
+    if ((ts.isIdentifier(node) || ts.isStringLiteralLike(node)) && node.text === "createRequire") report(node, "dependencies", "source may not use createRequire");
+  });
+}
+
 export function checkLayers(file: ts.SourceFile, { root, checker }: Project, importsOf: ImportsOf, report: Report): void {
   const relative = path.relative(root, file.fileName);
   const layer = findLayer(relative);
   if (layer === null) return report(file, "layers", `${relative} is not in a known layer`);
   for (const entry of importsOf(file)) checkImport(relative, layer, entry, report);
+  checkNoCreateRequire(file, report);
   if (PURE_LAYERS.includes(layer)) checkPurity(file, checker, report);
 }

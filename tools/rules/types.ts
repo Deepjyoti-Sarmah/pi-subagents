@@ -14,8 +14,7 @@ export function checkNoAssertions(file: ts.SourceFile, report: Report): void {
 function listComments(file: ts.SourceFile): ts.CommentRange[] {
   const comments = new Map<number, ts.CommentRange>();
   const visit = (node: ts.Node): void => {
-    if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return;
-    const children = node.getChildren(file);
+    const children = node.getChildren(file).filter(({ kind }) => kind < ts.SyntaxKind.FirstJSDocNode || kind > ts.SyntaxKind.LastJSDocNode);
     if (children.length > 0) return children.forEach(visit);
     const ranges = [...(ts.getLeadingCommentRanges(file.text, node.pos) ?? []), ...(ts.getTrailingCommentRanges(file.text, node.end) ?? [])];
     for (const range of ranges) comments.set(range.pos, range);
@@ -24,11 +23,11 @@ function listComments(file: ts.SourceFile): ts.CommentRange[] {
   return [...comments.values()];
 }
 
-/** Only a line that starts with the directive suppresses anything; prose that mentions it does not. */
+/** Covers more than TypeScript's own scanner, which honours a directive with anything after it, never less. Prose that mentions one is fine. */
 export function checkNoSuppressions(file: ts.SourceFile, report: Report): void {
   for (const { pos, end } of listComments(file)) {
-    const lines = file.text.slice(pos, end).split(/\r?\n/);
-    if (lines.some((line) => /^[\s/*]*@ts-(ignore|expect-error|nocheck)\b/i.test(line))) report(file, "no-suppression", `type checking is suppressed on line ${file.getLineAndCharacterOfPosition(pos).line + 1}`);
+    const lines = file.text.slice(pos, end).split(/[\n\r\u2028\u2029]/);
+    if (lines.some((line) => /^[\s/*]*@ts-(ignore|expect-error|nocheck)/i.test(line))) report(file, "no-suppression", `type checking is suppressed on line ${file.getLineAndCharacterOfPosition(pos).line + 1}`);
   }
 }
 

@@ -17,6 +17,19 @@ const rejected: Rejected[] = [
   stray("src/core/b.mts"),
   stray("src/core/b.cts"),
   stray("src/core/b.d.ts", "export declare const b: number;"),
+  stray("src/core/b.node"),
+  stray("src/core/b.wasm"),
+  stray("src/core/b"),
+  stray("src/core/.b"),
+  stray("src/core/.b.js"),
+  stray("src/core/.b.ts"),
+  stray("src/core/.hidden/b.js"),
+  stray("src/core/.hidden/b.ts"),
+  stray("src/.hidden/node_modules/b.js"),
+  stray("test/.b/c.mjs"),
+  stray("tools/b"),
+  stray("b.node"),
+  stray(".b.js"),
   stray("test/b.js"),
   stray("tools/b.mjs"),
   stray("scripts/b.ts"),
@@ -27,7 +40,7 @@ const rejected: Rejected[] = [
 ];
 
 const accepted: Accepted[] = [
-  ["files that are not source", { ...clean, "README.md": "x", "src/core/notes.json": "{}", "docs/probe.mjs": "x", "prototype/a.ts": "const a: any = 1;", ".scratch/a.js": "x", "node_modules/zed/index.js": "x" }],
+  ["files that are not source", { ...clean, "README.md": "x", "src/core/notes.json": "{}", "docs/probe.mjs": "x", "prototype/a.ts": "const a: any = 1;", ".scratch/a.js": "x", LICENSE: "x", ".gitignore": "x", "src/core/notes.txt": "x", "docs/.a/b": "x", "node_modules/zed/index.js": "x" }],
   ["a project with every source folder", { ...clean, "test/support/h.ts": "export const h = 1;", "tools/t.ts": "export const t = 1;" }],
 ];
 
@@ -39,7 +52,9 @@ test("rejects a link, because the code behind it is not read", (t) => {
   writeProject(base, clean);
   fs.mkdirSync(path.join(base, "docs"));
   fs.symlinkSync(path.join(base, "docs"), path.join(base, "src/linked"));
+  fs.symlinkSync(path.join(base, "docs"), path.join(base, "data.d"));
   assert.match(runRules([base]).output, /src\/linked:1 \[unchecked-file\]/);
+  assert.match(runRules([base]).output, /data\.d:1 \[unchecked-file\]/);
 });
 
 test("a directory that is not a project is refused, and the other directories are still checked", (t) => {

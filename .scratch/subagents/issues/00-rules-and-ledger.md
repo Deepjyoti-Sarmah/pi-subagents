@@ -19,6 +19,8 @@ Review of 7b43d35 rejected it. The fixes are test-first, but tests were written 
 
 After the second round the gate always needs an independent approval of the gated tree, and the rules tool refuses a directory that is not a project. Evidence is in `docs/evidence/ticket-00-approval`. The first mutation run (`mutants-1.txt`) caught 42 of 43; the survivor was a check that a later one repeated; the later one no longer does, and `mutants.txt` repeats the review mutants on the final code. Existing gate tests now record an approval first, so their refusals keep their own cause; the tests of changed test files check the printed report, because every gate now needs the approval.
 
+The second independent review, of a000905, asked for changes. Its fixes were made one numbered step at a time: `docs/evidence/ticket-00-review-2` holds the raw red and green output of each numbered step, and the probe of TypeScript's own directive scanner. The tests for the mutants that the review saw survive pass at once on correct code, so their red is the mutation run in `mutants-1.txt` and `mutants.txt`, not a red file. In the second round three existing refusal assertions were replaced by a match of the output, which does not demand a refusal; they, and two later ones written the same way, now demand both. Equivalent mutants are named in `mutants-notes.txt`.
+
 Tests were written in two batches before the implementation, not one slice at a time. This ticket predates the ledger, so its evidence is saved output, not ledger entries.
 
 Correction: commit 33e04ce said every surviving rules mutant was then caught. That was false: `any keyword` survived a second time (mutants-2.txt). Its test was replaced and it is caught in mutants-3.txt.

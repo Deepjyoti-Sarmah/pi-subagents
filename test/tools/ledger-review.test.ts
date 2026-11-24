@@ -34,7 +34,9 @@ test("a second red cannot hide that a test was weakened after the first", (t) =>
   change(repo, "test/a.txt", "weak");
   assertPasses(record(repo, "red", CHECK, "--expect", "not fixed"));
   recordRedThenGreenAfterRed(repo);
-  assert.match(gate(repo).output, /changed between red and green: test\/a\.txt/);
+  const refused = gate(repo);
+  assertRefused(refused);
+  assert.match(refused.output, /changed between red and green: test\/a\.txt/);
 });
 
 test("a deleted test is reported, an added test is not", (t) => {
@@ -49,7 +51,9 @@ test("a deleted test is reported, an added test is not", (t) => {
   assert.doesNotMatch(added.output, /changed between/);
   fs.rmSync(path.join(repo, "test/a.txt"));
   recordRedThenGreenAfterRed(repo);
-  assert.match(gate(repo).output, /changed between red and green: test\/a\.txt/);
+  const refused = gate(repo);
+  assertRefused(refused);
+  assert.match(refused.output, /changed between red and green: test\/a\.txt/);
 });
 
 test("an approval counts only for the tree it ran on", (t) => {
@@ -123,7 +127,9 @@ test("an approval of an earlier tree does not count, even when nothing else chan
   change(repo, "notes.txt", "x");
   commit(repo);
   assertPasses(record(repo, "green", CHECK));
-  assert.match(gate(repo).output, /^refused: no review of this tree$/m);
+  const refused = gate(repo);
+  assertRefused(refused);
+  assert.match(refused.output, /^refused: no review of this tree$/m);
 });
 
 test("an approval of another ticket does not count", (t) => {
@@ -142,11 +148,15 @@ test("only the latest review of the tree counts, whoever made the others", (t) =
   assertPasses(review(repo, "reviewer", "approve"));
   assertPasses(gate(repo));
   assertPasses(review(repo, "reviewer2", "reject"));
-  assert.match(gate(repo).output, /refused: .*reject/);
+  const rejected = gate(repo);
+  assertRefused(rejected);
+  assert.match(rejected.output, /refused: .*reject/);
   assertPasses(review(repo, "reviewer", "approve"));
   assertPasses(gate(repo));
   assertPasses(review(repo, "a1", "approve"));
-  assert.match(gate(repo).output, /refused: .*a1 recorded a red or green/);
+  const own = gate(repo);
+  assertRefused(own);
+  assert.match(own.output, /refused: .*a1 recorded a red or green/);
 });
 
 test("a red or a green makes its actor an implementor, even when recorded after the approval", (t) => {
@@ -173,4 +183,32 @@ test("a reviewer's own mutants, reproductions and work on other tickets do not d
   assertPasses(review(repo, "reviewer", "reject", "echo reproduced; exit 1"));
   assertPasses(review(repo, "reviewer", "approve", CHECK));
   assertPasses(gate(repo));
+});
+
+test("test files whose names share everything before a tab are told apart", (t) => {
+  const repo = createRepository(t);
+  for (const name of ["test/a\tb", "test/a\tc"]) change(repo, name, "strong");
+  commit(repo);
+  assertPasses(record(repo, "red", CHECK, "--expect", "not fixed"));
+  change(repo, "test/a\tb", "weak");
+  recordRedThenGreenAfterRed(repo);
+  const refused = gate(repo);
+  assertRefused(refused);
+  assert.match(refused.output, /changed between red and green: test\/a\tb$/m);
+  assert.doesNotMatch(refused.output, /a\tc/);
+});
+
+test("every kind of test file is watched, at any depth, and a name that only looks like one is not", (t) => {
+  const watched = ["test/deep/er/a", "x/y/test/a", "tests/a", "x/__tests__/a", "x/a.spec.js", "x/y/a.test.mjs", "x/y/package.json"];
+  const others = ["latest/a", "x/mytests/a", "x/a.spec", "x/atest.js", "x/a.tests.js", "x/package.json.bak", "x/my-package.json", "x/test"];
+  const repo = createRepository(t);
+  for (const name of [...watched, ...others]) change(repo, name, "strong");
+  commit(repo);
+  assertPasses(record(repo, "red", CHECK, "--expect", "not fixed"));
+  for (const name of [...watched, ...others]) change(repo, name, "weak");
+  recordRedThenGreenAfterRed(repo);
+  const refused = gate(repo);
+  assertRefused(refused);
+  const reported = refused.output.split("\n").flatMap((line) => /^changed between red and green: (.*)$/.exec(line)?.[1] ?? []);
+  assert.deepEqual(reported.sort(), watched.sort());
 });

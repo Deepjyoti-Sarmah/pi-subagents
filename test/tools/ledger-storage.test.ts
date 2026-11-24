@@ -113,3 +113,65 @@ test("every worktree shares one ledger", (t) => {
   assertPasses(record(second, "green", "true"));
   assert.match(runLedger(repo, "verify").output, /ledger ok: 1 entries/);
 });
+
+test("removing the first entry is detected", (t) => {
+  const repo = createRepository(t);
+  for (const shell of ["echo 1", "echo 2"]) assertPasses(record(repo, "green", shell));
+  const [, second = ""] = fs.readFileSync(ledgerFile(repo), "utf8").split("\n");
+  fs.writeFileSync(ledgerFile(repo), `${second}\n`);
+  const result = runLedger(repo, "verify");
+  assertRefused(result);
+  assert.match(result.output, /entry 1 does not follow the entry before it/);
+});
+
+test("a saved head must match in full", (t) => {
+  const repo = createRepository(t);
+  assertPasses(record(repo, "green", "true"));
+  const head = runLedger(repo, "head").output.trim();
+  assertPasses(runLedger(repo, "verify", "--contains", head));
+  for (const part of ["", head.slice(0, 8), head.slice(0, -1), head.slice(1)]) assertRefused(runLedger(repo, "verify", "--contains", part));
+});
+
+test("nothing is appended to a ledger that broke while the command ran, and no command runs on one that is broken", (t) => {
+  const repo = createRepository(t);
+  assertPasses(record(repo, "green", "true"));
+  const broken = `${fs.readFileSync(ledgerFile(repo), "utf8")}{}\n`;
+  const during = record(repo, "green", "echo '{}' >> .git/evidence/ledger.jsonl");
+  assertRefused(during);
+  assert.match(during.output, /ledger is broken: entry 2 is malformed/);
+  assert.equal(fs.readFileSync(ledgerFile(repo), "utf8"), broken);
+  assertRefused(record(repo, "green", "touch .git/ran"));
+  assert.equal(fs.existsSync(path.join(repo, ".git/ran")), false);
+  assert.equal(fs.readFileSync(ledgerFile(repo), "utf8"), broken);
+});
+
+test("a lock that cannot be taken is refused, for reading and for writing", (t) => {
+  const repo = createRepository(t);
+  assertPasses(record(repo, "green", "true"));
+  const before = fs.readFileSync(ledgerFile(repo), "utf8");
+  fs.mkdirSync(path.join(repo, ".git/bin"));
+  fs.writeFileSync(path.join(repo, ".git/bin/flock"), `#!/bin/sh\ntest "$1" = "$UNLOCKABLE" && { echo no lock >&2; exit 1; }\nexit 0\n`, { mode: 0o755 });
+  const run = (mode: string) => {
+    const result = spawnSync(process.execPath, [LEDGER, "run", "--actor", "a1", "--ticket", "01", "--kind", "green", "--label", "c1", "--", "true"], { cwd: repo, encoding: "utf8", env: { ...process.env, UNLOCKABLE: mode, PATH: `${path.join(repo, ".git/bin")}:${process.env.PATH}` } });
+    return { status: result.status, output: result.stdout + result.stderr };
+  };
+  for (const mode of ["-s", "-x"]) {
+    const refused = run(mode);
+    assertRefused(refused);
+    assert.match(refused.output, /the ledger could not be locked: no lock/);
+    assert.equal(fs.readFileSync(ledgerFile(repo), "utf8"), before);
+  }
+  assertPasses(run("none"));
+});
+
+test("an entry that was only partly written is detected", (t) => {
+  const repo = createRepository(t);
+  assertPasses(record(repo, "green", "true"));
+  const whole = fs.readFileSync(ledgerFile(repo), "utf8");
+  for (const text of [`${whole}{"version"`, whole.slice(0, -1), `${whole} `]) {
+    fs.writeFileSync(ledgerFile(repo), text);
+    const result = runLedger(repo, "verify");
+    assertRefused(result);
+    assert.match(result.output, /the last entry is incomplete/);
+  }
+});

@@ -1,0 +1,13 @@
+mutants-1.txt: first full run, 334 of 360 caught. Of its 26 survivors, 18 got tests, 2 were redundant code that was removed
+(ts.TypeFlags.Any in the expected type, core.fsmonitor: the temporary index holds no fsmonitor data), 1 was a fault
+(13-generic-results: an any became any type that a caller names), and 5 are equivalent.
+Some tests first passed for another reason (a type alias for any is reported itself); the mutants showed it, and they were rewritten.
+13-generic-results-first-fix.txt: the first fix refused a generic callback; the second does not.
+mutants.txt: full run on the final code, 356 of 361 caught. The five survivors are equivalent:
+- version not in the hash: the schema fixes its value.
+- ledger: unknown properties in old / in new: a line must equal its canonical serialisation, which has no unknown names, so
+  such a line is refused anyway. Kept because the schema rule asks for closed objects.
+- any: every parameter excused, destructured too: a binding pattern is not an expression, and the other expressions below such
+  a parameter are its initializer, which another condition already excludes.
+- any: past the parameters is the last: an argument past the parameters does not compile, and parameterLeaks has already
+  returned because there is no type.

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -45,4 +46,35 @@ test("git variables in the environment cannot point the run at another tree", (t
   const result = spawnSync(process.execPath, [LEDGER, "run", "--actor", "a1", "--ticket", "01", "--kind", "green", "--label", "c1", "--", "true"], { cwd: repo, encoding: "utf8", env: { ...process.env, GIT_WORK_TREE: other, GIT_DIR: path.join(repo, ".git") } });
   assert.equal(result.status, 0, result.stderr);
   assert.match(fs.readFileSync(ledgerFile(repo), "utf8"), /"tree":"62d18f9805d12dde005fc30f21b804d7344c9c39"/);
+});
+
+test("what the command wrote to stderr is kept and counts as its output", (t) => {
+  const repo = createRepository(t);
+  assertPasses(record(repo, "red", "echo out; echo boom >&2; exit 1", "--expect", "boom"));
+  const hash = createHash("sha256").update("out\nboom\n").digest("hex");
+  assert.equal(fs.readFileSync(path.join(repo, ".git/evidence/outputs", hash), "utf8"), "out\nboom\n");
+  assert.match(fs.readFileSync(ledgerFile(repo), "utf8"), new RegExp(`"outputHash":"${hash}"`));
+});
+
+test("a mutant is refused when the tree equals any green tree of the ticket, not only the last", (t) => {
+  const repo = createRepository(t);
+  for (const text of ["first", "second", "third"]) {
+    change(repo, "code.txt", text);
+    assertPasses(record(repo, "green", "true"));
+  }
+  for (const text of ["first", "second", "third"]) {
+    change(repo, "code.txt", text);
+    assertRefused(record(repo, "mutant", "echo boom; exit 1", "--expect", "boom"));
+  }
+  change(repo, "code.txt", "fourth");
+  assertPasses(record(repo, "mutant", "echo boom; exit 1", "--expect", "boom"));
+});
+
+test("a run in a subdirectory covers the whole tree", (t) => {
+  const repo = createRepository(t);
+  change(repo, "sub/a.txt", "a");
+  commit(repo);
+  const result = record(path.join(repo, "sub"), "green", "echo changed > ../code.txt");
+  assertRefused(result);
+  assert.match(result.output, /the tree or commit changed/);
 });

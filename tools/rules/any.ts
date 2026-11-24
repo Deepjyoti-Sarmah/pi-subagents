@@ -14,7 +14,7 @@ function isReference(type: ts.Type): type is ts.TypeReference {
 
 /** True when values of the actual type are used as the expected type only because an any inside hides the difference. */
 function leaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecker, depth: number): boolean {
-  if (actual === expected || depth > MAX_DEPTH || has(expected, ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Void | ts.TypeFlags.TypeParameter)) return false;
+  if (actual === expected || depth > MAX_DEPTH || has(expected, ts.TypeFlags.Unknown | ts.TypeFlags.Void)) return false;
   if (has(actual, ts.TypeFlags.Any)) return true;
   if (actual.isUnion()) return actual.types.some((member) => leaks(member, expected, checker, depth));
   if (expected.isUnion()) {
@@ -29,7 +29,22 @@ function leaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecker, dept
       return against !== undefined && leaks(argument, against, checker, depth + 1);
     });
   }
-  return awaitedLeaks(actual, expected, checker, depth) || returnLeaks(actual, expected, checker, depth) || propertyLeaks(actual, expected, checker, depth);
+  return awaitedLeaks(actual, expected, checker, depth) || elementLeaks(actual, expected, checker, depth) || signatureLeaks(actual, expected, checker, depth) || propertyLeaks(actual, expected, checker, depth);
+}
+
+/** What a loop over this type, or a number index into it, gives. */
+function getElementType(type: ts.Type, checker: ts.TypeChecker, methods = /^__@iterator@/): ts.Type | undefined {
+  const indexed = checker.getIndexTypeOfType(type, ts.IndexKind.Number);
+  if (indexed !== undefined) return indexed;
+  const method = type.getProperties().find(({ name }) => methods.test(name));
+  const iterator = method && checker.getTypeOfSymbol(method).getCallSignatures()[0]?.getReturnType();
+  return iterator !== undefined && isReference(iterator) ? checker.getTypeArguments(iterator)[0] : undefined;
+}
+
+/** An array, a read-only array and an Iterable are different types that hold the same elements. */
+function elementLeaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecker, depth: number): boolean {
+  const [given, wanted] = [getElementType(actual, checker), getElementType(expected, checker)];
+  return given !== undefined && wanted !== undefined && leaks(given, wanted, checker, depth + 1);
 }
 
 /** Promise and PromiseLike are different types with one meaning. */
@@ -38,23 +53,57 @@ function awaitedLeaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecke
   return given !== undefined && wanted !== undefined && given !== actual && wanted !== expected && leaks(given, wanted, checker, depth + 1);
 }
 
-function returnLeaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecker, depth: number): boolean {
-  const wanted = expected.getCallSignatures()[0];
+/** The last overload given stands for all of them, as it does in TypeScript's own inference. */
+function signatureLeaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecker, depth: number): boolean {
   const given = actual.getCallSignatures().at(-1);
-  if (wanted === undefined || given === undefined) return false;
-  return leaks(given.getReturnType(), wanted.getReturnType(), checker, depth + 1);
+  if (given === undefined) return false;
+  return expected.getCallSignatures().some((wanted) => leaks(given.getReturnType(), wanted.getReturnType(), checker, depth + 1) || parameterLeaks(given, wanted, checker, depth));
+}
+
+function isWrittenAny({ dotDotDotToken, type }: ts.ParameterDeclaration): boolean {
+  const written = dotDotDotToken !== undefined && type !== undefined && ts.isArrayTypeNode(type) ? type.elementType : type;
+  return written?.kind === ts.SyntaxKind.AnyKeyword;
+}
+
+function findParameter(signature: ts.Signature, index: number): ts.ParameterDeclaration | undefined {
+  const declaration = (signature.parameters[index] ?? signature.parameters.at(-1))?.valueDeclaration;
+  if (declaration === undefined || !ts.isParameter(declaration)) return undefined;
+  return index < signature.parameters.length || declaration.dotDotDotToken !== undefined ? declaration : undefined;
+}
+
+function getParameterType(signature: ts.Signature, index: number, checker: ts.TypeChecker): ts.Type | undefined {
+  const { parameters } = signature;
+  const last = parameters.length - 1;
+  const rest = parameters[last];
+  if (rest === undefined || index < last || findParameter(signature, last)?.dotDotDotToken === undefined) return parameters[index] && checker.getTypeOfSymbol(parameters[index]);
+  const type = checker.getTypeOfSymbol(rest);
+  const items = isReference(type) ? checker.getTypeArguments(type) : [];
+  return checker.isTupleType(type) ? items[index - last] : items[0];
+}
+
+/** Arguments flow from the caller to the callback. One that a library writes as any, as for a listener, is the library's business. */
+function parameterLeaks(given: ts.Signature, wanted: ts.Signature, checker: ts.TypeChecker, depth: number): boolean {
+  return Array.from({ length: Math.max(given.parameters.length, wanted.parameters.length) }).some((_, index) => {
+    const declaration = findParameter(wanted, index);
+    const [from, to] = [getParameterType(wanted, index, checker), getParameterType(given, index, checker)];
+    if (from === undefined || to === undefined || (declaration !== undefined && isWrittenAny(declaration))) return false;
+    // A parameter of the callback's own type accepts anything.
+    if (given.getTypeParameters()?.some((own) => own === to && own.getConstraint() === undefined) === true) return false;
+    return leaks(from, to, checker, depth + 1);
+  });
 }
 
 /** Two library types are never compared member by member: their any is the library's business. */
 function propertyLeaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecker, depth: number): boolean {
-  if (isLibraryType(actual) && isLibraryType(expected)) return false;
+  if (isLibraryType(actual, checker) && isLibraryType(expected, checker)) return false;
   return expected.getProperties().some((property) => {
     const given = actual.getProperty(property.name);
     return given !== undefined && leaks(checker.getTypeOfSymbol(given), checker.getTypeOfSymbol(property), checker, depth + 1);
   });
 }
 
-function isLibraryType(type: ts.Type): boolean {
+function isLibraryType(type: ts.Type, checker: ts.TypeChecker): boolean {
+  if (checker.isTupleType(type)) return true;
   const declaration = type.symbol?.declarations?.[0];
   return declaration !== undefined && declaration.getSourceFile().isDeclarationFile;
 }
@@ -64,31 +113,54 @@ function isGivenToAnyParameter(node: ts.Expression, checker: ts.TypeChecker): bo
   const call = node.parent;
   if (!ts.isCallExpression(call) && !ts.isNewExpression(call)) return false;
   const index = call.arguments?.indexOf(node) ?? -1;
-  const parameters = checker.getResolvedSignature(call)?.parameters ?? [];
-  const declaration = (parameters[index] ?? parameters.at(-1))?.valueDeclaration;
-  if (index < 0 || declaration === undefined || !ts.isParameter(declaration) || declaration.type === undefined) return false;
-  if (index >= parameters.length - 1 && declaration.dotDotDotToken !== undefined) return ts.isArrayTypeNode(declaration.type) && declaration.type.elementType.kind === ts.SyntaxKind.AnyKeyword;
-  return index < parameters.length && declaration.type.kind === ts.SyntaxKind.AnyKeyword;
+  const signature = checker.getResolvedSignature(call);
+  const declaration = index < 0 || signature === undefined ? undefined : findParameter(signature, index);
+  return declaration !== undefined && isWrittenAny(declaration);
+}
+
+/** The parameter (y) => ... takes its type from its context. Each use of it is checked, so its name alone hides nothing. */
+function isContextualParameter(node: ts.Expression): boolean {
+  return ts.isParameter(node.parent) && node.parent.name === node && node.parent.type === undefined && node.parent.initializer === undefined;
+}
+
+function takesAny(node: ts.Expression, checker: ts.TypeChecker): boolean {
+  if (ts.isYieldExpression(node) && ts.isExpressionStatement(node.parent)) return true;
+  return ts.isTypeOfExpression(node.parent) || isContextualParameter(node) || isGivenToAnyParameter(node, checker);
+}
+
+function isMadeOfAny(type: ts.Type, checker: ts.TypeChecker): boolean {
+  return isReference(type) && checker.getTypeArguments(type).some((argument) => has(argument, ts.TypeFlags.Any));
+}
+
+/** An empty Map holds no any, so it may become a Map of anything. */
+function isEmptyAndTyped(node: ts.NewExpression, expected: ts.Type | undefined, checker: ts.TypeChecker): boolean {
+  return node.arguments?.length === 0 && expected !== undefined && isReference(expected) && !isMadeOfAny(expected, checker);
 }
 
 function checkValue(node: ts.Expression, checker: ts.TypeChecker, report: Report): void {
   const type = checker.getTypeAtLocation(node);
   const expected = checker.getContextualType(node);
   if (expected !== undefined && has(expected, ts.TypeFlags.Unknown)) return;
-  const isBareYield = ts.isYieldExpression(node) && ts.isExpressionStatement(node.parent);
   const text = node.getText().slice(0, 60);
   if (has(type, ts.TypeFlags.Any)) {
-    if (!isBareYield && !isGivenToAnyParameter(node, checker)) report(node, "no-any", `the value \`${text}\` is any; give it type unknown and parse it`);
-  } else if (ts.isNewExpression(node) && isReference(type) && checker.getTypeArguments(type).some((argument) => has(argument, ts.TypeFlags.Any))) {
-    report(node, "no-any", `\`${text}\` is made of any; write its type arguments`);
+    if (!takesAny(node, checker)) report(node, "no-any", `the value \`${text}\` is any; give it type unknown and parse it`);
+  } else if (ts.isNewExpression(node) && isMadeOfAny(type, checker)) {
+    if (!isEmptyAndTyped(node, expected, checker)) report(node, "no-any", `\`${text}\` is made of any; write its type arguments`);
   } else if (expected !== undefined && leaks(type, expected, checker, 0)) {
     report(node, "no-any", `an any inside \`${text}\` hides its type`);
   }
 }
 
+/** for (n of list) assigns without an expression that could be checked. */
+function checkLoopTarget({ initializer, expression }: ts.ForOfStatement, checker: ts.TypeChecker, report: Report): void {
+  const element = ts.isVariableDeclarationList(initializer) ? undefined : getElementType(checker.getTypeAtLocation(expression), checker, /^__@(iterator|asyncIterator)@/);
+  if (element !== undefined && leaks(checker.getAwaitedType(element) ?? element, checker.getTypeAtLocation(initializer), checker, 0)) report(initializer, "no-any", `an any is assigned to \`${initializer.getText()}\``);
+}
+
 export function checkNoAny(file: ts.SourceFile, checker: ts.TypeChecker, report: Report): void {
   visitDescendants(file, (node) => {
     if (node.kind === ts.SyntaxKind.AnyKeyword) report(node, "no-any", "any is written here");
+    if (ts.isForOfStatement(node)) checkLoopTarget(node, checker, report);
     if (ts.isExpression(node) && !ts.isLiteralExpression(node) && !ts.isPartOfTypeNode(node) && !isNameOnly(node) && node.kind !== ts.SyntaxKind.ImportKeyword) checkValue(node, checker, report);
   });
 }
