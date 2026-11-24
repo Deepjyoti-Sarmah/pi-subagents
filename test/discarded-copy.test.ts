@@ -176,7 +176,7 @@ for (const [what, failing, code, make, all] of STOPS) {
     assert.ok(seenOpen >= 1, "control: a directory was seen open");
     const [left = ""] = frozenLeft(lab);
     const kept = fs.readdirSync(path.join(lab.stateDir, "frozen", left, "d"), { recursive: true });
-    assert.deepEqual(kept.map(String).sort(), all, `discarding went on after a ${what}`);
+    assert.deepEqual(kept.map(String).sort(), all, `discarding went on after the first ${what}`);
     assert.deepEqual(openCopies(lab), [], "a directory of a copy that could not be discarded was left open");
     assert.equal(run.state, "done", run.reason);
   });
