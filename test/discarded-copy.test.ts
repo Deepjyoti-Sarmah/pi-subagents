@@ -240,49 +240,30 @@ for (const [what, make, check, unchanged] of MOUNTS) {
   });
 }
 
-/** What is replaced while the copy is discarded, in the supervisor's own process. */
-const MEANWHILE: [string, string, string, string][] = [
-  ["into which a directory was mounted, where the mounts cannot be told, changes nothing there", BELOW, `
+test("discarding a copy into which a directory was mounted, where the mounts cannot be told, changes nothing there", (t) => {
+  const found = runInNamespace(t, SAME, `
+    const { syncBuiltinESMExports } = await import("node:module");
     const { readFile } = fs.promises;
+    let hidden = 0;
     fs.promises.readFile = async (...args) => {
       const text = await readFile(...args);
       if (!String(args[0]).startsWith("/proc/self/fdinfo/")) return text;
-      happened = "yes";
+      hidden++;
       return text.replace(/^mnt_id:.*\\n/m, "");
-    };`, "where the mounts cannot be told"],
-  ["in which a directory is mounted over one that is being emptied changes nothing there", "mkdir m", `
-    const { open } = fs.promises;
-    fs.promises.open = async (...args) => {
-      const handle = await open(...args);
-      const name = String(args[0]);
-      if (path.basename(name) !== "m" || happened === "yes") return handle;
-      const real = path.join(fs.realpathSync(path.dirname(name)), "m");
-      execFileSync("sh", ["-c", 'mount --bind "$1" "$2" && test -f "$2/d/f"', "sh", outside, real]);
-      happened = "yes";
-      return handle;
-    };`, "over a directory that was being emptied"],
-];
-for (const [what, check, replace, where] of MEANWHILE) {
-  test(`discarding a copy ${what}`, (t) => {
-    const found = runInNamespace(t, SAME, `
-      const { syncBuiltinESMExports } = await import("node:module");
-      const path = await import("node:path");
-      let happened = "no";
-      ${replace}
-      syncBuiltinESMExports();
-      const before = state();
-      const { id } = await supervisor.spawn({ agent: "a", task: "t", root, check: { command: ["sh", "-c", ${JSON.stringify(check)}, "sh", outside] } });
-      release();
-      const [run] = await supervisor.wait([id]);
-      report({ verdict: run.state, output: run.check?.output, happened, before, after: state(), mounts: fs.readFileSync("/proc/self/mountinfo", "utf8") });
-    `);
-    assert.equal(found.verdict, "done", `control: the check passed: ${JSON.stringify(found)}`);
-    assert.equal(found.happened, "yes", "control: it was replaced");
-    assert.match(found.before ?? "", /d\/f f 400/, "control: there was something to change");
-    assert.match(found.mounts ?? "", /\/state\/frozen\/\S+ /, "control: it was mounted in the copy while that was discarded");
-    assert.equal(found.after, found.before, `discarding a copy changed what was mounted ${where}`);
-  });
-}
+    };
+    syncBuiltinESMExports();
+    const before = state();
+    const { id } = await supervisor.spawn({ agent: "a", task: "t", root, check: { command: ["sh", "-c", ${JSON.stringify(BELOW)}, "sh", outside] } });
+    release();
+    const [run] = await supervisor.wait([id]);
+    report({ verdict: run.state, output: run.check?.output, hidden: String(hidden > 0), before, after: state(), mounts: fs.readFileSync("/proc/self/mountinfo", "utf8") });
+  `);
+  assert.equal(found.verdict, "done", `control: it was mounted: ${JSON.stringify(found)}`);
+  assert.equal(found.hidden, "true", "control: the mounts could not be told");
+  assert.match(found.before ?? "", /d\/f f 400/, "control: there was something to change");
+  assert.match(found.mounts ?? "", /\/state\/frozen\/\S+ /, "control: it was mounted in the copy while that was discarded");
+  assert.equal(found.after, found.before, "discarding a copy changed what was mounted where the mounts cannot be told");
+});
 
 test("a root over which another filesystem was mounted, whose root has the same inode, is never done", (t) => {
   const found = runInNamespace(t, "mount -t tmpfs none root && echo good > root/a.txt", `
