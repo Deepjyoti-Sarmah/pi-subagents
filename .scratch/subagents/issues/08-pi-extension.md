@@ -18,3 +18,12 @@
 ## Evidence
 
 ## Comments
+
+Decided by the user on 2026-11-24:
+
+- Each pi session has its own state directory and lock. Capacity (4) and reuse are therefore per session: two sessions can run 8 children.
+- A forked session starts with no inherited runs.
+- If delivery is uncertain after a crash, the result is sent again with the same id and a duplicate marker.
+- Child usage counts in pi's totals only through a tool result; otherwise it is stated that it was not counted.
+
+From pi 1.6.0's docs/extensions.md: an aborted run skips `agent_before_settle`, so results must stay pending; persistence at that boundary is not transactional.

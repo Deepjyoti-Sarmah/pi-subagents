@@ -17,3 +17,12 @@
 ## Evidence
 
 ## Comments
+
+Decided by the user on 2026-11-24:
+
+- A run without a recorded ending becomes `interrupted` after a crash, even if its check had passed.
+- The owner of a state directory is held by a kernel lock, on local disks only; network disks are refused. Suggested mechanism, not yet proved: a small helper around Linux `flock`, tested with a forced kill before it is adopted. Children must not inherit the lock.
+- Resume is a new linked run from the last saved tree, and is refused if the tree has changed since.
+- If removing a private assignment file fails, the run ends normally, the failure is recorded in the journal and in the result, and removal is retried at the next start (recording is ticket 01's, the retry this ticket's).
+
+A torn final line is left in place and ignored, and a new segment is started: the journal is append-only, so nothing is truncated (coordinator's correction of the draft plan).

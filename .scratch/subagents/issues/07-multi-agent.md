@@ -18,3 +18,12 @@
 ## Evidence
 
 ## Comments
+
+Decided by the user on 2026-11-24:
+
+- Integration merges into a separate result branch, never the checked-out branch or its files.
+- Integration is refused if there are staged, unstaged, untracked or submodule changes. Ignored files are allowed and never touched.
+- Each writer gets its own copy without access to the real `.git`, not a linked Git worktree. "Worktree" in the criteria above means such a copy.
+- The queue is strictly first come, first served, even if a job waiting for a resource holds up later ones.
+- One check, configured by the user, runs on the merged result; without one, integration is refused.
+- Disk limits are configurable; a new writer is refused when one is reached.
