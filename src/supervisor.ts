@@ -19,6 +19,7 @@ import { createJudge } from "./features/checks/create-judge.ts";
 import { startWallLimit } from "./features/deadlines/wall-limit.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
+import type { AcceptedRoot } from "./ports/frozen-trees.ts";
 import { WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
@@ -95,7 +96,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     }
   }
 
-  function begin(id: RunId, assignment: Assignment, agent: AgentType): DrivenRun {
+  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot): DrivenRun {
     const { task, root } = assignment;
     const config: ChildConfig = { task, root, tools: agent.tools, scope: assignment.scope ?? ["."] };
     return driveRun({
@@ -107,8 +108,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         identify: identifyProcess,
         startProcess,
       })),
-      judge: (signal) => judging.judge({ check: checkOf(assignment), root, name: id, signal }),
-      compareTree: (tree, signal) => judging.compare({ check: checkOf(assignment), root, tree, signal }),
+      judge: (signal) => judging.judge({ check: checkOf(assignment), root: accepted, name: id, signal }),
+      compareTree: (tree, signal) => judging.compare({ check: checkOf(assignment), root: accepted, tree, signal }),
       startWallLimit: (expire) => startWallLimit(assignment.limits?.wallMs, expire),
     });
   }
@@ -127,7 +128,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       if (closing) throw new Error("the supervisor is closed");
       if (admission.kind === "refused") throw new Error(admission.reason);
       const id = Value.Parse(RunId, randomUUID());
-      const run = begin(id, admission.assignment, admission.agent);
+      const run = begin(id, admission.assignment, admission.agent, admission.root);
       active.add(run);
       const forget = () => void active.delete(run);
       run.ended.then(forget, forget);

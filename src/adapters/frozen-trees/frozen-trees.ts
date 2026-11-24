@@ -2,6 +2,7 @@ import * as fs from "node:fs/promises";
 import path from "node:path";
 import type { FrozenTrees } from "../../ports/frozen-trees.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
+import { lstatDirectory, requireAccepted } from "./accepted-directory.ts";
 import { copyTree } from "./copy-tree.ts";
 import { createTools, type Tools } from "./tools.ts";
 import { treeId } from "./tree-id.ts";
@@ -10,7 +11,12 @@ import { treeId } from "./tree-id.ts";
 export function createFrozenTrees(directory: string, startProcess: StartProcess, env: Readonly<Record<string, string>>): FrozenTrees {
   const tools = createTools(startProcess, env);
   return {
-    identify: treeId,
+    async identify(root, signal) {
+      await requireAccepted(root);
+      const tree = await treeId(root.path, signal);
+      await requireAccepted(root);
+      return tree;
+    },
     async freeze(root, name, signal) {
       const to = path.join(directory, name);
       // Best effort: a copy that cannot be removed is litter, not a verdict.
@@ -26,11 +32,13 @@ export function createFrozenTrees(directory: string, startProcess: StartProcess,
 }
 
 async function removeTree(tree: string, tools: Tools): Promise<void> {
-  try {
-    await fs.rm(tree, { recursive: true, force: true });
-  } catch {
-    // The copy has the root's modes, and nothing can be removed from a read-only directory.
-    await tools.mustRun(["chmod", "-R", "u+rwx", "--", tree], AbortSignal.timeout(60_000));
-    await fs.rm(tree, { recursive: true, force: true });
-  }
+  // What could not be opened up, such as a file that has just gone, matters only if removing then fails.
+  await openUp(tree, tools).catch(() => {});
+  await fs.rm(tree, { recursive: true, force: true });
+}
+
+/** The copy has the root's modes, and nothing can be removed from a read-only directory. */
+async function openUp(tree: string, tools: Tools): Promise<void> {
+  await lstatDirectory(tree); // chmod follows a link that it is given
+  await tools.mustRun(["chmod", "-R", "u+rwx", "--", tree], AbortSignal.timeout(60_000));
 }

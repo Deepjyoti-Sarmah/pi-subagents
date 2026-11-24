@@ -2,8 +2,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
-import test, { type TestContext } from "node:test";
+import test from "node:test";
+import { git, openedHere, replaceCp, replaceProgram, repository } from "./support/freezing.ts";
 import { createLab, read, sh, until, within, writeThenFinish, type Lab } from "./support/lab.ts";
 import type { Check, RunSnapshot } from "../src/supervisor.ts";
 
@@ -12,26 +14,6 @@ async function judged(lab: Lab, check: Check): Promise<RunSnapshot> {
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   if (!run) throw new Error("no run");
   return run;
-}
-
-const git = (cwd: string, ...args: string[]): string =>
-  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "protocol.file.allow=always", ...args], { cwd, encoding: "utf8" });
-
-function repository(dir: string): string {
-  fs.mkdirSync(dir, { recursive: true });
-  git(dir, "init", "-q");
-  git(dir, "commit", "-q", "--allow-empty", "-m", "empty");
-  return dir;
-}
-
-/** Replaces the `cp` found in PATH by `script`; "$@" are its arguments and /usr/bin/cp the real one. */
-function replaceCp(t: TestContext, dir: string, script: string): void {
-  const bin = path.join(dir, "bin");
-  fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, "cp"), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
-  const before = process.env.PATH;
-  process.env.PATH = `${bin}:${before}`;
-  t.after(() => { process.env.PATH = before; });
 }
 
 const frozenLeft = (lab: Lab): string[] => fs.readdirSync(path.join(lab.stateDir, "frozen"));
@@ -207,6 +189,22 @@ test("reading one huge file ends when the check's time is up", async (t) => {
   assert.deepEqual(frozenLeft(lab), []);
 });
 
+test("a copy is discarded, read-only directories included, though a file in it went away meanwhile", async (t) => {
+  const outer = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "pi-subagents-chmod-"));
+  t.after(() => fs.rmSync(outer, { recursive: true, force: true }));
+  replaceProgram(t, outer, "chmod", `touch ${outer}/ran; /usr/bin/chmod "$@"; exit 1`); // as when a file goes away
+  const lab = await createLab(t, writeThenFinish("good"));
+  const fixed = path.join(lab.root, "fixed");
+  fs.mkdirSync(fixed);
+  fs.writeFileSync(path.join(fixed, "f"), "");
+  fs.chmodSync(fixed, 0o555);
+  const run = await judged(lab, sh("true"));
+  fs.chmodSync(fixed, 0o755);
+  assert.equal(run.state, "done", run.reason);
+  assert.ok(fs.existsSync(path.join(outer, "ran")), "control: the replaced chmod ran");
+  assert.deepEqual(frozenLeft(lab), [], "a copy was left behind");
+});
+
 test("a read-only directory in the root is copied, judged and discarded", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
   const dir = path.join(lab.root, "fixed");
@@ -253,6 +251,51 @@ for (const [what, name, target] of SETTINGS) {
     assert.equal(run.state, "done");
   });
 }
+
+test("a work tree is left out of the copy however the setting is written", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  repository(lab.root);
+  git(lab.root, "add", "a.txt");
+  git(lab.root, "commit", "-q", "-m", "a");
+  fs.appendFileSync(path.join(lab.root, ".git/config"), `[CORE]\n\tWORKTREE = ${lab.root}\n`);
+  const run = await judged(lab, sh("git checkout -q -- a.txt; git rev-parse --show-toplevel"));
+  assert.equal(read(lab.root, "a.txt"), "good", "git in the copy changed the live root");
+  assert.match(run.check?.output ?? "", /\/frozen\//);
+  assert.equal(run.state, "done");
+});
+
+test("a git configuration that git cannot read ends without done: it may name a work tree", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  repository(lab.root);
+  fs.writeFileSync(path.join(lab.root, ".git/config.worktree"), `[core\n\tworktree = ${lab.root}\n`);
+  const run = await judged(lab, sh("true"));
+  assert.equal(run.state, "unverified", "a failure to remove the setting was ignored");
+  assert.match(run.reason ?? "", /git config failed \(exit \d+\): .*config\.worktree/s);
+});
+
+test("a link planted where a git configuration is replaced is not written through", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  repository(lab.root);
+  const [shared, outside] = [path.join(lab.dir, "shared"), path.join(lab.dir, "outside")];
+  fs.writeFileSync(shared, `[core]\n\tworktree = ${lab.root}\n`);
+  fs.writeFileSync(outside, "untouched");
+  fs.symlinkSync(shared, path.join(lab.root, ".git/config.worktree"));
+  const { rm } = fs.promises;
+  let planted = false;
+  t.mock.method(fs.promises, "rm", async (file: string, options?: fs.RmOptions) => {
+    await rm(file, options);
+    if (!file.endsWith("/.git/config.worktree")) return;
+    fs.symlinkSync(outside, file);
+    planted = true;
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  const run = await judged(lab, sh("true"));
+  assert.ok(planted, "control: a link was planted");
+  assert.equal(read(outside), "untouched", "judging wrote through a planted link");
+  assert.equal(run.state, "unverified");
+  assert.match(run.reason ?? "", /EEXIST/);
+});
 
 test("git in the copy does not reach another repository through a commondir file", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
@@ -330,12 +373,11 @@ for (const [what, swap, reason] of SWAPS) {
     const [huge, swapped, marker] = ["b-huge", "z"].map((name) => path.join(lab.root, name)).concat(path.join(lab.dir, "checked"));
     if (!huge || !swapped || !marker) throw new Error("no names");
     fs.writeFileSync(huge, "");
-    fs.truncateSync(huge, 2 * 2 ** 30); // sparse; read before z, which takes more than a second
+    fs.truncateSync(huge, 2 ** 30); // sparse; read before z, which takes a while
     fs.writeFileSync(swapped, "z");
     const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`touch ${marker}`, 60_000) }));
-    await until(() => fs.existsSync(marker), "check");
-    await until(() => frozenLeft(lab).length === 0, "the end of the check");
-    await new Promise((resolve) => setTimeout(resolve, 500)); // it has listed the root, and reads b-huge
+    await until(() => openedHere().includes(huge), "the reading of the live root"); // so it was listed
+    assert.ok(fs.existsSync(marker), "control: the check ran");
     fs.rmSync(swapped);
     execFileSync("sh", ["-c", swap, swapped]);
     try {
@@ -349,28 +391,62 @@ for (const [what, swap, reason] of SWAPS) {
   });
 }
 
-test("a git configuration that is a link to a pipe does not hold up the judging", async (t) => {
+const UNREADABLE: [string, (file: string) => string, RegExp][] = [
+  ["a file that may not be read", (file) => { fs.writeFileSync(file, "", { mode: 0 }); return file; }, /EACCES.*config\.worktree/],
+  ["a file that fails to be read", () => "/proc/self/mem", /EIO/],
+  ["a directory", (file) => { fs.mkdirSync(file); return file; }, /config\.worktree is not a file/],
+  ["itself", (file) => { fs.symlinkSync(file, file); return file; }, /ELOOP.*config\.worktree/],
+];
+for (const [what, make, reason] of UNREADABLE) {
+  test(`a git configuration that is a link to ${what} ends without done: it may name a work tree`, async (t) => {
+    const lab = await createLab(t, writeThenFinish("good"));
+    repository(lab.root);
+    fs.symlinkSync(make(path.join(lab.dir, "other")), path.join(lab.root, ".git/config.worktree"));
+    const run = await judged(lab, sh("true"));
+    assert.equal(run.state, "unverified", "a configuration that could not be read was taken for an empty one");
+    assert.match(run.reason ?? "", reason);
+  });
+}
+
+test("a git configuration that is a link to nothing names no work tree", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  repository(lab.root);
+  fs.symlinkSync("../nothing", path.join(lab.root, ".git/config.worktree"));
+  assert.equal((await judged(lab, sh("true"))).state, "done");
+});
+
+test("a git configuration that is a link to a pipe ends without done, and not by its time limit", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
   repository(lab.root);
   const pipe = path.join(lab.dir, "pipe");
   execFileSync("mkfifo", [pipe]);
   fs.symlinkSync(pipe, path.join(lab.root, ".git/config.worktree"));
   try {
-    const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true", 3000) }));
-    const [run] = await within(lab.supervisor.wait([id]), "judging a repository with a pipe", 15_000);
-    assert.equal(run?.state, "done");
+    const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true", 60_000) }));
+    const [run] = await within(lab.supervisor.wait([id]), "judging a repository with a pipe", 50_000);
+    assert.equal(run?.state, "unverified", "a configuration that could not be read was taken for an empty one");
+    assert.match(run?.reason ?? "", /config\.worktree is not a file/);
   } finally {
     const fd = fs.openSync(pipe, fs.constants.O_RDWR | fs.constants.O_NONBLOCK);
     fs.closeSync(fd);
   }
 });
 
+test("what a failed copying said is told, also when it arrives just after the program is gone", async (t) => {
+  const outer = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "pi-subagents-cp-"));
+  t.after(() => fs.rmSync(outer, { recursive: true, force: true }));
+  replaceCp(t, outer, "(while kill -0 $$ 2>/dev/null; do :; done; echo late words >&2) & exit 1");
+  const run = await judged(await createLab(t, writeThenFinish("good")), sh("true"));
+  assert.equal(run.state, "unverified");
+  assert.match(run.reason ?? "", /cp failed \(exit 1\): late words/, "what cp said was lost");
+});
+
 test("a check has the time that freezing left it, not its whole time again", async (t) => {
   const outer = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "pi-subagents-cp-"));
   t.after(() => fs.rmSync(outer, { recursive: true, force: true }));
-  replaceCp(t, outer, `sleep 2; exec /usr/bin/cp "$@"`);
+  replaceCp(t, outer, `sleep 5; exec /usr/bin/cp "$@"`);
   const lab = await createLab(t, writeThenFinish("good"));
-  const run = await judged(lab, sh("sleep 2", 3000));
+  const run = await judged(lab, sh("sleep 5", 8000));
   assert.equal(run.state, "unverified", "a check was given more time than it may take");
-  assert.match(run.reason ?? "", /check timed out after 3000 ms/);
+  assert.match(run.reason ?? "", /check timed out after 8000 ms/);
 });

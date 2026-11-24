@@ -1,14 +1,15 @@
 // Decides whether an assignment may start. Refuses before anything has happened.
 import path from "node:path";
 import { Value } from "typebox/value";
+import type { AcceptedRoot } from "../../ports/frozen-trees.ts";
 import { AgentType, Assignment, MAX_SCOPE_BYTES, MAX_TASK_BYTES } from "../../schema/assignment.ts";
 import { StablePath } from "../../schema/pi-paths.ts";
 
 export type Admission =
-  | { kind: "admitted"; assignment: Assignment; agent: AgentType }
+  | { kind: "admitted"; assignment: Assignment; agent: AgentType; root: AcceptedRoot }
   | { kind: "refused"; reason: string };
 
-export type ResolveDirectory = (name: string) => Promise<{ kind: "directory"; path: string } | { kind: "unusable"; reason: string }>;
+export type ResolveDirectory = (name: string) => Promise<({ kind: "directory" } & AcceptedRoot) | { kind: "unusable"; reason: string }>;
 
 /** How a directory relates to the state directory, by what they are and not by their names. */
 export type CompareToState = (directory: string) => Promise<"contains" | "is inside" | "apart">;
@@ -43,7 +44,7 @@ export async function admitAssignment(
   if (relation !== "apart") return refuse(`the root ${root} ${relation} the state directory, which a child must not reach`);
   const stray = given.scope?.find((entry) => !isInside(root, path.resolve(root, entry)));
   if (stray !== undefined) return refuse(`the scope entry ${stray} is outside the root`);
-  return { kind: "admitted", assignment: { ...given, root }, agent: structuredClone(agent) };
+  return { kind: "admitted", assignment: { ...given, root }, agent: structuredClone(agent), root: { path: root, id: resolved.id } };
 }
 
 const excess = (what: string, text: string, most: number): string | null => {

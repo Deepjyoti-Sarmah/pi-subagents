@@ -1,14 +1,14 @@
 import { createHash } from "node:crypto";
-import { stat } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
+import { lstatDirectory } from "./accepted-directory.ts";
 import { listTree, type Entry } from "./list-tree.ts";
 import { openFile } from "./open-file.ts";
 
 /** Names, kinds, modes and contents, with the mode of `root` itself, except what is called .git, which git itself rewrites. Not times. */
 export async function treeId(root: string, signal: AbortSignal): Promise<string> {
   const hash = createHash("sha256");
-  hash.update(JSON.stringify(["", (await stat(root)).mode & 0o7777]) + "\n");
+  hash.update(JSON.stringify(["", Number((await lstatDirectory(root)).mode & 0o7777n)]) + "\n");
   for (const entry of await listTree(root, root, signal)) {
     if (entry.relative.split(path.sep).includes(".git")) continue;
     hash.update(JSON.stringify([entry.relative, entry.kind, entry.mode, await contentOf(entry, signal)]) + "\n");

@@ -278,11 +278,10 @@ test("a root inside the state directory is refused", async (t) => {
 
 test("the private file is there for as long as the child lives, also while it is stopped", async (t) => {
   const witness = `fs.writeFileSync(process.argv[1] + ".seen", String(fs.existsSync(JSON.parse(process.env.PI_SUBAGENT_CHILD).file)))`;
-  const pi = fakePi(t, "", witness);
+  const pi = fakePi(t, 'fs.writeFileSync(process.argv[1] + ".loaded", "")', witness);
   const lab = await createLab(t, () => ({ hang: true }), { pi });
   const { id } = await lab.supervisor.spawn(lab.assignment());
-  await until(() => lab.supervisor.check(id).state === "running", "running");
-  await new Promise((resolve) => setTimeout(resolve, 300)); // its script has loaded
+  await until(() => fs.existsSync(`${pi[1]}.loaded`), "the child to be prompted");
   await lab.supervisor.cancel([id]);
   assert.equal(tryRead(`${pi[1]}.seen`), "true", "the private file was removed from a living child");
 });

@@ -1,22 +1,30 @@
 // A private copy of a root, from which neither links nor git's own pointers lead back to the live one.
 import * as fs from "node:fs/promises";
 import path from "node:path";
+import { Value } from "typebox/value";
+import type { AcceptedRoot } from "../../ports/frozen-trees.ts";
+import { lstatDirectory, requireAccepted } from "./accepted-directory.ts";
 import { listTree, type Entry } from "./list-tree.ts";
 import { openFile } from "./open-file.ts";
 import type { Tools } from "./tools.ts";
+import { SystemError } from "../../schema/system-error.ts";
 import { treeId } from "./tree-id.ts";
 
 /** Copies `root` to `to` (which must not exist) and returns the copy's tree identity. */
-export async function copyTree(root: string, to: string, tools: Tools, signal: AbortSignal): Promise<string> {
+export async function copyTree(root: AcceptedRoot, to: string, tools: Tools, signal: AbortSignal): Promise<string> {
   // Node can copy neither the times of links nor nanoseconds, and build tools compare them.
-  await tools.mustRun(["cp", "-a", "--reflink=auto", "-T", "--", root, to], signal);
-  const entries = await listTree(to, root, signal);
+  await tools.mustRun(["cp", "-a", "--reflink=auto", "-T", "--", root.path, to], signal);
+  await requireAccepted(root);
+  // A link in place of the root was copied as one, and what is below it would be changed here: it is live.
+  await lstatDirectory(to);
+  const entries = await listTree(to, root.path, signal);
   for (const entry of entries) {
     signal.throwIfAborted();
     await detach(entry, tools, signal);
   }
   // Last: this removes entries that were listed, and it reads files by links that lead into the copy only by now.
   for (const entry of entries) if (isRepository(entry)) await detachRepository(entry.absolute, tools, signal);
+  await requireAccepted(root); // where the links of the copy lead was read from the live root
   return treeId(to, signal);
 }
 
@@ -70,12 +78,18 @@ async function detachRepository(git: string, tools: Tools, signal: AbortSignal):
 }
 
 async function removeWorkTreeSetting(config: string, tools: Tools, signal: AbortSignal): Promise<void> {
-  const text = await readText(config).catch(() => "");
+  const text = await readText(config).catch(emptyIfMissing);
   if (!/worktree/i.test(text)) return;
   await replaceLinkByFile(config, text);
   const { code, stderr } = await tools.run(["git", "config", "--file", config, "--unset-all", "core.worktree"], signal);
   const NOT_SET = 5;
   if (code !== 0 && code !== NOT_SET) throw new Error(`git config failed (exit ${code}): ${stderr.trim()}`);
+}
+
+/** Anything else that goes wrong leaves open what the file says. */
+function emptyIfMissing(error: unknown): string {
+  if (Value.Check(SystemError, error) && error.code === "ENOENT") return "";
+  throw error;
 }
 
 /** Git writes through a link, and what is at its other end is not the copy's. */

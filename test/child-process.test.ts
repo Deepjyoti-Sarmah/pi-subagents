@@ -104,6 +104,29 @@ test("what was written for a child is read even when it arrives just after the c
   assert.equal((await ended(lab)).claim?.summary, "s");
 });
 
+test("a prompt that pi does not take ends the run with pi's exit", async (t) => {
+  const dir = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "pi-subagents-deaf-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const closed = path.join(dir, "closed");
+  const lab = await createLab(t, HANG, { pi: ["sh", "-c", `exec <&-; touch ${closed}; sleep 0.3; exit 3`] });
+  lab.supervisor.subscribe(({ state }) => {
+    // Nothing else happens here meanwhile, so the prompt is written next, to nobody, and pi is still there.
+    if (state === "running") for (const end = Date.now() + 20_000; !fs.existsSync(closed) && Date.now() < end;);
+  });
+  const run = await ended(lab);
+  assert.ok(fs.existsSync(closed), "control: pi closed its input");
+  assert.equal(run.state, "crashed");
+  assert.match(run.reason ?? "", /^pi exited/); // with its code, unless the prompt was late
+});
+
+test("pi is in the supervisor's process group, so that a signal from the terminal reaches it too", async (t) => {
+  const lab = await createLab(t, HANG, {
+    pi: fakePi(t, `const stat = fs.readFileSync("/proc/self/stat", "utf8").split(") ").at(-1);
+      send(finish({ ...claim, summary: stat.split(" ")[2] })); send(stopped); send(settled)`),
+  });
+  assert.equal((await ended(lab)).claim?.summary, read("/proc/self/stat").split(") ").at(-1)?.split(" ")[2], "pi is in another process group");
+});
+
 test("a child that sends a record without end is stopped, with a clear reason", async (t) => {
   const lab = await createLab(t, HANG, {
     pi: fakePi(t, 'const part = "x".repeat(1e6); for (let n = 0; n < 40; n++) process.stdout.write(part);'),

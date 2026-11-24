@@ -1,13 +1,13 @@
 // Runs a check on a frozen copy and says what it proved. A fault of the check is `unavailable`, never `failed`.
 import type { CommandOutcome, RunCommand } from "../../ports/command.ts";
-import type { FrozenTree, FrozenTrees } from "../../ports/frozen-trees.ts";
+import type { AcceptedRoot, FrozenTree, FrozenTrees } from "../../ports/frozen-trees.ts";
 import type { Check } from "../../schema/assignment.ts";
 import type { CheckResult } from "../../schema/check-result.ts";
 
 export interface Judge {
-  judge(options: { check: Check; root: string; name: string; signal: AbortSignal }): Promise<CheckResult>;
+  judge(options: { check: Check; root: AcceptedRoot; name: string; signal: AbortSignal }): Promise<CheckResult>;
   /** Says why `root` is no longer the judged tree, or null if it still is. Takes at most as long as the check may. */
-  compare(options: { check: Check; root: string; tree: string; signal: AbortSignal }): Promise<string | null>;
+  compare(options: { check: Check; root: AcceptedRoot; tree: string; signal: AbortSignal }): Promise<string | null>;
 }
 
 const DEFAULT_TIMEOUT_MS = 10 * 60_000;

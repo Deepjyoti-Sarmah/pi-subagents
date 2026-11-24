@@ -89,11 +89,29 @@ The other mutants of this round are 161-166, 170-181 and 190-194; 187 is a green
 
 The bind-mount tests now fail when `unshare` is missing, run with a PATH without it: 5 failures, "not tested, for want of a user namespace that may mount".
 
+### Independent review of 1f7e67a
+Reds 199-209, greens 287-297 on the final code (same labels); red 222, green 223. Greens 210-220 are of an earlier state of the change, and entry 221 is void (its test did not reach the replaced program). Mutants 224-286, run after the last code change; all 63 are caught.
+
+| Finding | What reproduced | Test |
+|---|---|---|
+| 1 root replaced by a link | yes, and also: by another directory, and an ancestor by a link, before, during and after the copy and the comparison. The root is now pinned at acceptance as path, device and inode, and compared before anything is written in the copy and around each reading | `test/replaced-root.test.ts` (199-207) |
+| 2 a git configuration that cannot be read | failed open; now only a missing file is an empty one | frozen-copy: "a git configuration that cannot be read ..." (208, 209) |
+| 3 claims | both were too strong; the port and the limits below are corrected | |
+| 4 surviving mutants | each has a test that passed at once and is proved by its mutant (268-286), DRAIN_MS=0 and `ended` at exit included (278-281) | check-process, child-process, frozen-copy |
+| 5 fixed sleeps | both are now conditions | |
+| 6 run that failed under load | not with the old code: 4 runs under 24 busy loops passed, none near its deadline but "a file that becomes a pipe ..." (40-55 s of its time). The new code failed 1 of 3: "a copy was left behind" | below |
+
+Found by item 6, a defect since the first version: `fs.rm` rejects at the first read-only directory while its other removals go on, so the `chmod -R` that followed saw files vanish, failed, and the copy stayed (5% of tries in isolation, read-only directories only; litter, never a wrong verdict). Now the copy is opened up first and a failed chmod does not stop the removal (222, 223; mutants 262, 263).
+
+Equivalent, so untested: one of the two places that detach a repository (removing either leaves the other); `stat` for `lstat` in `tree-id.ts` (the pin refuses the link first); `throwIfAborted` after a tool's exit (a killed program already rejects), which was therefore removed.
+
 ### Limits
-- Not an OS boundary: the guard can be raced between judging and use; the check runs as the user with the live root and the real git directories reachable by absolute path (ticket 03). A descendant that calls setsid escapes the group kill (ticket 03).
+- Not an OS boundary: the guard can be raced between judging and use; the check runs as the user with the live root and the real git directories reachable by absolute path (ticket 03).
 - Tree identity includes the permissions of the root itself, and setuid, setgid and sticky bits. It leaves out modification times, owners, extended attributes, and the contents of `.git` at any depth. A link to a directory that holds the root gives `unverified`, as do names and link targets that are not UTF-8.
 - The copy's git is detached only as far as tested: an `[include]` in its config, or the config of a submodule under `.git/modules`, may still name a live work tree or a path outside. Links to outside the root (also `.git/objects` or refs) are kept, so a check can write through them (ticket 03). Copying and judging do not.
-- Once a child or check has exited, its pipes are cut after 500 ms. A descendant that left its group lives on (ticket 03).
+- Once a child or check has exited, its pipes are cut after 500 ms. pi starts in the supervisor's group and is killed alone, so any descendant of pi lives on. Of a check, whose group is killed, a descendant that left the group does (ticket 03).
+- The root is pinned in memory only (ticket 04), between admission reading its path and its identity there is a moment, and a directory that is deleted and made again may get the same inode (its contents are still judged). A root that is swapped and put back between two checks of the pin is not noticed; copying may then have read the other directory, and the comparison decides on the contents. The directory a child starts in is not checked against the pin. On a filesystem with unstable inodes a run is `unverified`.
+- A copy is removed as well as can be; one that cannot be removed stays in the state directory.
 - Search results: grep lines that look like `.git` paths are dropped even when they are not; matches in `.git` use up grep's match limit; `ls` shows the name `.git` only.
 - A bind mount from deeper than one level inside the state directory is not recognised as the state directory.
 - The 1 TB sparse file test is not counted as a red.
@@ -107,6 +125,7 @@ Readings taken where the spec was silent:
 - **`blocked`** ends as `blocked` without running the check; ticket 02 adds the check and challenges.
 - **A linked worktree's `.git` file is not copied**, or git in the check would write to the real repository. Checks that need git will not find one there (ticket 07).
 - **A root that contains the state directory is refused**, so a child cannot reach the journal. This rules out `.state/` inside the repo being worked on.
+- **A root given through a link** is resolved once, at spawn; afterwards only the resolved path counts, and that link may change.
 - **If the journal cannot be written** the run has no announced ending: processes are ended, `wait` rejects, the last durable state stays visible, spawn refuses.
 - **The assignment (task, scope, check) is in a private file**, 0600 in a 0700 directory, removed once the run is terminal. Each field is bounded at admission; see the limits below.
 - Each journal segment starts its own hash chain; a chain across segments needs reading old ones (ticket 04). Session persistence (`--no-session` now) is also for 04.
@@ -114,4 +133,4 @@ Readings taken where the spec was silent:
 - `tsconfig.json` now has `"lib": ["es2024"]` for `Promise.withResolvers` (in Node 22.19).
 - `npm run rules` rejected the `yield` statements of a typed `AsyncGenerator` as `any`. I had no way to type them, so the generator became a function returning an array.
 
-Not proven: descendants that leave the check's process group (ticket 03); power loss itself (fsync is observed at the system call interface, in process). An injectable clock is left to ticket 03, so the wall-limit test takes 17 s of real time.
+Not proven: descendants that leave the check's process group, and any of pi (ticket 03); power loss itself (fsync is observed at the system call interface, in process). An injectable clock is left to ticket 03, so the wall-limit test takes 17 s of real time.

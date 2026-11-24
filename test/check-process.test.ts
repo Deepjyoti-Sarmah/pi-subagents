@@ -47,6 +47,30 @@ test("a check's result does not wait for a process that escaped it and holds its
   assert.ok(Date.now() - started < 10_000, "the result waited for an escaped process");
 });
 
+/** Shell: waits, in a process that escaped, until the one that started it is gone. */
+const UNTIL_GONE = "while kill -0 $0 2>/dev/null; do :; done";
+
+test("what a check wrote is kept when it arrives just after the check is gone", async (t) => {
+  const lab = await claiming(t);
+  const started = path.join(lab.dir, "started");
+  const { check } = await judged(lab, `setsid sh -c 'touch ${started}; ${UNTIL_GONE}; echo late' $$ & while ! test -e ${started}; do :; done; exit 1`);
+  assert.equal(check?.outcome, "failed");
+  assert.match(check?.output ?? "", /late/, "output was lost");
+});
+
+test("what a check left in its group is ended at once, not only when it lets go of the output", async (t) => {
+  const lab = await claiming(t);
+  const [started, marker] = [path.join(lab.dir, "started"), path.join(lab.dir, "marker")];
+  const run = await judged(lab, `sh -c 'touch ${started}; ${UNTIL_GONE}; sleep 0.3; touch ${marker}' $$ & while ! test -e ${started}; do :; done`);
+  assert.equal(run.state, "done");
+  assert.equal(fs.existsSync(marker), false, "a process of the check went on after it");
+});
+
+test("a character that arrives in pieces, between words on the other stream, is read as it was written", async (t) => {
+  const { check } = await judged(await claiming(t), "printf '\\303'; sleep 0.2; printf x >&2; sleep 0.2; printf '\\251'; exit 1");
+  assert.equal([...(check?.output ?? "")].sort().join(""), "x\u00e9", "output was not read as it was written");
+});
+
 test("of a check's output the last 64 KiB are kept", async (t) => {
   const { check } = await judged(await claiming(t), "head -c 1000000 /dev/zero | tr '\\\\0' x; echo; echo the end; exit 1");
   if (check?.outcome !== "failed") throw new Error(`the check ended ${check?.outcome}`);

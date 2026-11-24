@@ -26,7 +26,6 @@ export function createTools(startProcess: StartProcess, env: Readonly<Record<str
     if (signal.aborted) kill();
     const { code } = await running.ended;
     signal.removeEventListener("abort", kill);
-    signal.throwIfAborted();
     if (code === null) throw new Error(`${command[0]} was killed`);
     return { code, stderr };
   }
