@@ -13,6 +13,7 @@
 - [x] the terminal record is fsynced before wait/subscribe sees it, and is written exactly once (I1)
 - [x] finish arguments are validated; an empty summary is rejected and the child may retry
 - [x] close() leaves no process behind
+- [x] no assignment text in any process argument or environment; it reaches the child in a private file, bounded, removed at the end, and any damage to it fails closed
 - [x] mutants: skip the check; judge the live root; announce before journaling; map verifier timeout to failed
 
 ## Evidence
@@ -37,22 +38,58 @@ Ledger (entries 1-8): green baselines, then mutants; after each, `git checkout -
 - verifier timeout -> failed: "a check that times out is unverified"
 - wall limit never lifted: "the wall limit is the child's"
 
-29 further mutants, run outside the ledger in a scratch copy, were all caught (`mutants-summary.txt`, diffs and output in `mutants.txt`). Read it with care: failures of "the wall limit is the child's" there are noise (first a 6 s limit under load, since raised to 15 s; then the runner's 40 s per-file limit); "127 -> failed" was rerun after a load spike; "root may hold state dir" ran while I replaced node_modules, and only its `Missing expected rejection` is its own.
+29 further mutants, run outside the ledger in a scratch copy, were all caught (`mutants-summary.txt`; the raw output, 381 KB, was deleted and is in git history before this change). Read it with care: failures of "the wall limit is the child's" there are noise (first a 6 s limit under load, since raised to 15 s; then the runner's 40 s per-file limit); "127 -> failed" was rerun after a load spike; "root may hold state dir" ran while I replaced node_modules, and only its `Missing expected rejection` is its own.
 
 `npm run verify` at 0351665 (only this file changed since), three consecutive runs: pass 109, fail 0, exit 0 each; 105 s, 93 s, 325 s (the machine was shared with another worktree's suite).
 
+### Private assignment file (ledger)
+Reds 9-18, greens 19-28, mutants 29-35, all in `test/private-assignment.test.ts`. Mutants: task in argv, mode 0644, file not removed, integrity check skipped and others. `childlink` (the child following a symlink) survived, its test was then written, and entry 73 catches it.
+
+### Independent review of 0d6cbb5
+Items 1-11 are fixed, all reproduced except item 6, where nothing was broken. The copy (items 1, 4, 9): reds 36-42, greens 43-49. Items 2-11: reds 50-60, greens 61-71 (same labels).
+
+| Item | Test | Red |
+|---|---|---|
+| 1 times | frozen-copy: "a check sees the times of the root, so a build tool rebuilds what the child made stale", "the times of files, directories and links in the copy are the root's, to the nanosecond" | 36, 37 |
+| 2 path pi rewrites | "a child cannot leave its root through a path that pi would rewrite", "a root whose path pi would rewrite is refused" | 52, 60 |
+| 3 cannot start | "a child that cannot start because ... ends its run, exactly once" (3), "thousands of scope entries reach the child", "spawn refuses more scope than a child can be told", "...a check argument that no process can be given", "an agent type with ... is refused" | 50, 55-57 |
+| 4 copy escapes (narrowed: the rest is ticket 03's filesystem criterion) | frozen-copy: "no link to a file inside the root leads a check into the live root...", "a link to a directory that holds the root cannot be frozen...", "git in the copy does not reach the real repository of a nested worktree or submodule", "git in the copy of a main worktree works in the copy..."; two check tests retitled to claim only that | 38-40 |
+| 5 overlap, bind mounts | "a root that is, by a bind mount, ... is refused" (5) | 59 |
+| 6 I2 | frozen-copy: "a root that changed in ... while its check passed is unverified", "the judged tree is the copy's, not the live root's..."; child-process: "a finish whose details are not a claim claims nothing", "a finish that failed claims nothing", "the root is compared only once the child cannot change it any more" | none: the code was right and untested; mutants 89, 90, 92, 101-104 |
+| 7 other spelling | "a child that asks for a missing file ... is not given what another spelling links to" (3) | 53 |
+| 8 search in git | "searching shows nothing of git's metadata, at any depth, and all the rest" | 54 |
+| 9 judging deadline | frozen-copy: "freezing counts towards the check's time...", "cancelling a run stops the freezing of its root...", "reading one huge file ends when the check's time is up" (no red counted) | 42 |
+| 10 endless record | "a child that sends a record without end is stopped, with a clear reason", "a record of many megabytes is read in time that grows with its length" | 51 |
+| 11 wait timeout | "wait refuses N as a timeout" (5) | 58 |
+
+The tests added for surviving mutants are in `check-process`, `child-process`, `guard`, `frozen-copy`, `interface` and `journal`. They passed on first run, so each is proved by its mutant, not by a red. Mutant runs of this round are ledger entries 73-112. **Entry 72 is not evidence**: it ran while another loop of mine was changing the same tree, and the same mutant was run again as entry 75. Each of those was caught by an expected failure. Three survive, and are equivalent through the interface:
+- the child's tool allowlist removed: pi's own `--tools` already refuses the other tools;
+- the child's own Claim check removed: pi validates the parameters against the same schema first;
+- the "internal error" crash ending removed: every failure now known is turned into an outcome before it gets there (red 50 was the way in). It is kept for the unforeseen ones.
+
+Four mutants were first refused by the ledger and then recorded: pipe drain, refusal, freeze abort (they failed, but with other text than I had stated: 109-111) and stdout drain (it survived; its test was then written: 112). The "pipe drain", "refusal" and "freeze abort" failures are a wait that never ends or a process that is gone by then.
+
+### Limits
+- Not an OS boundary: the guard can be raced between judging and use; the check runs as the user with the live root and the real git directories reachable by absolute path (ticket 03). A descendant that calls setsid escapes the group kill (ticket 03).
+- Tree identity leaves out modification times, and the contents of `.git` at any depth. A link to a directory that holds the root gives `unverified`.
+- Search results: grep lines that look like `.git` paths are dropped even when they are not; matches in `.git` use up grep's match limit; `ls` shows the name `.git` only.
+- A bind mount from deeper than one level inside the state directory is not recognised as the state directory.
+- The 1 TB sparse file test is not counted as a red.
+- A process of the same user can read the 0600 file, the journal and /proc. Visible in argv or env: model, tool names, the root as cwd, the private file's path, size and sha256. A check's argv is visible while the check runs.
+- The mode of the state directory itself is not checked. A supervisor that crashes leaves the private file behind (ticket 04).
+
 ## Comments
 Readings taken where the spec was silent:
-- **The root changes while judged**: the check passes on the copy, but the verdict is `unverified`, because I2 says `done` covers exactly the reported tree. Top-level `.git` is not part of the tree identity (git rewrites it). A user editing the root during a check therefore gets `unverified`.
+- **The root changes while judged** (confirmed by the coordinator): the check passes on the copy, but the verdict is `unverified`, because I2 says `done` covers exactly the reported tree. Top-level `.git` is not part of the tree identity (git rewrites it). A user editing the root during a check therefore gets `unverified`.
 - **Exit 126/127 and death by signal** are `unverified`: by shell convention the command did not run. A child that deletes a script the check needs also lands here: never `done`, but not `failed` either. Ticket 06 should know.
 - **`blocked`** ends as `blocked` without running the check; ticket 02 adds the check and challenges.
 - **A linked worktree's `.git` file is not copied**, or git in the check would write to the real repository. Checks that need git will not find one there (ticket 07).
 - **A root that contains the state directory is refused**, so a child cannot reach the journal. This rules out `.state/` inside the repo being worked on.
 - **If the journal cannot be written** the run has no announced ending: processes are ended, `wait` rejects, the last durable state stays visible, spawn refuses.
-- **The task is one process argument**, hence at most 32768 characters, and visible in `ps` to other users of the machine.
+- **The assignment (task, scope, check) is in a private file**, 0600 in a 0700 directory, removed once the run is terminal. Each field is bounded at admission; see the limits below.
 - Each journal segment starts its own hash chain; a chain across segments needs reading old ones (ticket 04). Session persistence (`--no-session` now) is also for 04.
 - The spec fixes `spawn` to `Promise<{id, reused}>`, so a refused assignment rejects, although CODE_STYLE asks for tagged unions; internally it is one. `wait` at `timeoutMs` resolves with current snapshots.
 - `tsconfig.json` now has `"lib": ["es2024"]` for `Promise.withResolvers` (in Node 22.19).
 - `npm run rules` rejected the `yield` statements of a typed `AsyncGenerator` as `any`. I had no way to type them, so the generator became a function returning an array.
 
-Not proven: descendants that leave the check's process group (ticket 03); the supervisor-side re-validation of a claim (the real extension never sends a bad one); grep and find at the guard; power loss itself (fsync is observed at the system call interface, in process). An injectable clock is left to ticket 03, so the wall-limit test takes 17 s of real time.
+Not proven: descendants that leave the check's process group (ticket 03); power loss itself (fsync is observed at the system call interface, in process). An injectable clock is left to ticket 03, so the wall-limit test takes 17 s of real time.
