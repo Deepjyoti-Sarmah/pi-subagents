@@ -6,6 +6,7 @@ import { Value } from "typebox/value";
 import { createRunCommand } from "./adapters/command/run-command.ts";
 import { readInheritedEnvironment } from "./adapters/environment/inherited-environment.ts";
 import { createFrozenTrees } from "./adapters/frozen-trees/frozen-trees.ts";
+import { createCompareTo } from "./adapters/frozen-trees/compare-directories.ts";
 import { resolveDirectory } from "./adapters/frozen-trees/resolve-directory.ts";
 import { openJournal } from "./adapters/journal-file/open-journal.ts";
 import { buildPiCommand } from "./adapters/pi-process/pi-command.ts";
@@ -17,7 +18,7 @@ import { createJudge } from "./features/checks/create-judge.ts";
 import { startWallLimit } from "./features/deadlines/wall-limit.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
-import type { AgentType, Assignment, Check } from "./schema/assignment.ts";
+import { WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
@@ -70,6 +71,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const trees = createFrozenTrees(frozenDir, inherited);
   const judging = createJudge(trees, createRunCommand(inherited));
   const privateFiles = createPrivateFiles(path.join(stateDir, "assignments"));
+  const compareToState = createCompareTo(stateDir);
   const runs = new Map<RunId, DrivenRun>();
   /** Runs that have not ended, including those not yet accepted. */
   const active = new Set<DrivenRun>();
@@ -119,7 +121,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
 
   return {
     async spawn(given) {
-      const admission = await admitAssignment(given, options.agents, stateDir, resolveDirectory);
+      const admission = await admitAssignment(given, options.agents, resolveDirectory, compareToState);
       if (closing) throw new Error("the supervisor is closed");
       if (admission.kind === "refused") throw new Error(admission.reason);
       const id = Value.Parse(RunId, randomUUID());
@@ -132,6 +134,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       return { id, reused: false };
     },
     async wait(ids, { signal, timeoutMs } = {}) {
+      if (timeoutMs !== undefined && !Value.Check(WaitTimeout, timeoutMs)) throw new Error(`timeoutMs ${timeoutMs} is not a delay a timer holds`);
       const waited = ids.map(find);
       signal?.throwIfAborted();
       const gaveUp = Promise.withResolvers<void>();

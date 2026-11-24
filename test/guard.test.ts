@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { createLab, read, sh, within, type Lab } from "./support/lab.ts";
+import type { AgentType } from "../src/supervisor.ts";
 import type { ToolCall } from "./support/fake-provider.ts";
 
 /** Runs one batch of tool calls, then finishes. Returns the result text of each call. */
@@ -73,4 +74,102 @@ test("a child is given exactly the tools of its agent type, and finish", async (
   const lab = await createLab(t, () => ({ calls: [FINISH] }));
   await attempt(lab);
   assert.deepEqual(lab.provider.requests[0]?.tools.sort(), ["edit", "finish", "ls", "read", "write"]);
+});
+
+const NBSP = "\u00a0";
+
+test("a child cannot leave its root through a path that pi would rewrite", async (t) => {
+  const calls: ToolCall[] = [];
+  const lab = await createLab(t, ({ n }) => ({ calls: n === 0 ? calls : [FINISH] }));
+  fs.mkdirSync(path.join(lab.dir, "outside"));
+  fs.mkdirSync(path.join(lab.root, `in${NBSP}side`));
+  fs.symlinkSync(path.join(lab.dir, "outside"), path.join(lab.root, "in side")); // what pi makes of it
+  fs.symlinkSync(`in${NBSP}side`, path.join(lab.root, "ln"));
+  fs.symlinkSync("a.txt", path.join(lab.root, "link.txt"));
+  calls.push(
+    ["write", { path: "link.txt", content: "fine" }], // control: a link inside the root
+    ["write", { path: "ln/escaped.txt", content: "x" }],
+    ["write", { path: `in${NBSP}side/escaped.txt`, content: "x" }],
+  );
+  const results = await attempt(lab);
+  assert.match(results[0] ?? "", /a\.txt/);
+  assert.deepEqual(fs.readdirSync(path.join(lab.dir, "outside")), [], "a child wrote outside its root");
+  for (const result of results.slice(1)) assert.match(result, /cannot be named to pi|outside the assignment root/);
+});
+
+test("a root whose path pi would rewrite is refused", async (t) => {
+  const lab = await createLab(t, () => ({ hang: true }));
+  for (const name of [`my${NBSP}root`, "my\u3000root"]) {
+    const root = path.join(lab.dir, name);
+    fs.mkdirSync(root);
+    fs.symlinkSync(root, path.join(lab.dir, "plain"));
+    await assert.rejects(lab.supervisor.spawn(lab.assignment({ root })), /root .* Unicode space/);
+    await assert.rejects(lab.supervisor.spawn(lab.assignment({ root: path.join(lab.dir, "plain") })), /root .* Unicode space/);
+    fs.rmSync(path.join(lab.dir, "plain"));
+  }
+  assert.deepEqual(lab.supervisor.list(), []);
+});
+
+test("pi acts on the path that was judged, not on the one that was asked for", async (t) => {
+  const lab = await createLab(t, ({ n }) => ({ calls: n === 0 ? [["write", { path: "sub/../a.txt", content: "x" }]] : [FINISH] }));
+  fs.mkdirSync(path.join(lab.root, "sub"));
+  const [result] = await attempt(lab);
+  assert.ok(result?.includes(path.join(lab.root, "a.txt")), result);
+});
+
+const OTHER_NAMES: [string, string, string][] = [
+  ["with a straight quote", "it's.txt", "it\u2019s.txt"],
+  ["with a composed letter", "caf\u00e9.txt", "cafe\u0301.txt"],
+  ["with a plain space before AM", "at 1.00 AM.txt", "at 1.00\u202fAM.txt"],
+];
+for (const [how, asked, opened] of OTHER_NAMES) {
+  test(`a child that asks for a missing file ${how} is not given what another spelling links to`, async (t) => {
+    const lab = await createLab(t, ({ n }) => ({ calls: n > 0 ? [FINISH] : [["read", { path: asked }], ["read", { path: "a.txt" }]] }));
+    fs.writeFileSync(path.join(lab.dir, "secret.txt"), "top-secret");
+    fs.symlinkSync("../secret.txt", path.join(lab.root, opened));
+    const results = await attempt(lab);
+    assert.equal(JSON.stringify(lab.provider.requests).includes("top-secret"), false, "a child read a secret");
+    assert.match(results[0] ?? "", /does not exist/);
+    assert.match(results[1] ?? "", /^old/);
+  });
+}
+
+test("searching shows nothing of git's metadata, at any depth, and all the rest", async (t) => {
+  const searcher: AgentType = { model: "fake/fake", tools: ["read", "grep", "find", "ls"] };
+  const calls: ToolCall[] = [
+    ["grep", { pattern: "xyzzy" }],
+    ["grep", { pattern: "xyzzy", path: ".", glob: ".git/**", context: 1 }],
+    ["grep", { pattern: "xyzzy", path: "sub", context: 2 }],
+    ["find", { pattern: "*onfig*" }],
+    ["grep", { pattern: "plugh" }],
+    ["find", { pattern: "HEAD" }],
+  ];
+  const lab = await createLab(t, ({ n }) => ({ calls: n === 0 ? calls : [FINISH] }), { agents: { writer: searcher } });
+  for (const git of [".git", "sub/.git"]) {
+    fs.mkdirSync(path.join(lab.root, git), { recursive: true });
+    fs.writeFileSync(path.join(lab.root, git, "config"), "before\nurl = https://xyzzy-secret@host\nafter plugh\n");
+    fs.writeFileSync(path.join(lab.root, git, "HEAD"), "x");
+  }
+  fs.mkdirSync(path.join(lab.root, "linked"));
+  fs.writeFileSync(path.join(lab.root, "linked/.git"), "gitdir: /xyzzy-secret\n");
+  fs.writeFileSync(path.join(lab.root, "my.git.txt"), "one\nxyzzy here\nthree\n");
+  fs.writeFileSync(path.join(lab.root, "sub/config.txt"), "see .git:1: xyzzy there\n");
+  const results = await attempt(lab);
+  assert.doesNotMatch(results.join("\n"), /secret|-1- before|plugh$|\.git\/config|\.git\/HEAD/);
+  assert.match(results[0] ?? "", /my\.git\.txt:2: xyzzy here/);
+  assert.match(results[0] ?? "", /sub\/config\.txt:1: see \.git:1: xyzzy there/);
+  assert.match(results[0] ?? "", /left out/);
+  assert.match(results[2] ?? "", /config\.txt:1: see/);
+  assert.match(results[3] ?? "", /sub\/config\.txt/);
+  for (const nothing of [results[1], results[4], results[5]]) assert.match(nothing ?? "", /left out/);
+});
+
+test("a child cannot change or read git's metadata below its root", async (t) => {
+  const lab = await createLab(t, ({ n }) => ({
+    calls: n > 0 ? [FINISH] : [["write", { path: "sub/.git/hooks/x", content: "x" }], ["read", { path: "sub/.git/config" }], ["ls", { path: "sub/.git" }]],
+  }));
+  fs.mkdirSync(path.join(lab.root, "sub/.git"), { recursive: true });
+  fs.writeFileSync(path.join(lab.root, "sub/.git/config"), "xyzzy");
+  for (const result of await attempt(lab)) assert.match(result, /off limits/);
+  assert.deepEqual(fs.readdirSync(path.join(lab.root, "sub/.git")), ["config"]);
 });

@@ -1,11 +1,11 @@
 // One pi RPC process. Everything it sends is untrusted input; everything about its lifetime lives here.
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { once } from "node:events";
-import { StringDecoder } from "node:string_decoder";
 import { Value } from "typebox/value";
 import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
 import { Claim } from "../../schema/claim.ts";
 import type { ProcessIdentity } from "../../schema/run-facts.ts";
+import { readRecords } from "./read-records.ts";
 import { AgentSettled, AssistantMessageEnded, CommandRefused, FinishAccepted } from "../../schema/rpc.ts";
 
 type Settled = Extract<PromptOutcome, { kind: "settled" }>;
@@ -22,12 +22,18 @@ export async function startChild(options: {
 }): Promise<StartOutcome> {
   const [file, ...args] = options.command;
   if (!file) return { kind: "unstartable", reason: "the pi command is empty" };
-  const child = spawn(file, args, { cwd: options.directory, env: options.env, stdio: ["pipe", "pipe", "pipe"] });
+  let child: ChildProcessWithoutNullStreams;
+  try {
+    child = spawn(file, args, { cwd: options.directory, env: options.env, stdio: ["pipe", "pipe", "pipe"] });
+  } catch (error) {
+    return { kind: "unstartable", reason: String(error) }; // some errors are thrown (E2BIG, ENOTDIR), others emitted
+  }
   const exit = Promise.withResolvers<void>();
   let gone = false;
   let pending: ((outcome: PromptOutcome) => void) | null = null;
   let progress = nothingYet();
   let stderr = "";
+  let excess: string | null = null;
   const settlePrompt = (outcome: PromptOutcome) => {
     pending?.(outcome);
     pending = null;
@@ -47,11 +53,14 @@ export async function startChild(options: {
     } else if (Value.Check(AgentSettled, record)) {
       settlePrompt(progress);
     }
+  }, (bytes) => {
+    excess = `pi sent a record of over ${bytes} bytes`;
+    child.kill("SIGKILL");
   });
   child.once("exit", (code, signal) => {
     gone = true;
     exit.resolve();
-    const reason = () => `pi exited (code ${code}, signal ${signal}): ${stderr.trim().slice(-500)}`;
+    const reason = () => excess ?? `pi exited (code ${code}, signal ${signal}): ${stderr.trim().slice(-500)}`;
     // Read what it wrote first: it may have settled just before it died. A descendant may hold the pipe open.
     const drain = setTimeout(() => child.stdout.destroy(), DRAIN_MS);
     child.once("close", () => {
@@ -74,7 +83,7 @@ export async function startChild(options: {
     child: {
       identity,
       prompt(message) {
-        if (gone) return Promise.resolve({ kind: "died", reason: `pi exited: ${stderr.trim().slice(-500)}` });
+        if (gone) return Promise.resolve({ kind: "died", reason: excess ?? `pi exited: ${stderr.trim().slice(-500)}` });
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
         pending = resolve;
@@ -93,22 +102,3 @@ export async function startChild(options: {
 }
 
 const nothingYet = (): Settled => ({ kind: "settled", claim: null, stopReason: null, errorMessage: null });
-
-/** Splits on LF only: U+2028 and U+2029 are legal inside JSON strings. Lines that are not JSON are skipped. */
-function readRecords(stream: NodeJS.ReadableStream, onRecord: (record: unknown) => void): void {
-  const decoder = new StringDecoder("utf8");
-  let buffer = "";
-  stream.on("data", (d: Buffer) => {
-    buffer += decoder.write(d);
-    const lines = buffer.split("\n");
-    buffer = lines.pop() ?? "";
-    for (const line of lines) {
-      const record = parseJson(line);
-      if (record !== undefined) onRecord(record);
-    }
-  });
-}
-
-function parseJson(line: string): unknown {
-  try { return JSON.parse(line); } catch { return undefined; }
-}

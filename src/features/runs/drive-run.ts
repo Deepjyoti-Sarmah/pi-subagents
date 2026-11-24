@@ -78,13 +78,14 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   function begin(task: () => Promise<RunEvent>): void {
     const running = task()
       .then((event) => { if (!abandon.signal.aborted) post(event); })
-      .catch(giveUpUnlessReleasing)
+      .catch(crash)
       .finally(() => work.delete(running));
     work.add(running);
   }
 
-  function giveUpUnlessReleasing(error: unknown): void {
-    if (!abandon.signal.aborted) tail = tail.then(() => giveUp(error));
+  /** Work that fails in a way nobody foresaw still ends its run. */
+  function crash(error: unknown): void {
+    if (!abandon.signal.aborted) post({ type: "stop_requested", ending: { state: "crashed", reason: `internal error: ${String(error)}` } });
   }
 
   async function releaseEverything(): Promise<void> {

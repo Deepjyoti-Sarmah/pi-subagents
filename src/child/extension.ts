@@ -6,6 +6,7 @@ import path from "node:path";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 import { CHILD_CONFIG_ENV, ChildConfig, PrivateFile } from "../schema/child-config.ts";
+import { StablePath } from "../schema/pi-paths.ts";
 import { Claim } from "../schema/claim.ts";
 import { SystemError } from "../schema/system-error.ts";
 
@@ -29,7 +30,10 @@ interface Pi {
     event: "tool_call",
     handler: (event: { toolName: string; input: unknown }) => { block: true; reason: string } | undefined,
   ): void;
+  on(event: "tool_result", handler: (event: { toolName: string; content: Content[] }) => { content: Content[] } | undefined): void;
 }
+
+type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
 
 export default function childExtension(pi: Pi): void {
   // Throwing here makes pi exit: a child without its guard, or its exact assignment, never runs.
@@ -60,6 +64,9 @@ export default function childExtension(pi: Pi): void {
     const asked = input.path ?? ".";
     const real = inRoot(config.root, asked);
     if (real === null) return blocked(`${asked} is outside the assignment root`);
+    if (!Value.Check(StablePath, real)) return blocked(`${asked} cannot be named to pi: it would rewrite the Unicode spaces or bytes in it`);
+    // Where a path does not exist, pi reads one that is spelled alike (other quotes, spaces or accents), which was not judged.
+    if (toolName === "read" && !fs.existsSync(real)) return blocked(`${asked} does not exist`);
     const relative = path.relative(config.root, real);
     if (relative.split(path.sep).includes(".git")) return blocked(".git is off limits");
     if ((toolName === "write" || toolName === "edit") && !inScope(config.scope, relative)) {
@@ -68,6 +75,23 @@ export default function childExtension(pi: Pi): void {
     input.path = real; // pi acts on exactly the path that was judged
     return undefined;
   });
+
+  pi.on("tool_result", ({ toolName, content }) => {
+    if (toolName !== "grep" && toolName !== "find") return undefined;
+    const inGit = toolName === "grep" ? GREP_LINE_IN_GIT : FIND_LINE_IN_GIT;
+    return { content: content.map((part) => (part.type === "text" ? { ...part, text: withoutLines(part.text, inGit) } : part)) };
+  });
+}
+
+/** grep prints `path:12: text` for a match and `path-12- text` around it. Text that looks like such a path goes too. */
+const GREP_LINE_IN_GIT = /^(.*\/)?\.git(\/.*)?(:\d+:|-\d+-)/;
+const FIND_LINE_IN_GIT = /^(.*\/)?\.git(\/.*)?$/;
+
+function withoutLines(text: string, unwanted: RegExp): string {
+  const lines = text.split("\n");
+  const kept = lines.filter((line) => !unwanted.test(line));
+  if (kept.length === lines.length) return text;
+  return [...kept, `[${lines.length - kept.length} lines left out: .git is off limits]`].join("\n");
 }
 
 function readConfig(): ChildConfig {
@@ -105,7 +129,7 @@ const blocked = (reason: string) => ({ block: true, reason }) as const;
 /** The real path `asked` names, symlinks resolved as far as they exist, or null if it is not in `root`. */
 function inRoot(root: string, asked: string): string | null {
   const name = asked.replace(/^@/, ""); // as pi does
-  if (/^~(\/|$)/.test(name) || /^file:/i.test(name) || PI_REWRITES.test(name)) return null; // pi would resolve these elsewhere
+  if (/^~(\/|$)/.test(name) || /^file:/i.test(name)) return null; // pi would resolve these elsewhere
   let existing = path.resolve(root, name);
   let rest = "";
   for (;;) {
@@ -120,9 +144,6 @@ function inRoot(root: string, asked: string): string | null {
     }
   }
 }
-
-/** Unicode spaces, which pi replaces by plain ones. */
-const PI_REWRITES = /[  -   　]/;
 
 function isLink(file: string): boolean {
   try { return fs.lstatSync(file).isSymbolicLink(); } catch { return false; }

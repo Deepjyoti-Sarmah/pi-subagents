@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -14,6 +15,9 @@ const REFUSED: [string, (lab: Lab) => Partial<Assignment>, RegExp][] = [
   ["a scope that leaves the root", () => ({ scope: ["../elsewhere"] }), /scope/],
   ["an empty check command", () => ({ check: { command: [] } }), /check/],
   ["a check timeout that is not a duration", () => ({ check: { command: ["true"], timeoutMs: 0 } }), /timeoutMs/],
+  ["more scope than a child can be told", () => ({ scope: Array.from({ length: 70 }, () => "x".repeat(1000)) }), /scope has 70000 bytes/],
+  ["a check argument that no process can be given", () => ({ check: { command: ["true", "x".repeat(131_072)] } }), /check/],
+  ["a root that is longer than a path can be", () => ({ root: `/${"x".repeat(4096)}` }), /root/],
   ["a wall limit that a timer cannot hold", () => ({ limits: { wallMs: 2 ** 31 } }), /wallMs/],
 ];
 for (const [why, bad, complaint] of REFUSED) {
@@ -90,3 +94,74 @@ test("snapshots are copies, and a listener that throws or unsubscribes harms nob
   assert.deepEqual(heard, ["running", "judging", "unverified"]);
   assert.equal(lab.supervisor.check(id).state, "unverified");
 });
+
+const BAD_AGENTS: [string, AgentType][] = [
+  ["a model name that is too long", { model: "x".repeat(257), tools: ["read"] }],
+  ["the same tool twice", { model: "fake/fake", tools: ["read", "read"] }],
+];
+for (const [what, agent] of BAD_AGENTS) {
+  test(`an agent type with ${what} is refused`, async (t) => {
+    await assert.rejects(createLab(t, () => ({ hang: true }), { agents: { writer: agent } }), /agent type writer/);
+  });
+}
+
+for (const timeoutMs of [2 ** 31, -1, 1.5, Number.NaN, Infinity]) {
+  test(`wait refuses ${timeoutMs} as a timeout`, async (t) => {
+    const lab = await createLab(t, () => ({ hang: true }));
+    const { id } = await lab.supervisor.spawn(lab.assignment());
+    await assert.rejects(lab.supervisor.wait([id], { timeoutMs }), /timeoutMs/);
+  });
+}
+
+test("wait rejects at once when its signal aborts, and the run goes on", async (t) => {
+  const lab = await createLab(t, () => ({ hang: true }));
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  const stop = new AbortController();
+  const waiting = lab.supervisor.wait([id], { signal: stop.signal });
+  setTimeout(() => stop.abort(new Error("enough")), 50);
+  await assert.rejects(within(waiting, "abort", 5000), /enough/);
+  assert.match(lab.supervisor.check(id).state, /starting|running/);
+});
+
+test("an admitted assignment is a copy: changing the given one changes nothing", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  const given = lab.assignment({ check: sh("true"), scope: ["a.txt"] });
+  const spawned = lab.supervisor.spawn(given);
+  given.check = sh("false");
+  given.task = "other";
+  given.scope?.splice(0, 1, "elsewhere");
+  const { id } = await spawned;
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(run?.task, "change a.txt");
+});
+
+const MOUNTS: [string, string, string, RegExp][] = [
+  ["the state directory itself", "state", "root", /contains|inside/],
+  ["a directory that holds the state directory", ".", "root", /contains/],
+  ["the directory of the frozen copies", "state/frozen", "root", /inside/],
+  ["the directory of the assignments", "state/assignments", "root", /inside/],
+  ["the journal", "state/journal", "root", /inside/],
+];
+for (const [what, from, to, reason] of MOUNTS) {
+  test(`a root that is, by a bind mount, ${what} is refused`, async (t) => {
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "pi-subagents-mount-")));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(dir, "root"));
+    const script = path.join(dir, "script.ts");
+    fs.writeFileSync(script, `
+      import fs from "node:fs";
+      import { execFileSync } from "node:child_process";
+      import { createSupervisor } from ${JSON.stringify(path.resolve("src/supervisor.ts"))};
+      const supervisor = await createSupervisor({ stateDir: "state", pi: ["/bin/false"], agents: { a: { model: "m", tools: [] } } });
+      fs.mkdirSync("state/assignments", { recursive: true });
+      execFileSync("mount", ["--bind", process.argv[2], process.argv[3]]);
+      const root = process.cwd() + "/root";
+      console.log(await supervisor.spawn({ agent: "a", task: "t", root }).then(() => "accepted", (error) => error.message));
+      await supervisor.close();
+    `);
+    const ran = spawnSync("unshare", ["-rm", process.execPath, script, from, to], { cwd: dir, encoding: "utf8" });
+    if (/unshare|mount:/.test(ran.stderr)) return t.skip(ran.stderr.trim());
+    assert.match(ran.stdout, reason, ran.stderr);
+  });
+}
