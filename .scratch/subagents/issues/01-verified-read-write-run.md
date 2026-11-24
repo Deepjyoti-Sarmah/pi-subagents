@@ -132,7 +132,7 @@ Tests only; `src/` is unchanged. There are no reds, as the code was right. The s
 The swap tests restore modes when they fail. Their assertion's text now names the case ("discarding a copy changed what is outside: ..." for "discarding a copy followed a link"), so that each mutant has its own expected text.
 
 ### Independent review of 08d5ca1
-The review was not finished. Tests only; `src/` is unchanged and there are no reds, as the code was right. Both mutants passed all 14 tests of `discarded-copy` before. Greens on the final tree 439-442.
+Tests only; `src/` is unchanged and there are no reds, as the code was right. Both mutants passed all 14 tests of `discarded-copy` before. Greens on the final tree 439-442.
 
 | Finding | Test in `test/discarded-copy.test.ts` |
 |---|---|
@@ -140,7 +140,21 @@ The review was not finished. Tests only; `src/` is unchanged and there are no re
 | 2 opened up before the mount is compared | the mounted directory is itself read-only (0555): mutant 438. What is compared included the mode of the mount root already |
 | nits | `interface.test.ts` tells a script that fails from a namespace that may not mount |
 
-Every mount test now has a control that the mount was still there after discarding. After these changes only `discarded-copy` and `interface` were run; `npm run verify`, the full set of mutants and the runs under load were not, for want of memory.
+Every mount test now has a control that the mount was still there after discarding. After these changes the implementor ran only `discarded-copy` and `interface`; the full set of mutants and the runs under load were not run.
+
+### Independent review of 9250b29
+The coordinator ran `npm run verify` on 9250b29: 290 of 290 pass. The reviewer approved exactly that commit, and left mutants that survive. Tests only since then; `src/` is unchanged and there are no reds, as the code was right. Each mutant below passed all 16 tests of `discarded-copy` before, but for mask `0o500`, which was caught already. Green on the final tree 456.
+
+| Finding | Test in `test/discarded-copy.test.ts` |
+|---|---|
+| 1 masks `0o300` and `0o600` | a directory lacking only read and one lacking only search, in the test with nested directories: mutants 443, 444 (445: `0o500`) |
+| 2 going on after a failed subdirectory, after EPERM, after EACCES | "discarding a copy stops at the first ..." for a subdirectory and for each code: mutants 446-448. Its text names the case now, so "after any failure" 449 and "leaks if discarding fails" 450 were rerun |
+| 3 the entry is opened up after EACCES | "discarding a copy opens up no hard link whose directory is shut meanwhile": mutant 451. The directory is shut in a replaced `unlink`, which then fails of itself; the mutant opened up the file outside |
+| 4 a mount that cannot be told is taken for the same | "... where the mounts cannot be told ...": mutant 455 (452, of an earlier form). The line `mnt_id` is taken out of what `readFile` gives |
+| 5 the directory is listed by its name | the swap tests also ask that the directory that was opened is emptied: mutant 453; "opened up by its name" 454 was rerun. No effect outside is shown, only that the wrong directory is listed |
+| 5 the last `rmdir` as `fs.rm(recursive)` | **survives**, and is not shown to be equivalent. Only what comes into the directory after it was listed makes a difference: `rmdir` then leaves it, `fs.rm` removes it. With a mount of a directory over the one being emptied, node's `fs.rm` left what was mounted alone (tried, and passed by the mutant, so that test was not kept). `fs.rm` walks by name, so a surviving process could perhaps swap a directory for a link within it; that window is inside node and was not tried |
+
+Only `discarded-copy`, the types and the rules were run after these changes; `npm run verify`, the full set of mutants and the runs under load were not.
 
 ### Limits
 - Not an OS boundary: the guard can be raced between judging and use; the check runs as the user with the live root and the real git directories reachable by absolute path (ticket 03).
