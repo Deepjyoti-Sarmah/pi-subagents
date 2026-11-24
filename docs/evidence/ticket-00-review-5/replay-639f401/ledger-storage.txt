@@ -1,0 +1,156 @@
+REPLAY, not test-first: tests of 849db26 against tools/ of 639f401, run after the fix
+TAP version 13
+# Subtest: no subcommand accepts a typed-in entry
+ok 1 - no subcommand accepts a typed-in entry
+  ---
+  duration_ms: 3213.23314
+  type: 'test'
+  ...
+# Subtest: a long command does not hold up another run
+ok 2 - a long command does not hold up another run
+  ---
+  duration_ms: 1447.000548
+  type: 'test'
+  ...
+# Subtest: an append waits for whoever holds the kernel lock
+ok 3 - an append waits for whoever holds the kernel lock
+  ---
+  duration_ms: 4164.351996
+  type: 'test'
+  ...
+# Subtest: a failed output write leaves stored evidence and the ledger intact
+ok 4 - a failed output write leaves stored evidence and the ledger intact
+  ---
+  duration_ms: 2707.090541
+  type: 'test'
+  ...
+# Subtest: a failed ledger append is rolled back
+ok 5 - a failed ledger append is rolled back
+  ---
+  duration_ms: 1413.436576
+  type: 'test'
+  ...
+# Subtest: every recorded field is protected by the hash
+ok 6 - every recorded field is protected by the hash
+  ---
+  duration_ms: 7050.695028
+  type: 'test'
+  ...
+# Subtest: a missing stored output is detected
+ok 7 - a missing stored output is detected
+  ---
+  duration_ms: 877.286756
+  type: 'test'
+  ...
+# Subtest: every worktree shares one ledger
+ok 8 - every worktree shares one ledger
+  ---
+  duration_ms: 892.975628
+  type: 'test'
+  ...
+# Subtest: removing the first entry is detected
+ok 9 - removing the first entry is detected
+  ---
+  duration_ms: 1452.286392
+  type: 'test'
+  ...
+# Subtest: a saved head must match in full
+ok 10 - a saved head must match in full
+  ---
+  duration_ms: 2790.107379
+  type: 'test'
+  ...
+# Subtest: nothing is appended to a ledger that broke while the command ran, and no command runs on one that is broken
+ok 11 - nothing is appended to a ledger that broke while the command ran, and no command runs on one that is broken
+  ---
+  duration_ms: 1398.903407
+  type: 'test'
+  ...
+# Subtest: a lock that cannot be taken is refused, for reading and for writing
+ok 12 - a lock that cannot be taken is refused, for reading and for writing
+  ---
+  duration_ms: 1852.831811
+  type: 'test'
+  ...
+# Subtest: an entry that was only partly written is detected
+ok 13 - an entry that was only partly written is detected
+  ---
+  duration_ms: 1572.528538
+  type: 'test'
+  ...
+# Subtest: output is never written through a link that already has the temporary name
+not ok 14 - output is never written through a link that already has the temporary name
+  ---
+  duration_ms: 977.56529
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-storage.test.ts:179:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'planted\n' +
+      "Error: EEXIST: file already exists, open '/tmp/ledger-test-hKmLCk/.git/evidence/outputs/.60f97c7b5bf55c5f186c5d1c79c8e3b6929c83bf2766434df9f1e1b9069db73a.96569'\n" +
+      '    at Object.openSync (node:fs:560:18)\n' +
+      '    at Object.writeFileSync (node:fs:2427:35)\n' +
+      '    at storeOutput (file://SCRATCH/old/tools/ledger/store.ts:54:8)\n' +
+      '    at recordRun (file://SCRATCH/old/tools/ledger/record.ts:96:17)\n' +
+      '    at runSubcommand (file://SCRATCH/old/tools/ledger.ts:27:24)\n' +
+      '    at file://SCRATCH/old/tools/ledger.ts:36:3\n' +
+      '    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)\n' +
+      '    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)\n' +
+      '    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n' +
+      '  errno: -17,\n' +
+      "  code: 'EEXIST',\n" +
+      "  syscall: 'open',\n" +
+      "  path: '/tmp/ledger-test-hKmLCk/.git/evidence/outputs/.60f97c7b5bf55c5f186c5d1c79c8e3b6929c83bf2766434df9f1e1b9069db73a.96569'\n" +
+      '}\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    planted
+    Error: EEXIST: file already exists, open '/tmp/ledger-test-hKmLCk/.git/evidence/outputs/.60f97c7b5bf55c5f186c5d1c79c8e3b6929c83bf2766434df9f1e1b9069db73a.96569'
+        at Object.openSync (node:fs:560:18)
+        at Object.writeFileSync (node:fs:2427:35)
+        at storeOutput (file://SCRATCH/old/tools/ledger/store.ts:54:8)
+        at recordRun (file://SCRATCH/old/tools/ledger/record.ts:96:17)
+        at runSubcommand (file://SCRATCH/old/tools/ledger.ts:27:24)
+        at file://SCRATCH/old/tools/ledger.ts:36:3
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+      errno: -17,
+      code: 'EEXIST',
+      syscall: 'open',
+      path: '/tmp/ledger-test-hKmLCk/.git/evidence/outputs/.60f97c7b5bf55c5f186c5d1c79c8e3b6929c83bf2766434df9f1e1b9069db73a.96569'
+    }
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-storage.test.ts:187:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: an entry and the directories that name it are on disk before it is reported
+ok 15 - an entry and the directories that name it are on disk before it is reported
+  ---
+  duration_ms: 507.033903
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 14
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32492.830587
+exit 1
