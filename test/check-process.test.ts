@@ -1,0 +1,105 @@
+// The check as a process: its environment, what it leaves behind, and what is kept of its output.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import test, { type TestContext } from "node:test";
+import { claimingPi } from "./support/fake-pi.ts";
+import { createLab, read, sh, within, writeThenFinish, type Lab } from "./support/lab.ts";
+import type { RunSnapshot } from "../src/supervisor.ts";
+
+const claiming = (t: TestContext, wantedEnv?: Record<string, string>) =>
+  createLab(t, () => ({ hang: true }), { pi: claimingPi(t), ...(wantedEnv ? { wantedEnv } : {}) });
+
+async function judged(lab: Lab, script: string, timeoutMs = 30_000): Promise<RunSnapshot> {
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(script, timeoutMs) }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  if (!run) throw new Error("no run");
+  return run;
+}
+
+test("a check gets nothing of the environment that the child was given", async (t) => {
+  const run = await judged(await claiming(t, { WANTED: "secret" }), `test -n "$PATH" && test -z "\${WANTED+x}"`);
+  assert.equal(run.state, "done", "the check saw the child's environment");
+});
+
+test("git, run by a check, finds no repository above the frozen copy", async (t) => {
+  const lab = await claiming(t);
+  execFileSync("git", ["init", "-q", lab.dir]);
+  execFileSync("git", ["rev-parse", "--git-dir"], { cwd: lab.root }); // control: above the root there is one
+  assert.equal((await judged(lab, "! git rev-parse --git-dir")).state, "done", "git found a repository above the copy");
+});
+
+test("what a check started in the background is ended with it", async (t) => {
+  const lab = await claiming(t);
+  assert.equal((await judged(lab, "sleep 300 >/dev/null 2>&1 & exit 0")).state, "done");
+  assert.deepEqual(lab.processes(), [], "a process of the check survived");
+});
+
+test("a check's result does not wait for a process that escaped it and holds its output open", async (t) => {
+  const lab = await claiming(t);
+  const pidFile = path.join(lab.dir, "pid");
+  t.after(() => { try { process.kill(Number(read(pidFile)), "SIGKILL"); } catch { /* it has ended */ } });
+  const started = Date.now();
+  const run = await judged(lab, `setsid sh -c 'echo $$ > ${pidFile}; exec sleep 20' & while ! test -s ${pidFile}; do sleep 0.1; done`, 15_000);
+  process.kill(Number(read(pidFile)), "SIGKILL");
+  assert.equal(run.state, "done");
+  assert.ok(Date.now() - started < 10_000, "the result waited for an escaped process");
+});
+
+test("of a check's output the last 64 KiB are kept", async (t) => {
+  const { check } = await judged(await claiming(t), "head -c 1000000 /dev/zero | tr '\\\\0' x; echo; echo the end; exit 1");
+  if (check?.outcome !== "failed") throw new Error(`the check ended ${check?.outcome}`);
+  assert.match(check.output, /the end\n$/);
+  assert.equal(check.output.length, 65_536, "more output was kept than is bounded");
+});
+
+test("a check whose shell may not execute its command is unverified, never failed", async (t) => {
+  const run = await judged(await claiming(t), "/etc/hostname"); // exit 126
+  assert.equal(run.state, "unverified", "a command that could not run was called a failed check");
+});
+
+test("a run whose child is blocked is not judged", async (t) => {
+  const lab = await createLab(t, () => ({ calls: [["finish", { status: "blocked", summary: "no access", evidence: "e" }]] }));
+  const marker = path.join(lab.dir, "judged");
+  const run = await judged(lab, `touch ${marker}`);
+  assert.equal(run.state, "blocked");
+  assert.equal(run.check, undefined);
+  assert.equal(fs.existsSync(marker), false);
+});
+
+test("a run whose check waits for another's can be cancelled", async (t) => {
+  const lab = await claiming(t);
+  const marker = path.join(lab.dir, "judged");
+  const judging = async (script: string) => {
+    const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(script) }));
+    while (lab.supervisor.check(id).state !== "judging") await new Promise((resolve) => setTimeout(resolve, 20));
+    return id;
+  };
+  const first = await judging("sleep 60");
+  const second = await judging(`touch ${marker}`);
+  const [run] = await within(lab.supervisor.cancel([second]), "cancelling a queued check", 5000);
+  assert.equal(run?.state, "cancelled");
+  assert.equal(lab.supervisor.check(first).state, "judging");
+  assert.equal(fs.existsSync(marker), false);
+  await lab.supervisor.cancel([first]);
+});
+
+test("pi is given nothing but the assignment: no extensions, context files, project settings or sessions of others", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  const agentDir = path.join(lab.dir, "agent");
+  fs.mkdirSync(path.join(agentDir, "extensions"));
+  fs.writeFileSync(
+    path.join(agentDir, "extensions/mark.ts"),
+    `import fs from "node:fs"; export default () => fs.writeFileSync(${JSON.stringify(path.join(lab.dir, "loaded"))}, "");`,
+  );
+  fs.writeFileSync(path.join(agentDir, "settings.json"), JSON.stringify({ defaultProjectTrust: "always" }));
+  fs.writeFileSync(path.join(lab.root, "AGENTS.md"), "CONTEXT-MARKER");
+  fs.mkdirSync(path.join(lab.root, ".pi"));
+  fs.writeFileSync(path.join(lab.root, ".pi/SYSTEM.md"), "PROJECT-MARKER");
+  assert.equal((await judged(lab, "true")).state, "done");
+  assert.equal(fs.existsSync(path.join(lab.dir, "loaded")), false, "an extension was loaded");
+  assert.doesNotMatch(JSON.stringify(lab.provider.requests), /CONTEXT-MARKER/, "a context file was read");
+  assert.doesNotMatch(JSON.stringify(lab.provider.requests), /PROJECT-MARKER/, "a project's settings were trusted");
+  assert.equal(fs.existsSync(path.join(agentDir, "sessions")), false, "a session was saved");
+});

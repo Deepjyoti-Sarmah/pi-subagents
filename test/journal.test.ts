@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { endings, journalFile, parseLine, parseLines } from "./support/journal.ts";
+import { createSupervisor } from "../src/supervisor.ts";
 import { durability } from "./support/durability.ts";
 import { createLab, read, sh, within, writeThenFinish } from "./support/lab.ts";
 
@@ -40,13 +42,8 @@ test("a run is durable before spawn says so, including the directory entries of 
   for (const dir of [path.dirname(file), lab.stateDir, lab.dir]) assert.ok(durability.directory(dir), `${dir} fsynced`);
 });
 
-test("the journal is LF-only JSON lines with contiguous sequence numbers, each carrying its own hash and the previous one's", async (t) => {
-  const separators = "a b c\nd";
-  const lab = await createLab(t, writeThenFinish("good", separators));
-  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
-  await within(lab.supervisor.wait([id]), "wait");
-  await lab.supervisor.close();
-  const text = read(journalFile(lab.stateDir));
+/** The lines of a journal, whose form and chain of hashes are intact. */
+function chained(text: string): string[] {
   assert.ok(text.endsWith("\n"));
   const raw = text.slice(0, -1).split("\n");
   let previous = "0".repeat(64);
@@ -58,8 +55,37 @@ test("the journal is LF-only JSON lines with contiguous sequence numbers, each c
     assert.equal(parseLine(line).prev, previous);
     previous = parts[2] ?? "";
   });
+  return raw;
+}
+
+test("the journal is LF-only JSON lines with contiguous sequence numbers, each carrying its own hash and the previous one's", async (t) => {
+  const separators = "a b c\nd";
+  const lab = await createLab(t, writeThenFinish("good", separators));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  await within(lab.supervisor.wait([id]), "wait");
+  await lab.supervisor.close();
+  const text = read(journalFile(lab.stateDir));
+  const raw = chained(text);
   assert.deepEqual(raw.map((line) => parseLine(line).type), [
     "supervisor_opened", "run_accepted", "child_started", "claimed", "checked", "run_ended", "supervisor_closed",
   ]);
   assert.equal(parseLine(raw[3] ?? "").claim?.summary, separators);
+});
+
+test("records of runs that begin at the same time are written one after the other", async (t) => {
+  const lab = await createLab(t, () => ({ hang: true }), { pi: ["/nonexistent/pi"] });
+  const spawned = await Promise.all(Array.from({ length: 20 }, () => lab.supervisor.spawn(lab.assignment())));
+  await within(lab.supervisor.wait(spawned.map(({ id }) => id)), "wait");
+  const raw = chained(read(journalFile(lab.stateDir)));
+  assert.equal(raw.length, 1 + 20 * 2);
+});
+
+test("supervisors that open the same state directory at the same time get a journal segment each", async (t) => {
+  const lab = await createLab(t, () => ({ hang: true }));
+  const open = () => createSupervisor({ stateDir: lab.stateDir, agents: {} });
+  const others = await Promise.all([open(), open(), open(), open(), open()]);
+  await Promise.all(others.map((other) => other.close()));
+  const dir = path.join(lab.stateDir, "journal");
+  const types = fs.readdirSync(dir).sort().map((name) => chained(read(dir, name)).map((line) => parseLine(line).type));
+  assert.deepEqual(types, [["supervisor_opened"], ...others.map(() => ["supervisor_opened", "supervisor_closed"])], "a segment was shared");
 });

@@ -2,32 +2,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import test, { type TestContext } from "node:test";
+import test from "node:test";
+import { CLAIM, fakePi } from "./support/fake-pi.ts";
 import { createLab, read, sh, within, type Lab } from "./support/lab.ts";
 import type { AgentType, Assignment, RunSnapshot } from "../src/supervisor.ts";
 
 const HANG = () => ({ hang: true }) as const;
-const CLAIM = { status: "done", summary: "s", evidence: "e" };
-
-/** A pi that runs `onPrompt` when prompted and exits when its input ends, after `onEnd`. */
-function fakePi(t: TestContext, onPrompt: string, onEnd = ""): string[] {
-  const dir = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "pi-subagents-fake-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const file = path.join(dir, "pi.mjs");
-  fs.writeFileSync(file, `
-import fs from "node:fs";
-const line = (record) => JSON.stringify(record) + "\\n";
-const send = (record) => fs.writeSync(1, line(record));
-const finish = (details, isError = false) => ({ type: "tool_execution_end", toolName: "finish", isError, result: { details } });
-const stopped = { type: "message_end", message: { role: "assistant", stopReason: "stop" } };
-const settled = { type: "agent_settled" };
-const claim = ${JSON.stringify(CLAIM)};
-process.stdin.once("data", () => { ${onPrompt} });
-process.stdin.on("end", () => { ${onEnd}; process.exit(0); });
-`);
-  return [process.execPath, file];
-}
-
 async function ended(lab: Lab, extra: Partial<Assignment> = {}): Promise<RunSnapshot> {
   const { id } = await lab.supervisor.spawn(lab.assignment(extra));
   const [run] = await within(lab.supervisor.wait([id]), "wait");
