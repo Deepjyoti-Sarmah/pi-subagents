@@ -330,7 +330,7 @@ for (const [what, swap, reason] of SWAPS) {
     const [huge, swapped, marker] = ["b-huge", "z"].map((name) => path.join(lab.root, name)).concat(path.join(lab.dir, "checked"));
     if (!huge || !swapped || !marker) throw new Error("no names");
     fs.writeFileSync(huge, "");
-    fs.truncateSync(huge, 6 * 2 ** 30); // sparse; read before z, which takes seconds
+    fs.truncateSync(huge, 2 * 2 ** 30); // sparse; read before z, which takes more than a second
     fs.writeFileSync(swapped, "z");
     const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`touch ${marker}`, 60_000) }));
     await until(() => fs.existsSync(marker), "check");
