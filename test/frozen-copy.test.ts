@@ -117,6 +117,10 @@ test("git in the copy of a main worktree works in the copy, even if its configur
 
 const CHANGES: [string, (root: string) => void][] = [
   ["the content of a file, not its size", (root) => fs.writeFileSync(path.join(root, "a.txt"), "evil")],
+  ["the mode of the root itself", (root) => fs.chmodSync(root, 0o700)],
+  ["the setuid bit of a file", (root) => fs.chmodSync(path.join(root, "b.txt"), 0o4644)],
+  ["the setgid bit of a directory", (root) => fs.chmodSync(path.join(root, "dir"), 0o2755)],
+  ["the sticky bit of a directory", (root) => fs.chmodSync(path.join(root, "dir"), 0o1755)],
   ["the mode of a file", (root) => fs.chmodSync(path.join(root, "a.txt"), 0o755)],
   ["the target of a link", (root) => { fs.rmSync(path.join(root, "ln")); fs.symlinkSync("b.txt", path.join(root, "ln")); }],
   ["a file into a link to it", (root) => { fs.renameSync(path.join(root, "b.txt"), path.join(root, "c.txt")); fs.symlinkSync("c.txt", path.join(root, "b.txt")); }],
@@ -127,6 +131,9 @@ for (const [what, change] of CHANGES) {
   test(`a root that changed in ${what} while its check passed is unverified`, async (t) => {
     const lab = await createLab(t, writeThenFinish("good"));
     fs.writeFileSync(path.join(lab.root, "b.txt"), "b");
+    for (const [name, mode] of [["b.txt", 0o644], [".", 0o755]] as const) fs.chmodSync(path.join(lab.root, name), mode);
+    fs.mkdirSync(path.join(lab.root, "dir"));
+    fs.chmodSync(path.join(lab.root, "dir"), 0o755);
     fs.symlinkSync("a.txt", path.join(lab.root, "ln"));
     const [started, go] = ["started", "go"].map((name) => path.join(lab.dir, name));
     const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`touch ${started}; until [ -e ${go} ]; do sleep 0.02; done`) }));
@@ -212,4 +219,151 @@ test("a read-only directory in the root is copied, judged and discarded", async 
   assert.equal(run.check?.output, "x555\nf\n");
   assert.equal(run.state, "done");
   assert.deepEqual(frozenLeft(lab), [], "a copy was left behind");
+});
+
+/** Moves `name` of the repository at `root` to `to` and leaves a link to it. */
+function replaceByLink(root: string, name: string, to: string): void {
+  fs.renameSync(path.join(root, ".git", name), to);
+  fs.symlinkSync(to, path.join(root, ".git", name));
+}
+
+const SETTINGS: [string, string, (lab: Lab) => string | null][] = [
+  ["config, which is a link to a file outside the root", "config", (lab) => path.join(lab.dir, "shared")],
+  ["config, which is a link to a file in the root", "config", (lab) => path.join(lab.root, "shared")],
+  ["config.worktree", "config.worktree", () => null],
+  ["config.worktree, which is a link to a file outside the root", "config.worktree", (lab) => path.join(lab.dir, "shared")],
+  ["config.worktree, which is a link to a file in the root", "config.worktree", (lab) => path.join(lab.root, "shared")],
+];
+for (const [what, name, target] of SETTINGS) {
+  test(`a work tree named in ${what} is left out of the copy only`, async (t) => {
+    const lab = await createLab(t, writeThenFinish("good"));
+    repository(lab.root);
+    git(lab.root, "add", "a.txt");
+    git(lab.root, "commit", "-q", "-m", "a");
+    git(lab.root, "config", "extensions.worktreeConfig", "true");
+    git(lab.root, "config", "--file", `.git/${name}`, "core.worktree", lab.root);
+    const to = target(lab);
+    if (to) replaceByLink(lab.root, name, to);
+    const setting = path.join(lab.root, ".git", name);
+    const before = read(setting);
+    const run = await judged(lab, sh("git checkout -q -- a.txt; cat a.txt; git rev-parse --show-toplevel"));
+    assert.equal(read(setting), before, "judging edited a live file");
+    assert.equal(read(lab.root, "a.txt"), "good", "git in the copy changed the live root");
+    assert.match(run.check?.output ?? "", /^old.*\/frozen\//s, "git in the copy used the live work tree");
+    assert.equal(run.state, "done");
+  });
+}
+
+test("git in the copy does not reach another repository through a commondir file", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  const other = repository(path.join(lab.dir, "other"));
+  repository(lab.root);
+  fs.writeFileSync(path.join(lab.root, ".git/commondir"), path.join(other, ".git"));
+  const before = git(other, "rev-parse", "--all");
+  await judged(lab, sh("git -c user.name=t -c user.email=t@t commit -q --allow-empty -m reached"));
+  assert.equal(git(other, "rev-parse", "--all"), before, "a check committed to a real repository");
+});
+
+test("git in the copy does not reach the linked worktrees of its repository", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  const linked = path.join(lab.dir, "linked");
+  repository(lab.root);
+  git(lab.root, "worktree", "add", "-q", linked);
+  await judged(lab, sh(`git worktree remove --force ${linked}`));
+  assert.equal(fs.existsSync(linked), true, "a check removed a real worktree");
+});
+
+test("making, judging and discarding a copy changes nothing that its links lead to", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  const outside = path.join(lab.dir, "outside");
+  fs.mkdirSync(path.join(outside, "dir"), { recursive: true });
+  for (const name of ["f", "dir/f", "HEAD"]) fs.writeFileSync(path.join(outside, name), "[core]\n\tworktree = /x\n");
+  repository(lab.root);
+  for (const name of ["worktrees", "commondir", "config.worktree", "gitdir"]) {
+    fs.symlinkSync(path.join(outside, name === "worktrees" ? "dir" : "f"), path.join(lab.root, ".git", name));
+  }
+  const fixed = path.join(lab.root, "fixed");
+  fs.mkdirSync(path.join(fixed, "sub"), { recursive: true });
+  fs.symlinkSync(outside, path.join(fixed, "sub/.git"));
+  fs.symlinkSync(path.join(outside, "dir"), path.join(fixed, "dir"));
+  fs.symlinkSync("../../outside/dir/f", path.join(fixed, "relative"));
+  fs.symlinkSync(path.join(lab.root, "a.txt"), path.join(fixed, "rewritten"));
+  for (const name of ["f", "dir/f"]) fs.chmodSync(path.join(outside, name), 0o400);
+  fs.chmodSync(path.join(outside, "dir"), 0o500);
+  fs.chmodSync(path.join(fixed, "sub"), 0o555);
+  fs.chmodSync(fixed, 0o555);
+  const state = () => execFileSync("sh", ["-c", "find . -printf '%p %m %T@ %C@ %n\\n' | sort; cat f dir/f"], { cwd: outside, encoding: "utf8" });
+  const before = state();
+  const run = await judged(lab, sh("cat fixed/rewritten; test -L fixed/dir; test ! -e fixed/sub/.git"));
+  const after = state();
+  for (const dir of [fixed, path.join(fixed, "sub"), path.join(outside, "dir")]) fs.chmodSync(dir, 0o755);
+  assert.equal(after, before, "something outside the copy was changed");
+  assert.equal(run.state, "done", run.reason);
+  assert.deepEqual(frozenLeft(lab), [], "a copy was left behind");
+});
+
+test("a link whose target is not UTF-8 cannot be frozen faithfully: unverified", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  fs.symlinkSync(Buffer.from([0x78, 0xff]), path.join(lab.root, "odd"));
+  const run = await judged(lab, sh("true"));
+  assert.equal(run.state, "unverified", "a link was identified by a text it does not have");
+  assert.match(run.reason ?? "", /odd.*UTF-8/);
+});
+
+test("a link that leads through a link whose target is not UTF-8 cannot be frozen: unverified", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  fs.symlinkSync(Buffer.from([0x78, 0xff]), path.join(lab.dir, "odd"));
+  fs.symlinkSync("../odd", path.join(lab.root, "through"));
+  const run = await judged(lab, sh("true"));
+  assert.equal(run.state, "unverified", "a link was resolved through a text it does not have");
+  assert.match(run.reason ?? "", /odd.*UTF-8/);
+});
+
+test("a file that becomes a pipe after it was listed does not hold up the judging", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  const [huge, swapped, marker] = ["b-huge", "z"].map((name) => path.join(lab.root, name)).concat(path.join(lab.dir, "checked"));
+  if (!huge || !swapped || !marker) throw new Error("no names");
+  fs.writeFileSync(huge, "");
+  fs.truncateSync(huge, 6 * 2 ** 30); // sparse; read before z, which takes seconds
+  fs.writeFileSync(swapped, "z");
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`touch ${marker}`, 60_000) }));
+  await until(() => fs.existsSync(marker), "check");
+  await until(() => frozenLeft(lab).length === 0, "the end of the check");
+  await new Promise((resolve) => setTimeout(resolve, 500)); // it has listed the root, and reads b-huge
+  fs.rmSync(swapped);
+  execFileSync("mkfifo", [swapped]);
+  try {
+    const [run] = await within(lab.supervisor.wait([id]), "judging a root with a pipe", 50_000);
+    assert.equal(run?.state, "unverified");
+    assert.match(run?.reason ?? "", /z is not a file any more/);
+  } finally {
+    const fd = fs.openSync(swapped, fs.constants.O_RDWR | fs.constants.O_NONBLOCK); // lets a blocked reader go on
+    fs.closeSync(fd);
+  }
+});
+
+test("a git configuration that is a link to a pipe does not hold up the judging", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  repository(lab.root);
+  const pipe = path.join(lab.dir, "pipe");
+  execFileSync("mkfifo", [pipe]);
+  fs.symlinkSync(pipe, path.join(lab.root, ".git/config.worktree"));
+  try {
+    const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true", 3000) }));
+    const [run] = await within(lab.supervisor.wait([id]), "judging a repository with a pipe", 15_000);
+    assert.equal(run?.state, "done");
+  } finally {
+    const fd = fs.openSync(pipe, fs.constants.O_RDWR | fs.constants.O_NONBLOCK);
+    fs.closeSync(fd);
+  }
+});
+
+test("a check has the time that freezing left it, not its whole time again", async (t) => {
+  const outer = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "pi-subagents-cp-"));
+  t.after(() => fs.rmSync(outer, { recursive: true, force: true }));
+  replaceCp(t, outer, `sleep 2; exec /usr/bin/cp "$@"`);
+  const lab = await createLab(t, writeThenFinish("good"));
+  const run = await judged(lab, sh("sleep 2", 3000));
+  assert.equal(run.state, "unverified", "a check was given more time than it may take");
+  assert.match(run.reason ?? "", /check timed out after 3000 ms/);
 });

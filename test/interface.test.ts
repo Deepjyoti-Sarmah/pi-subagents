@@ -161,7 +161,7 @@ for (const [what, from, to, reason] of MOUNTS) {
       await supervisor.close();
     `);
     const ran = spawnSync("unshare", ["-rm", process.execPath, script, from, to], { cwd: dir, encoding: "utf8" });
-    if (/unshare|mount:/.test(ran.stderr)) return t.skip(ran.stderr.trim());
+    assert.equal(ran.status, 0, `not tested, for want of a user namespace that may mount: ${ran.error?.message ?? ran.stderr}`);
     assert.match(ran.stdout, reason, ran.stderr);
   });
 }

@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { listTree, type Entry } from "./list-tree.ts";
+import { openFile } from "./open-file.ts";
 
-/** Names, kinds, permissions and contents, except what is called .git, which git itself rewrites. Not times. */
+/** Names, kinds, modes and contents, with the mode of `root` itself, except what is called .git, which git itself rewrites. Not times. */
 export async function treeId(root: string, signal: AbortSignal): Promise<string> {
   const hash = createHash("sha256");
+  hash.update(JSON.stringify(["", (await stat(root)).mode & 0o7777]) + "\n");
   for (const entry of await listTree(root, root, signal)) {
     if (entry.relative.split(path.sep).includes(".git")) continue;
     hash.update(JSON.stringify([entry.relative, entry.kind, entry.mode, await contentOf(entry, signal)]) + "\n");
@@ -29,6 +31,7 @@ async function contentOf(entry: Entry, signal: AbortSignal): Promise<string> {
 
 async function fileId(file: string, signal: AbortSignal): Promise<string> {
   const hash = createHash("sha256");
-  await pipeline(createReadStream(file), hash, { signal });
+  const handle = await openFile(file, "refuse links");
+  await pipeline(handle.createReadStream(), hash, { signal });
   return hash.digest("hex");
 }

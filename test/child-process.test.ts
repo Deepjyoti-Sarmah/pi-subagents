@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { CLAIM, fakePi } from "./support/fake-pi.ts";
-import { createLab, read, sh, within, type Lab } from "./support/lab.ts";
+import { createLab, read, sh, until, within, type Lab } from "./support/lab.ts";
 import type { AgentType, Assignment, RunSnapshot } from "../src/supervisor.ts";
 
 const HANG = () => ({ hang: true }) as const;
@@ -35,6 +35,14 @@ for (const [why, options] of UNSTARTABLE) {
     assert.deepEqual(fs.readdirSync(path.join(lab.stateDir, "assignments")), []);
   });
 }
+
+test("a reason does not tell the environment that a child could not be started with", async (t) => {
+  const lab = await createLab(t, HANG, { wantedEnv: { SECRET: "hush-hush\0" } });
+  const run = await ended(lab);
+  assert.equal(run.state, "failed");
+  for (const line of told(lab, "run")) assert.doesNotMatch(line, /hush-hush/, "the journal tells the environment");
+  assert.match(run.reason ?? "", /could not start.*NUL/);
+});
 
 test("thousands of scope entries reach the child", async (t) => {
   const scope = ["a.txt", ...Array.from({ length: 4000 }, (_, n) => `f${n}`)];
@@ -135,3 +143,49 @@ test("a child gets nothing of the supervisor's environment but the allowlist and
   const allowed = ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LC_ALL", "TZ", "TMPDIR", "PI_CODING_AGENT_DIR", "PI_OFFLINE", "PI_TELEMETRY", "PI_SUBAGENT_CHILD", "WANTED"];
   assert.deepEqual(names.filter((name) => !allowed.includes(name)), []);
 });
+
+/** A pi that, when prompted, starts a process that keeps `stdio` for 25 s and then does `then`. Ends that process after `use`. */
+async function withEscaped(t: TestContext, stdio: string[], then: string, use: (lab: Lab) => Promise<void>): Promise<void> {
+  const pi = fakePi(t, `
+    const kept = spawn("/bin/sh", ["-c", "exec sleep 25"], { stdio: ${JSON.stringify(stdio)}, detached: true });
+    fs.writeFileSync(process.argv[1] + ".pid", String(kept.pid));
+    ${then}`);
+  const lab = await createLab(t, HANG, { pi });
+  try {
+    await use(lab);
+  } finally {
+    try { process.kill(Number(read(`${pi[1]}.pid`)), "SIGKILL"); } catch { /* it has ended */ }
+  }
+}
+
+const PIPES: [string, string[]][] = [
+  ["standard input", ["inherit", "ignore", "ignore"]],
+  ["standard output", ["ignore", "inherit", "ignore"]],
+  ["standard error", ["ignore", "ignore", "inherit"]],
+];
+for (const [pipe, stdio] of PIPES) {
+  test(`a run whose pi died ends, though an escaped process holds its ${pipe}`, async (t) => {
+    await withEscaped(t, stdio, "process.exit(3)", async (lab) => {
+      const { id } = await lab.supervisor.spawn(lab.assignment({ limits: { wallMs: 2000 } }));
+      const [run] = await within(lab.supervisor.wait([id]), "the end of a run whose pi died", 10_000);
+      assert.equal(run?.state, "crashed");
+      assert.match(run?.reason ?? "", /code 3/);
+    });
+  });
+}
+
+const ENDINGS: [string, string, (lab: Lab, id: RunSnapshot["id"]) => Promise<unknown>][] = [
+  ["the wall limit", "timed_out", (lab, id) => lab.supervisor.wait([id])],
+  ["cancel", "cancelled", (lab, id) => lab.supervisor.cancel([id])],
+  ["close", "cancelled", (lab) => lab.supervisor.close()],
+];
+for (const [what, state, end] of ENDINGS) {
+  test(`${what} ends a run promptly, though an escaped process holds its output and errors`, async (t) => {
+    await withEscaped(t, ["ignore", "inherit", "inherit"], 'fs.writeFileSync(process.argv[1] + ".ready", "")', async (lab) => {
+      const { id } = await lab.supervisor.spawn(lab.assignment({ limits: { wallMs: what === "the wall limit" ? 2000 : 60_000 } }));
+      await until(() => lab.processes().some(({ command }) => command.startsWith("sleep 25")), "the escaped process");
+      await within(end(lab, id), `ending by ${what}`, 10_000);
+      assert.equal(lab.supervisor.check(id).state, state);
+    });
+  });
+}

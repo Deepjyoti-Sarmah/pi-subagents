@@ -1,6 +1,7 @@
 // What a symbolic link means, in words that mean the same in a copy of its root.
 import * as fs from "node:fs/promises";
 import path from "node:path";
+import { readLink } from "./read-link.ts";
 
 const MAX_LINKS = 40; // as Linux: more is a loop
 
@@ -40,7 +41,10 @@ async function follow(walk: Walk, from: string, text: string): Promise<string | 
   return at;
 }
 
-const linkText = (file: string): Promise<string | null> => fs.readlink(file).catch(() => null);
+async function linkText(file: string): Promise<string | null> {
+  const isLink = await fs.lstat(file).then((stat) => stat.isSymbolicLink(), () => false);
+  return isLink ? readLink(file) : null;
+}
 
 const isInside = (directory: string, file: string): boolean =>
   file === directory || file.startsWith(directory === "/" ? "/" : directory + path.sep);

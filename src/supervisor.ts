@@ -13,6 +13,7 @@ import { buildPiCommand } from "./adapters/pi-process/pi-command.ts";
 import { startChild } from "./adapters/pi-process/start-child.ts";
 import { createPrivateFiles } from "./adapters/private-files/private-files.ts";
 import { identifyProcess } from "./adapters/process-identity/identify-process.ts";
+import { startProcess } from "./adapters/process/start-process.ts";
 import { admitAssignment, problemWithAgents } from "./features/admission/admit-assignment.ts";
 import { createJudge } from "./features/checks/create-judge.ts";
 import { startWallLimit } from "./features/deadlines/wall-limit.ts";
@@ -68,8 +69,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   await mkdir(frozenDir, { recursive: true, mode: 0o700 });
 
   const inherited = readInheritedEnvironment();
-  const trees = createFrozenTrees(frozenDir, inherited);
-  const judging = createJudge(trees, createRunCommand(inherited));
+  const trees = createFrozenTrees(frozenDir, startProcess, inherited);
+  const judging = createJudge(trees, createRunCommand(startProcess, inherited));
   const privateFiles = createPrivateFiles(path.join(stateDir, "assignments"));
   const compareToState = createCompareTo(stateDir);
   const runs = new Map<RunId, DrivenRun>();
@@ -104,6 +105,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         directory: root,
         env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
         identify: identifyProcess,
+        startProcess,
       })),
       judge: (signal) => judging.judge({ check: checkOf(assignment), root, name: id, signal }),
       compareTree: (tree, signal) => judging.compare({ check: checkOf(assignment), root, tree, signal }),

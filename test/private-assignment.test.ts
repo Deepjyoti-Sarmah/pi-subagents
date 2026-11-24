@@ -7,6 +7,7 @@ import path from "node:path";
 import test from "node:test";
 import type { Assignment } from "../src/supervisor.ts";
 import type { Reply, ToolCall } from "./support/fake-provider.ts";
+import { fakePi } from "./support/fake-pi.ts";
 import { PI_COMMAND, createLab, sh, until, within, writeThenFinish, type Lab } from "./support/lab.ts";
 import { journalFile } from "./support/journal.ts";
 
@@ -217,6 +218,7 @@ for (const [what, damage] of DAMAGE) {
     assert.equal(lab.provider.requests.length, 0, "a model was asked to work on a damaged assignment");
     assert.match(run.state, /^(crashed|failed)$/);
     assert.match(run.reason ?? "", /private assignment/);
+    if (/empty|too many/.test(what)) assert.match(run.reason ?? "", /it has \d+ bytes instead of/);
     assert.deepEqual(fs.readdirSync(lab.root), ["a.txt"]);
     assert.equal(tryRead(path.join(lab.root, "a.txt")), "old");
     assert.deepEqual(filesHolding(lab, `${MARK} ab`).filter((f) => !f.endsWith(".n")), []);
@@ -272,4 +274,23 @@ test("a root inside the state directory is refused", async (t) => {
   for (const root of [lab.stateDir, path.join(lab.stateDir, "frozen")]) {
     await assert.rejects(lab.supervisor.spawn(lab.assignment({ root })), /state directory/);
   }
+});
+
+test("the private file is there for as long as the child lives, also while it is stopped", async (t) => {
+  const witness = `fs.writeFileSync(process.argv[1] + ".seen", String(fs.existsSync(JSON.parse(process.env.PI_SUBAGENT_CHILD).file)))`;
+  const pi = fakePi(t, "", witness);
+  const lab = await createLab(t, () => ({ hang: true }), { pi });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  await until(() => lab.supervisor.check(id).state === "running", "running");
+  await new Promise((resolve) => setTimeout(resolve, 300)); // its script has loaded
+  await lab.supervisor.cancel([id]);
+  assert.equal(tryRead(`${pi[1]}.seen`), "true", "the private file was removed from a living child");
+});
+
+test("the private file is gone if starting the child throws", async (t) => {
+  const env = { get BROKEN(): string { throw new Error("no such setting"); } };
+  const lab = await createLab(t, () => ({ hang: true }), { env });
+  const run = await runToEnd(lab, { task: MARK });
+  assert.match(run.reason ?? "", /no such setting/);
+  assert.deepEqual(filesHolding(lab, MARK), [], "a private file was left behind");
 });

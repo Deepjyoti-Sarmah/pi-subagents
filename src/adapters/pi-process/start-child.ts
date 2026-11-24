@@ -1,17 +1,15 @@
 // One pi RPC process. Everything it sends is untrusted input; everything about its lifetime lives here.
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { once } from "node:events";
 import { Value } from "typebox/value";
 import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
+import type { StartProcess } from "../../ports/start-process.ts";
 import { Claim } from "../../schema/claim.ts";
 import type { ProcessIdentity } from "../../schema/run-facts.ts";
-import { readRecords } from "./read-records.ts";
+import { createRecordReader } from "./read-records.ts";
 import { AgentSettled, AssistantMessageEnded, CommandRefused, FinishAccepted } from "../../schema/rpc.ts";
 
 type Settled = Extract<PromptOutcome, { kind: "settled" }>;
 
 const STOP_GRACE_MS = 1500;
-const DRAIN_MS = 500;
 const STDERR_TAIL = 2000;
 
 export async function startChild(options: {
@@ -19,17 +17,10 @@ export async function startChild(options: {
   directory: string;
   env: Readonly<Record<string, string>>;
   identify(pid: number): Promise<ProcessIdentity>;
+  startProcess: StartProcess;
 }): Promise<StartOutcome> {
-  const [file, ...args] = options.command;
-  if (!file) return { kind: "unstartable", reason: "the pi command is empty" };
-  let child: ChildProcessWithoutNullStreams;
-  try {
-    child = spawn(file, args, { cwd: options.directory, env: options.env, stdio: ["pipe", "pipe", "pipe"] });
-  } catch (error) {
-    return { kind: "unstartable", reason: String(error) }; // some errors are thrown (E2BIG, ENOTDIR), others emitted
-  }
-  const exit = Promise.withResolvers<void>();
   let gone = false;
+  let kill = () => {};
   let pending: ((outcome: PromptOutcome) => void) | null = null;
   let progress = nothingYet();
   let stderr = "";
@@ -38,10 +29,7 @@ export async function startChild(options: {
     pending?.(outcome);
     pending = null;
   };
-
-  child.stdin.on("error", () => {}); // EPIPE: the exit handler reports the death
-  child.stderr.setEncoding("utf8").on("data", (d: string) => { stderr = (stderr + d).slice(-STDERR_TAIL); });
-  readRecords(child.stdout, (record) => {
+  const onRecord = (record: unknown) => {
     if (Value.Check(FinishAccepted, record)) {
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
@@ -53,30 +41,24 @@ export async function startChild(options: {
     } else if (Value.Check(AgentSettled, record)) {
       settlePrompt(progress);
     }
-  }, (bytes) => {
-    excess = `pi sent a record of over ${bytes} bytes`;
-    child.kill("SIGKILL");
+  };
+  const decoder = new TextDecoder();
+  const start = await options.startProcess({
+    command: options.command, directory: options.directory, env: options.env, input: "pipe", group: "ours",
+    onOutput: createRecordReader(onRecord, (bytes) => {
+      excess = `pi sent a record of over ${bytes} bytes`;
+      kill();
+    }),
+    onErrors: (data) => { stderr = (stderr + decoder.decode(data, { stream: true })).slice(-STDERR_TAIL); },
   });
-  child.once("exit", (code, signal) => {
-    gone = true;
-    exit.resolve();
-    const reason = () => excess ?? `pi exited (code ${code}, signal ${signal}): ${stderr.trim().slice(-500)}`;
-    // Read what it wrote first: it may have settled just before it died. A descendant may hold the pipe open.
-    const drain = setTimeout(() => child.stdout.destroy(), DRAIN_MS);
-    child.once("close", () => {
-      clearTimeout(drain);
-      settlePrompt({ kind: "died", reason: reason() });
-    });
-  });
-
-  try {
-    await once(child, "spawn");
-  } catch (error) {
-    return { kind: "unstartable", reason: String(error) };
-  }
-  child.on("error", () => {}); // a failed kill; the exit handler still decides
-  if (child.pid === undefined) return { kind: "unstartable", reason: "pi started without a pid" };
-  const identity = await options.identify(child.pid);
+  if (start.kind === "unstartable") return start;
+  const { process: pi } = start;
+  kill = () => pi.kill();
+  void pi.exited.then(() => { gone = true; });
+  // Only once what it wrote was read: it may have settled just before it died.
+  void pi.ended.then(({ code, signal }) =>
+    settlePrompt({ kind: "died", reason: excess ?? `pi exited (code ${code}, signal ${signal}): ${stderr.trim().slice(-500)}` }));
+  const identity = await options.identify(pi.pid);
 
   return {
     kind: "started",
@@ -87,14 +69,14 @@ export async function startChild(options: {
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
         pending = resolve;
-        child.stdin.write(JSON.stringify({ id: "prompt", type: "prompt", message }) + "\n");
+        pi.write(JSON.stringify({ id: "prompt", type: "prompt", message }) + "\n");
         return promise;
       },
       async stop() {
         if (gone) return;
-        child.stdin.end();
-        const timer = setTimeout(() => child.kill("SIGKILL"), STOP_GRACE_MS);
-        await exit.promise;
+        pi.endInput();
+        const timer = setTimeout(kill, STOP_GRACE_MS);
+        await pi.exited;
         clearTimeout(timer);
       },
     },

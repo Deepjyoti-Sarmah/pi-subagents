@@ -4,15 +4,13 @@
 const MAX_RECORD_BYTES = 32 * 1024 * 1024;
 const LF = 10;
 
-/** Splits on LF only: U+2028 and U+2029 are legal inside JSON strings. Lines that are not JSON are skipped. */
-export function readRecords(
-  stream: NodeJS.ReadableStream,
-  onRecord: (record: unknown) => void,
-  onExcess: (maxBytes: number) => void,
-): void {
-  let parts: Buffer[] = [];
+/** Returns what takes the data. Splits on LF only: U+2028 and U+2029 are legal inside JSON strings. Skips lines that are not JSON. */
+export function createRecordReader(onRecord: (record: unknown) => void, onExcess: (maxBytes: number) => void): (data: Uint8Array) => void {
+  let parts: Uint8Array[] = [];
   let length = 0;
-  const onData = (data: Buffer) => {
+  let exceeded = false;
+  return (data) => {
+    if (exceeded) return;
     let start = 0;
     for (let end = data.indexOf(LF); end !== -1; end = data.indexOf(LF, start)) {
       const record = parseJson(Buffer.concat([...parts, data.subarray(start, end)]).toString("utf8"));
@@ -25,11 +23,9 @@ export function readRecords(
     length += data.length - start;
     if (length <= MAX_RECORD_BYTES) return;
     parts = [];
-    stream.off("data", onData);
-    stream.resume(); // what it still sends is thrown away
+    exceeded = true;
     onExcess(MAX_RECORD_BYTES);
   };
-  stream.on("data", onData);
 }
 
 function parseJson(line: string): unknown {

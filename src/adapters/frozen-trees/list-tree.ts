@@ -1,6 +1,7 @@
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import { portableLink } from "./portable-link.ts";
+import { readLink } from "./read-link.ts";
 
 export interface Entry {
   relative: string;
@@ -28,11 +29,11 @@ export async function listTree(tree: string, origin: string, signal: AbortSignal
 async function readEntry(tree: string, origin: string, relative: string): Promise<Entry> {
   const absolute = path.join(tree, relative);
   const stat = await fs.lstat(absolute);
-  const found = { relative, absolute, mode: stat.mode & 0o777, link: "", portable: "" };
+  const found = { relative, absolute, mode: stat.mode & 0o7777, link: "", portable: "" };
   if (stat.isDirectory()) return { ...found, kind: "directory" };
   if (path.basename(relative) === ".git") return { ...found, kind: "git_pointer" };
   if (stat.isFile()) return { ...found, kind: "file" };
   if (!stat.isSymbolicLink()) throw new Error(`cannot copy special file ${relative}`);
-  const link = await fs.readlink(absolute);
+  const link = await readLink(absolute);
   return { ...found, kind: "symlink", mode: 0, link, portable: await portableLink(origin, relative, link) };
 }

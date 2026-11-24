@@ -2,74 +2,94 @@
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import { listTree, type Entry } from "./list-tree.ts";
-import { mustRun, runTool, type Env } from "./run-tool.ts";
+import { openFile } from "./open-file.ts";
+import type { Tools } from "./tools.ts";
 import { treeId } from "./tree-id.ts";
 
 /** Copies `root` to `to` (which must not exist) and returns the copy's tree identity. */
-export async function copyTree(root: string, to: string, env: Env, signal: AbortSignal): Promise<string> {
+export async function copyTree(root: string, to: string, tools: Tools, signal: AbortSignal): Promise<string> {
   // Node can copy neither the times of links nor nanoseconds, and build tools compare them.
-  await mustRun(["cp", "-a", "--reflink=auto", "-T", "--", root, to], env, signal);
-  for (const entry of await listTree(to, root, signal)) {
+  await tools.mustRun(["cp", "-a", "--reflink=auto", "-T", "--", root, to], signal);
+  const entries = await listTree(to, root, signal);
+  for (const entry of entries) {
     signal.throwIfAborted();
-    await detach(entry, env, signal);
+    await detach(entry, tools, signal);
   }
+  // Last: this removes entries that were listed, and it reads files by links that lead into the copy only by now.
+  for (const entry of entries) if (isRepository(entry)) await detachRepository(entry.absolute, tools, signal);
   return treeId(to, signal);
 }
 
-async function detach(entry: Entry, env: Env, signal: AbortSignal): Promise<void> {
+async function detach(entry: Entry, tools: Tools, signal: AbortSignal): Promise<void> {
   switch (entry.kind) {
     case "git_pointer":
-      return changeUnnoticed(entry, env, signal, () => fs.rm(entry.absolute));
+      return changeUnnoticed(entry, tools, signal, () => fs.rm(entry.absolute));
     case "symlink":
       if (entry.portable === entry.link) return;
-      return changeUnnoticed(entry, env, signal, () => replaceLink(entry, env, signal));
-    case "directory":
-      if (path.basename(entry.relative) === ".git") await detachRepository(entry.absolute, env, signal);
-      return;
-    case "file":
+      return changeUnnoticed(entry, tools, signal, () => replaceLink(entry, tools, signal));
+    case "directory": case "file":
       return;
     default:
       return entry.kind satisfies never;
   }
 }
 
-async function replaceLink(entry: Entry, env: Env, signal: AbortSignal): Promise<void> {
+async function replaceLink(entry: Entry, tools: Tools, signal: AbortSignal): Promise<void> {
   const { mtimeNs } = await fs.lstat(entry.absolute, { bigint: true });
   await fs.rm(entry.absolute);
   await fs.symlink(entry.portable, entry.absolute);
-  await setTime(entry.absolute, mtimeNs, env, signal);
+  await setTime(entry.absolute, mtimeNs, tools, signal);
 }
 
 /** Changes an entry of a directory without a trace on the directory: its mode and time stay the root's. */
-async function changeUnnoticed(entry: Entry, env: Env, signal: AbortSignal, change: () => Promise<void>): Promise<void> {
+async function changeUnnoticed(entry: Entry, tools: Tools, signal: AbortSignal, change: () => Promise<void>): Promise<void> {
   const directory = path.dirname(entry.absolute);
   const { mode, mtimeNs } = await fs.stat(directory, { bigint: true });
   const permissions = Number(mode & 0o7777n);
   await fs.chmod(directory, permissions | 0o700);
   await change();
   await fs.chmod(directory, permissions);
-  await setTime(directory, mtimeNs, env, signal);
+  await setTime(directory, mtimeNs, tools, signal);
 }
 
-async function setTime(file: string, mtimeNs: bigint, env: Env, signal: AbortSignal): Promise<void> {
+async function setTime(file: string, mtimeNs: bigint, tools: Tools, signal: AbortSignal): Promise<void> {
   const before1970 = mtimeNs < 0n;
   const size = (before1970 ? -mtimeNs : mtimeNs).toString().padStart(10, "0");
   const time = `@${before1970 ? "-" : ""}${size.slice(0, -9)}.${size.slice(-9)}`;
-  await mustRun(["touch", "-h", "-m", "-d", time, "--", file], env, signal);
+  await tools.mustRun(["touch", "-h", "-m", "-d", time, "--", file], signal);
 }
+
+const isRepository = (entry: Entry): boolean => entry.kind === "directory" && path.basename(entry.relative) === ".git";
 
 /** Files by which a git directory names its worktrees, its work tree or a repository that it is part of. */
 const POINTERS = ["commondir", "gitdir", "worktrees"];
 
-async function detachRepository(git: string, env: Env, signal: AbortSignal): Promise<void> {
+async function detachRepository(git: string, tools: Tools, signal: AbortSignal): Promise<void> {
   for (const name of POINTERS) await fs.rm(path.join(git, name), { recursive: true, force: true });
-  for (const name of ["config", "config.worktree"]) await removeWorkTreeSetting(path.join(git, name), env, signal);
+  for (const name of ["config", "config.worktree"]) await removeWorkTreeSetting(path.join(git, name), tools, signal);
 }
 
-async function removeWorkTreeSetting(config: string, env: Env, signal: AbortSignal): Promise<void> {
-  const text = await fs.readFile(config, "utf8").catch(() => "");
+async function removeWorkTreeSetting(config: string, tools: Tools, signal: AbortSignal): Promise<void> {
+  const text = await readText(config).catch(() => "");
   if (!/worktree/i.test(text)) return;
-  const { code, stderr } = await runTool(["git", "config", "--file", config, "--unset-all", "core.worktree"], env, signal);
+  await replaceLinkByFile(config, text);
+  const { code, stderr } = await tools.run(["git", "config", "--file", config, "--unset-all", "core.worktree"], signal);
   const NOT_SET = 5;
   if (code !== 0 && code !== NOT_SET) throw new Error(`git config failed (exit ${code}): ${stderr.trim()}`);
+}
+
+/** Git writes through a link, and what is at its other end is not the copy's. */
+async function replaceLinkByFile(file: string, text: string): Promise<void> {
+  if (!(await fs.lstat(file)).isSymbolicLink()) return;
+  await fs.rm(file);
+  await fs.writeFile(file, text, { mode: 0o600, flag: "wx" });
+}
+
+async function readText(file: string): Promise<string> {
+  const handle = await openFile(file, "follow links");
+  try {
+    return await handle.readFile("utf8");
+  } finally {
+    await handle.close();
+  }
 }
