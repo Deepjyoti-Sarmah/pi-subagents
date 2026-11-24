@@ -1,0 +1,4 @@
+CAUGHT   no chain check | editing, removing or reordering an entry is detected
+CAUGHT   gate no red | the gate refuses a green that never had a red
+CAUGHT   gate same tree ok | the gate refuses a test that turned green without any code change
+CAUGHT   tree may change during run | a run that changes the code it describes is refused

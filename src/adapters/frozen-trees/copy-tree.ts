@@ -8,7 +8,7 @@ import { pipeline } from "node:stream/promises";
 /** Copies `root` to `to` (which must not exist) and returns the copy's tree identity. */
 export async function copyTree(root: string, to: string, signal: AbortSignal): Promise<string> {
   await fs.mkdir(to);
-  for await (const entry of walk(root)) {
+  for (const entry of await listTree(root)) {
     signal.throwIfAborted();
     const target = path.join(to, entry.relative);
     if (entry.kind === "directory") await fs.mkdir(target);
@@ -21,7 +21,7 @@ export async function copyTree(root: string, to: string, signal: AbortSignal): P
 /** Names, kinds, permissions and contents, except the top-level .git, which git itself rewrites. */
 export async function treeId(root: string): Promise<string> {
   const hash = createHash("sha256");
-  for await (const entry of walk(root)) {
+  for (const entry of await listTree(root)) {
     if (entry.relative === ".git" || entry.relative.startsWith(".git" + path.sep)) continue;
     const content = entry.kind === "file" ? await fileId(entry.absolute) : entry.kind === "symlink" ? entry.link : "";
     hash.update(JSON.stringify([entry.relative, entry.kind, entry.mode, content]) + "\n");
@@ -37,7 +37,8 @@ interface Entry {
   link: string;
 }
 
-async function* walk(root: string, below = ""): AsyncGenerator<Entry> {
+async function listTree(root: string, below = ""): Promise<Entry[]> {
+  const entries: Entry[] = [];
   for (const name of (await fs.readdir(path.join(root, below))).sort()) {
     const relative = path.join(below, name);
     const absolute = path.join(root, relative);
@@ -45,16 +46,17 @@ async function* walk(root: string, below = ""): AsyncGenerator<Entry> {
     // A linked worktree's .git file would let git in the copy change the real repository.
     if (relative === ".git" && !stat.isDirectory()) continue;
     if (stat.isDirectory()) {
-      yield { relative, absolute, kind: "directory", mode: 0, link: "" };
-      yield* walk(root, relative);
+      entries.push({ relative, absolute, kind: "directory", mode: 0, link: "" });
+      for (const entry of await listTree(root, relative)) entries.push(entry);
     } else if (stat.isSymbolicLink()) {
-      yield { relative, absolute, kind: "symlink", mode: 0, link: await portableLink(root, absolute) };
+      entries.push({ relative, absolute, kind: "symlink", mode: 0, link: await portableLink(root, absolute) });
     } else if (stat.isFile()) {
-      yield { relative, absolute, kind: "file", mode: stat.mode & 0o777, link: "" };
+      entries.push({ relative, absolute, kind: "file", mode: stat.mode & 0o777, link: "" });
     } else {
       throw new Error(`cannot copy special file ${relative}`);
     }
   }
+  return entries;
 }
 
 /** A link target that means the same in a copy: relative if it stays inside the root, absolute if it leaves. */

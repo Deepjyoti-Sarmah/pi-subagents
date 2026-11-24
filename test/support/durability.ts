@@ -26,7 +26,7 @@ const issued = (fd: number): (() => void) => {
 
 const handle = await open("/dev/null", "r");
 await handle.close();
-const prototype: object = Object.getPrototypeOf(handle) ?? {};
+const prototype = Reflect.getPrototypeOf(handle) ?? {};
 for (const real of [handle.sync, handle.datasync]) {
   const watched = async function (this: FileHandle) {
     const done = issued(this.fd);
