@@ -36,11 +36,16 @@ const rejected: Rejected[] = [
   stray("lib/b.js"),
   stray("b.ts"),
   stray("b.js"),
+  ["an optional dependency", "dependencies", { ...clean, "package.json": '{"optionalDependencies":{"x":"1.2.3"}}' }],
+  ["a runtime dependency", "dependencies", { ...clean, "package.json": '{"dependencies":{"x":"1.2.3"}}' }],
+  ...["^1.2.3", "1.2.3-beta", "1.2.3 || 4", "1.2", "latest"].map((version): Rejected => [`the version ${version}`, "dependencies", { ...clean, "package.json": JSON.stringify({ devDependencies: { x: version } }) }]),
+  ["dependencies that are a list", "dependencies", { ...clean, "package.json": '{"devDependencies":[]}' }],
   ["source left out by tsconfig's exclude list", "unchecked-file", { ...clean, "src/node_modules/b.ts": "export const b = 1;" }],
 ];
 
 const accepted: Accepted[] = [
   ["files that are not source", { ...clean, "README.md": "x", "src/core/notes.json": "{}", "docs/probe.mjs": "x", "prototype/a.ts": "const a: any = 1;", ".scratch/a.js": "x", LICENSE: "x", ".gitignore": "x", "src/core/notes.txt": "x", "docs/.a/b": "x", "node_modules/zed/index.js": "x" }],
+  ["an exact version", { ...clean, "package.json": '{"devDependencies":{"x":"1.2.3"}}' }],
   ["a project with every source folder", { ...clean, "test/support/h.ts": "export const h = 1;", "tools/t.ts": "export const t = 1;" }],
 ];
 
