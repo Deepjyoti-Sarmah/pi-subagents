@@ -131,13 +131,24 @@ Tests only; `src/` is unchanged. There are no reds, as the code was right. The s
 
 The swap tests restore modes when they fail. Their assertion's text now names the case ("discarding a copy changed what is outside: ..." for "discarding a copy followed a link"), so that each mutant has its own expected text.
 
+### Independent review of 08d5ca1
+The review was not finished. Tests only; `src/` is unchanged and there are no reds, as the code was right. Both mutants passed all 14 tests of `discarded-copy` before. Greens on the final tree 439-442.
+
+| Finding | Test in `test/discarded-copy.test.ts` |
+|---|---|
+| 1 the walk starts with the copy's own mount | a directory is mounted over the copy itself: mutant 437. The verdict is `done`: the judged tree is told before the check runs, the check exits 0, and the root is compared afterwards and is the same |
+| 2 opened up before the mount is compared | the mounted directory is itself read-only (0555): mutant 438. What is compared included the mode of the mount root already |
+| nits | `interface.test.ts` tells a script that fails from a namespace that may not mount |
+
+Every mount test now has a control that the mount was still there after discarding. After these changes only `discarded-copy` and `interface` were run; `npm run verify`, the full set of mutants and the runs under load were not, for want of memory.
+
 ### Limits
 - Not an OS boundary: the guard can be raced between judging and use; the check runs as the user with the live root and the real git directories reachable by absolute path (ticket 03).
 - Tree identity includes the permissions of the root itself, and setuid, setgid and sticky bits. It leaves out modification times, owners, extended attributes, and the contents of `.git` at any depth. A link to a directory that holds the root gives `unverified`, as do names and link targets that are not UTF-8.
 - The copy's git is detached only as far as tested: an `[include]` in its config, or the config of a submodule under `.git/modules`, may still name a live work tree or a path outside. Links to outside the root (also `.git/objects` or refs) are kept, so a check can write through them (ticket 03). Copying, judging and discarding write through neither links, hard links nor mounts that they find; what a surviving process of a check does to the copy meanwhile is held off only where a copy is discarded.
 - Once a child or check has exited, its pipes are cut after 500 ms. pi starts in the supervisor's group and is killed alone, so any descendant of pi lives on. Of a check, whose group is killed, a descendant that left the group does (ticket 03).
 - The root is pinned in memory only (ticket 04), between admission reading its path and its identity there is a moment, and a directory that is deleted and made again may get the same inode (its contents are still judged). A root that is swapped and put back between two checks of the pin is not noticed; copying may then have read the other directory, and the comparison decides on the contents. The directory a child starts in is not checked against the pin. On a filesystem with unstable inodes a run is `unverified`.
-- A copy is removed as well as can be; what cannot be removed stays in the state directory. That includes a copy in which something is mounted: what is mounted is neither changed nor removed. That includes a directory of another user that the owner may not read, write and search, even if it is empty: it cannot be opened up. Removing stops at the first entry that fails. It needs Linux's `/proc`, holds one descriptor for each level of directories, and has no time limit. It is about 4 to 5 times as slow as `chmod -R` and `fs.rm` were: 5,000 directories with 30,000 files took 3.5-3.7 s against 0.7-0.8 s on tmpfs, and 4.8-5.1 s against 1.1-1.2 s on disk, on a machine with 12 cores and a load of 7-13; the reviewer measured 8.3-14.9 s against 1.4 s on a busier one (ticket 10).
+- A copy is removed as well as can be; what cannot be removed stays in the state directory. A copy in which something is mounted stays: what is mounted is neither changed nor removed. So does a directory of another user whose owner may not read, write and search it, even if it is empty: it cannot be opened up. Removing stops at the first entry that fails. It needs Linux's `/proc`, holds one descriptor for each level of directories, and has no time limit. It is about 4 to 5 times as slow as `chmod -R` and `fs.rm` were: 5,000 directories with 30,000 files took 3.5-3.7 s against 0.7-0.8 s on tmpfs, and 4.8-5.1 s against 1.1-1.2 s on disk, on a machine with 12 cores and a load of 7-13; the reviewer measured 8.3-14.9 s against 1.4 s on a busier one (ticket 10).
 - Search results: grep lines that look like `.git` paths are dropped even when they are not; matches in `.git` use up grep's match limit; `ls` shows the name `.git` only.
 - A bind mount from deeper than one level inside the state directory is not recognised as the state directory.
 - The 1 TB sparse file test is not counted as a red.
