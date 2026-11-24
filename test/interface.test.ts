@@ -160,8 +160,10 @@ for (const [what, from, to, reason] of MOUNTS) {
       console.log(await supervisor.spawn({ agent: "a", task: "t", root }).then(() => "accepted", (error) => error.message));
       await supervisor.close();
     `);
+    const able = spawnSync("unshare", ["-rm", "mount", "-t", "tmpfs", "none", path.join(dir, "root")], { encoding: "utf8" });
+    assert.equal(able.status, 0, `not tested, for want of a user namespace that may mount: ${able.error?.message ?? able.stderr}`);
     const ran = spawnSync("unshare", ["-rm", process.execPath, script, from, to], { cwd: dir, encoding: "utf8" });
-    assert.equal(ran.status, 0, `not tested, for want of a user namespace that may mount: ${ran.error?.message ?? ran.stderr}`);
+    assert.equal(ran.status, 0, `the script in the namespace failed: ${ran.error?.message ?? ran.stderr}`);
     assert.match(ran.stdout, reason, ran.stderr);
   });
 }

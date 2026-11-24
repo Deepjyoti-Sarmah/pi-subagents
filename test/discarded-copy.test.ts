@@ -169,22 +169,30 @@ test("discarding a copy stops at the first entry that cannot be removed, and lea
   assert.equal(run.state, "done", run.reason);
 });
 
-const MOUNTS: [string, string][] = [
-  ["a directory of another filesystem", "mount -t tmpfs none outside && mkdir -m 500 outside/d && echo x > outside/d/f && chmod 400 outside/d/f"],
-  ["a directory of the same filesystem", "mkdir -m 700 outside/d && echo x > outside/d/f && chmod 400 outside/d/f && chmod 500 outside/d"],
+const BELOW = 'mkdir m && mount --bind "$1" m && test -f m/d/f';
+const OVER = 'mount --bind "$1" "$PWD" && test -f "$PWD/d/f"';
+const SAME = "mkdir -m 700 outside/d && echo x > outside/d/f && chmod 400 outside/d/f && chmod 500 outside/d";
+/** What is mounted, how it is made, the check that mounts it, and what its state must show to begin with. */
+const MOUNTS: [string, string, string, RegExp][] = [
+  ["a directory of another filesystem", "mount -t tmpfs none outside && mkdir -m 500 outside/d && echo x > outside/d/f && chmod 400 outside/d/f", BELOW, /d\/f f 400/],
+  ["a directory of the same filesystem", SAME, BELOW, /d\/f f 400/],
+  ["a directory over the copy itself", SAME, OVER, /d\/f f 400/],
+  ["a read-only directory", `${SAME} && chmod 555 outside`, BELOW, /^\. d 555$/m],
 ];
-for (const [what, make] of MOUNTS) {
+for (const [what, make, check, unchanged] of MOUNTS) {
   test(`discarding a copy into which a check mounted ${what} changes nothing there`, (t) => {
     const found = runInNamespace(t, make, `
       const before = state();
-      const { id } = await supervisor.spawn({ agent: "a", task: "t", root, check: { command: ["sh", "-c", "mkdir m && mount --bind $1 m && test -f m/d/f", "sh", outside] } });
+      const { id } = await supervisor.spawn({ agent: "a", task: "t", root, check: { command: ["sh", "-c", ${JSON.stringify(check)}, "sh", outside] } });
       release();
       const [run] = await supervisor.wait([id]);
-      report({ verdict: run.state, output: run.check?.output, before, after: state() });
+      report({ verdict: run.state, output: run.check?.output, before, after: state(), mounts: fs.readFileSync("/proc/self/mountinfo", "utf8") });
     `);
     assert.equal(found.verdict, "done", `control: it was mounted: ${JSON.stringify(found)}`);
     assert.match(found.before ?? "", /d\/f f 400/, "control: there was something to change");
-    assert.equal(found.after, found.before, "discarding a copy changed what was mounted in it");
+    assert.match(found.before ?? "", unchanged, "control: the state tells what must not change");
+    assert.match(found.mounts ?? "", /\/state\/frozen\/\S+ /, "control: it was mounted in the copy while that was discarded");
+    assert.equal(found.after, found.before, `discarding a copy changed what was mounted in it: ${what}`);
   });
 }
 
