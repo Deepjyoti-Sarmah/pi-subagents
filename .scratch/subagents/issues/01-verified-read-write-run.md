@@ -69,9 +69,31 @@ The tests added for surviving mutants are in `check-process`, `child-process`, `
 
 Four mutants were first refused by the ledger and then recorded: pipe drain, refusal, freeze abort (they failed, but with other text than I had stated: 109-111) and stdout drain (it survived; its test was then written: 112). The "pipe drain", "refusal" and "freeze abort" failures are a wait that never ends or a process that is gone by then.
 
+### Independent review of 2e2910c
+Reds 113-133, greens 134-154 (same labels), later greens 155-159 and 187. All processes are now started by one module, `src/adapters/process/start-process.ts`.
+
+| Finding | What reproduced | Test |
+|---|---|---|
+| A descendant holds a pipe | stderr, for the wall limit, cancel and close. Not stdin or stdout: those passed; mutant 160 shows that stdout is tested | child-process: the tests of descendants that hold a pipe |
+| B no descriptors left | all three: child, check, freezing tool; the supervisor died of an uncaught error | `test/file-descriptors.test.ts` |
+| C write through a link | `config` and `config.worktree` as links, to outside and into the root. No other write through a link was found: the directories changed and the links replaced are entries listed without following links, `rm` and `touch -h` act on links themselves | frozen-copy: "a work tree named in config, which is a link to ..." and the audit test of the times outside |
+| Root's mode, setuid, setgid, sticky | all were called `done`; now in the tree identity | frozen-copy: "... the mode of the root itself", "... the setuid bit", ... |
+| Link targets that are not UTF-8 | called `done`; now `unverified` | frozen-copy: "a link whose target is not UTF-8 ...", "a link that leads through ..." |
+| File swapped for a FIFO | hung past the deadline; also a git configuration that is a link to a FIFO | frozen-copy: "a file that becomes a pipe ...", "a git configuration that is a link to a pipe ..." |
+
+Found besides: node's error text put an environment value that contains a NUL into the journal (133, 154, mutant 167).
+
+Survivors named by the reviewer, now tested. Nothing was broken, so they have no red, only mutants: `commondir` (168, 189), `worktrees` (188), `config.worktree` (169), `timeoutMs: left` (183), remove before stop (184), no removal when start throws (185), size check (186; the sha256 is what protects, the size check gives the clearer reason). The same holds for the file swapped for a link (182).
+
+The other mutants of this round are 161-166, 170-181 and 190-194; 187 is a green, not a mutant. `gitdir` was dropped from the pointers: no git directory without `commondir` needs it removed, and its mutant survived. Two mutants are equivalent: following `.git` links when detaching (they are removed before), and the entry kind in `tree-id.ts` (only a mode-000 file, which cannot be read, could be confused with a link; kept). Six mutants were first refused by the ledger and then recorded with a corrected mutant, test or expected text: "stdin assumed" and "stdout assumed" (190, 191), "spawn may throw" (192), "keeps worktrees" (188, the test was too weak), "repositories not last" (194, the mutant had no effect), "open waits" (193, the test's own timeout came first). Entry 189 repeats 168.
+
+The bind-mount tests now fail when `unshare` is missing, run with a PATH without it: 5 failures, "not tested, for want of a user namespace that may mount".
+
 ### Limits
 - Not an OS boundary: the guard can be raced between judging and use; the check runs as the user with the live root and the real git directories reachable by absolute path (ticket 03). A descendant that calls setsid escapes the group kill (ticket 03).
-- Tree identity leaves out modification times, and the contents of `.git` at any depth. A link to a directory that holds the root gives `unverified`.
+- Tree identity includes the permissions of the root itself, and setuid, setgid and sticky bits. It leaves out modification times, owners, extended attributes, and the contents of `.git` at any depth. A link to a directory that holds the root gives `unverified`, as do names and link targets that are not UTF-8.
+- The copy's git is detached only as far as tested: an `[include]` in its config, or the config of a submodule under `.git/modules`, may still name a live work tree or a path outside. Links to outside the root (also `.git/objects` or refs) are kept, so a check can write through them (ticket 03). Copying and judging do not.
+- Once a child or check has exited, its pipes are cut after 500 ms. A descendant that left its group lives on (ticket 03).
 - Search results: grep lines that look like `.git` paths are dropped even when they are not; matches in `.git` use up grep's match limit; `ls` shows the name `.git` only.
 - A bind mount from deeper than one level inside the state directory is not recognised as the state directory.
 - The 1 TB sparse file test is not counted as a red.
