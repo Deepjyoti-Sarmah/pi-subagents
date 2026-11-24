@@ -58,6 +58,7 @@ test("a copy with nested directories that cannot be read, or not be written, is 
   fs.chmodSync(path.dirname(rootDir), 0o555);
   const run = await judged(lab, `set -e
     mkdir -p a/b/c r/s; touch a/b/c/f a/b/g r/f r/s/f "$(printf 'r/\\377')"; mkdir "$(printf 'r/d\\377')"
+    mkdir u v; touch u/f v/f; chmod 300 u; chmod 600 v # each lacks only one
     ln -s / r/link; mkfifo r/pipe
     chmod 0 a/b/c; chmod 0 a/b; chmod 0 a; chmod 555 r/s; chmod 555 r; chmod 0 .`);
   const left = frozenLeft(lab);
@@ -87,14 +88,16 @@ for (const [what, mode, moment, replacement] of SWAPS) {
     fs.writeFileSync(path.join(outside, "f"), "outside", { mode: 0o400 });
     const swapped = path.join(lab.root, "swapped");
     fs.mkdirSync(swapped);
-    fs.writeFileSync(path.join(swapped, "f"), "copied");
+    for (const name of ["f", "only"]) fs.writeFileSync(path.join(swapped, name), "copied"); // outside has no "only"
     fs.chmodSync(swapped, mode);
     const { open } = fs.promises;
     let swaps = 0;
+    let moved = "";
     const swap = (name: string): void => {
       const real = path.join(fs.realpathSync(path.dirname(name)), path.basename(name));
       assert.equal(fs.statSync(real).mode & 0o777, mode, "control: the copy has the directory's mode");
-      fs.renameSync(real, `${real}-moved`);
+      moved = `${real}-moved`;
+      fs.renameSync(real, moved);
       replacement(outside, real);
       swaps++;
     };
@@ -113,6 +116,7 @@ for (const [what, mode, moment, replacement] of SWAPS) {
       const run = await judged(lab, "true");
       assert.equal(swaps, 1, "control: the directory was replaced");
       assert.equal(state(outside), before, `discarding a copy changed what is outside: ${what}`);
+      if (moment === "after") assert.deepEqual(fs.readdirSync(moved), [], "the directory that was opened is not the one that was listed");
       assert.equal(run.state, "done", run.reason);
     } finally {
       execFileSync("chmod", ["-R", "u+rwx", lab.dir]); // or the lab cannot be removed
@@ -145,28 +149,68 @@ test("a copy is discarded without leaving a directory of it open", async (t) => 
   assert.equal(run.state, "done", run.reason);
 });
 
-test("discarding a copy stops at the first entry that cannot be removed, and leaves no directory of it open", async (t) => {
+/** The name that cannot be removed, its error, the check that makes it in each of five entries, and all it makes. */
+const STOPS: [string, string[], string, string, string[]][] = [
+  ...["EBUSY", "EPERM", "EACCES"].map((code): (typeof STOPS)[number] =>
+    [`entry that cannot be removed (${code})`, ["1", "2", "3", "4", "5"], code, "touch 1 2 3 4 5", ["1", "2", "3", "4", "5"]]),
+  ["subdirectory with an entry that cannot be removed", ["f"], "EBUSY", "for i in 1 2 3 4 5; do mkdir $i; touch $i/f; done",
+    ["1", "1/f", "2", "2/f", "3", "3/f", "4", "4/f", "5", "5/f"]],
+];
+for (const [what, failing, code, make, all] of STOPS) {
+  test(`discarding a copy stops at the first ${what}, and leaves no directory of it open`, async (t) => {
+    const lab = await createLab(t, writeThenFinish("good"));
+    const { unlink } = fs.promises;
+    let failures = 0;
+    let seenOpen = 0;
+    t.mock.method(fs.promises, "unlink", async (...args: Parameters<typeof unlink>) => {
+      const name = String(args[0]);
+      if (failures > 0 || !failing.includes(path.basename(name))) return unlink(...args);
+      failures++;
+      seenOpen = openCopies(lab).length;
+      throw Object.assign(new Error(`${code}: made to fail`), { code });
+    });
+    syncBuiltinESMExports();
+    t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+    const run = await judged(lab, `mkdir d && cd d && ${make}`);
+    assert.equal(failures, 1, "control: an entry could not be removed");
+    assert.ok(seenOpen >= 1, "control: a directory was seen open");
+    const [left = ""] = frozenLeft(lab);
+    const kept = fs.readdirSync(path.join(lab.stateDir, "frozen", left, "d"), { recursive: true });
+    assert.deepEqual(kept.map(String).sort(), all, `discarding went on after a ${what}`);
+    assert.deepEqual(openCopies(lab), [], "a directory of a copy that could not be discarded was left open");
+    assert.equal(run.state, "done", run.reason);
+  });
+}
+
+test("discarding a copy opens up no hard link whose directory is shut meanwhile", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
+  const outside = path.join(lab.dir, "outside");
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside, "f"), "outside", { mode: 0o400 });
   const { unlink } = fs.promises;
-  const names = ["1", "2", "3", "4", "5"];
-  let failures = 0;
-  let seenOpen = 0;
+  let code: unknown;
   t.mock.method(fs.promises, "unlink", async (...args: Parameters<typeof unlink>) => {
     const name = String(args[0]);
-    if (failures > 0 || !names.includes(path.basename(name))) return unlink(...args);
-    failures++;
-    seenOpen = openCopies(lab).length;
-    throw Object.assign(new Error("EBUSY: made to fail"), { code: "EBUSY" });
+    if (path.basename(name) !== "linked") return unlink(...args);
+    fs.chmodSync(path.dirname(name), 0o500); // as a process that outlived the check can
+    try {
+      return await unlink(...args);
+    } catch (error) {
+      code = error instanceof Error && "code" in error ? error.code : error;
+      throw error;
+    }
   });
   syncBuiltinESMExports();
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
-  const run = await judged(lab, "mkdir d && cd d && touch 1 2 3 4 5");
-  assert.equal(failures, 1, "control: an entry could not be removed");
-  assert.ok(seenOpen >= 1, "control: a directory was seen open");
-  const [left = ""] = frozenLeft(lab);
-  assert.deepEqual(fs.readdirSync(path.join(lab.stateDir, "frozen", left, "d")).sort(), names, "discarding went on after it failed");
-  assert.deepEqual(openCopies(lab), [], "a directory of a copy that could not be discarded was left open");
-  assert.equal(run.state, "done", run.reason);
+  try {
+    const before = state(outside);
+    const run = await judged(lab, `mkdir d && ln ${outside}/f d/linked`);
+    assert.equal(code, "EACCES", "control: the directory was shut");
+    assert.equal(state(outside), before, "discarding a copy opened up a hard link in a directory that was shut");
+    assert.equal(run.state, "done", `${run.reason} ${run.check?.output}`);
+  } finally {
+    execFileSync("chmod", ["-R", "u+rwx", lab.stateDir]); // or the lab cannot be removed
+  }
 });
 
 const BELOW = 'mkdir m && mount --bind "$1" m && test -f m/d/f';
@@ -193,6 +237,50 @@ for (const [what, make, check, unchanged] of MOUNTS) {
     assert.match(found.before ?? "", unchanged, "control: the state tells what must not change");
     assert.match(found.mounts ?? "", /\/state\/frozen\/\S+ /, "control: it was mounted in the copy while that was discarded");
     assert.equal(found.after, found.before, `discarding a copy changed what was mounted in it: ${what}`);
+  });
+}
+
+/** What is replaced while the copy is discarded, in the supervisor's own process. */
+const MEANWHILE: [string, string, string, string][] = [
+  ["into which a directory was mounted, where the mounts cannot be told, changes nothing there", BELOW, `
+    const { readFile } = fs.promises;
+    fs.promises.readFile = async (...args) => {
+      const text = await readFile(...args);
+      if (!String(args[0]).startsWith("/proc/self/fdinfo/")) return text;
+      happened = "yes";
+      return text.replace(/^mnt_id:.*\\n/m, "");
+    };`, "where the mounts cannot be told"],
+  ["in which a directory is mounted over one that is being emptied changes nothing there", "mkdir m", `
+    const { open } = fs.promises;
+    fs.promises.open = async (...args) => {
+      const handle = await open(...args);
+      const name = String(args[0]);
+      if (path.basename(name) !== "m" || happened === "yes") return handle;
+      const real = path.join(fs.realpathSync(path.dirname(name)), "m");
+      execFileSync("sh", ["-c", 'mount --bind "$1" "$2" && test -f "$2/d/f"', "sh", outside, real]);
+      happened = "yes";
+      return handle;
+    };`, "over a directory that was being emptied"],
+];
+for (const [what, check, replace, where] of MEANWHILE) {
+  test(`discarding a copy ${what}`, (t) => {
+    const found = runInNamespace(t, SAME, `
+      const { syncBuiltinESMExports } = await import("node:module");
+      const path = await import("node:path");
+      let happened = "no";
+      ${replace}
+      syncBuiltinESMExports();
+      const before = state();
+      const { id } = await supervisor.spawn({ agent: "a", task: "t", root, check: { command: ["sh", "-c", ${JSON.stringify(check)}, "sh", outside] } });
+      release();
+      const [run] = await supervisor.wait([id]);
+      report({ verdict: run.state, output: run.check?.output, happened, before, after: state(), mounts: fs.readFileSync("/proc/self/mountinfo", "utf8") });
+    `);
+    assert.equal(found.verdict, "done", `control: the check passed: ${JSON.stringify(found)}`);
+    assert.equal(found.happened, "yes", "control: it was replaced");
+    assert.match(found.before ?? "", /d\/f f 400/, "control: there was something to change");
+    assert.match(found.mounts ?? "", /\/state\/frozen\/\S+ /, "control: it was mounted in the copy while that was discarded");
+    assert.equal(found.after, found.before, `discarding a copy changed what was mounted ${where}`);
   });
 }
 
