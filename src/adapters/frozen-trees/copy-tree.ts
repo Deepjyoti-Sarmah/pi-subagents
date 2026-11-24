@@ -3,9 +3,10 @@ import { createHash } from "node:crypto";
 import { constants, createReadStream } from "node:fs";
 import * as fs from "node:fs/promises";
 import path from "node:path";
+import { pipeline } from "node:stream/promises";
 
 /** Copies `root` to `to` (which must not exist) and returns the copy's tree identity. */
-export async function freeze(root: string, to: string, signal: AbortSignal): Promise<string> {
+export async function copyTree(root: string, to: string, signal: AbortSignal): Promise<string> {
   await fs.mkdir(to);
   for await (const entry of walk(root)) {
     signal.throwIfAborted();
@@ -68,6 +69,6 @@ async function portableLink(root: string, absolute: string): Promise<string> {
 
 async function fileId(file: string): Promise<string> {
   const hash = createHash("sha256");
-  for await (const chunk of createReadStream(file)) hash.update(chunk as Buffer);
+  await pipeline(createReadStream(file), hash);
   return hash.digest("hex");
 }

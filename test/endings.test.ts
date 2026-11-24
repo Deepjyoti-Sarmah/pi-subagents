@@ -1,16 +1,9 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import test from "node:test";
+import { endings, journalFile, parseLines } from "./support/journal.ts";
 import { createLab, read, sh, within, writeThenFinish, type Lab } from "./support/lab.ts";
 
-const endingsInJournal = (lab: Lab, id: string): string[] =>
-  fs.readdirSync(path.join(lab.stateDir, "journal"))
-    .flatMap((name) => read(lab.stateDir, "journal", name).split("\n"))
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as { type: string; run?: string; state?: string })
-    .filter((r) => r.type === "run_ended" && r.run === id)
-    .map((r) => r.state ?? "");
+const endingsInJournal = (lab: Lab, id: string): string[] => endings(read(journalFile(lab.stateDir)), id);
 
 test("a child that stops without calling finish is failed", async (t) => {
   const lab = await createLab(t, () => ({ text: "all done!" }));
@@ -51,7 +44,7 @@ test("a run past its wall limit is timed_out and its child is gone", async (t) =
 
 test("the wall limit is the child's: it does not end a check", async (t) => {
   const lab = await createLab(t, writeThenFinish());
-  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("sleep 6.5"), limits: { wallMs: 6000 } }));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("sleep 15.5"), limits: { wallMs: 15_000 } }));
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   assert.equal(run?.state, "done");
 });
@@ -83,7 +76,11 @@ test("cancelling an ended run changes nothing", async (t) => {
   await within(lab.supervisor.wait([id]), "wait");
   const [run] = await lab.supervisor.cancel([id]);
   assert.equal(run?.state, "done");
+  await lab.supervisor.close();
   assert.deepEqual(endingsInJournal(lab, id), ["done"]);
+  // The late request is on record as refused, not lost.
+  const refused = parseLines(read(journalFile(lab.stateDir))).filter((line) => line.type === "event_refused");
+  assert.deepEqual(refused.map((line) => [line.run, line.event]), [[id, "stop_requested"]]);
 });
 
 test("pi that cannot start is failed with the reason", async (t) => {

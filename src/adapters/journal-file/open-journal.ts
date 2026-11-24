@@ -3,21 +3,19 @@
 // Format, for recovery (ticket 04):
 // - One segment per supervisor: <stateDir>/journal/NNNNNN.jsonl, created exclusively, never reopened for writing.
 //   So a torn record can only be the last one of a segment, and nothing is ever appended after it.
-// - One JSON object per LF-terminated line: {"seq":1,"t":<epoch ms>,"type":...,...,"sum":"<sha256>"}.
+// - One JSON object per LF-terminated line: {"seq":1,"prev":"<sha256>","t":<epoch ms>,"type":...,...,"sum":"<sha256>"}.
 //   `seq` starts at 1 and is contiguous. `sum` is the last member and covers the line's bytes without it:
 //   sha256 of everything before `,"sum":` followed by `}`.
+//   `prev` is the previous record's `sum`, or 64 zeros in record 1: each segment is its own chain.
 // - Record 1 is supervisor_opened, which identifies the writing process. A clean segment ends in supervisor_closed.
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import path from "node:path";
+import { Value } from "typebox/value";
+import type { Journal } from "../../ports/journal.ts";
+import { SystemError } from "../../schema/system-error.ts";
 
-export interface Journal {
-  /** Resolves once the record is durable. Records are durable in the order of the calls. */
-  append(type: string, facts: Readonly<Record<string, unknown>>): Promise<void>;
-  close(): Promise<void>;
-}
-
-export class JournalFailed extends Error {}
+class JournalFailed extends Error {}
 
 export async function openJournal(stateDir: string): Promise<Journal> {
   const dir = path.join(stateDir, "journal");
@@ -26,12 +24,13 @@ export async function openJournal(stateDir: string): Promise<Journal> {
   await syncDirectory(dir);
 
   let seq = 0;
+  let prev = "0".repeat(64);
   let failure: JournalFailed | null = null;
   let tail: Promise<void> = Promise.resolve();
 
-  async function write(type: string, facts: Readonly<Record<string, unknown>>): Promise<void> {
+  async function write(fact: Parameters<Journal["append"]>[0]): Promise<void> {
     if (failure) throw failure;
-    const body = JSON.stringify({ seq: seq + 1, t: Date.now(), type, ...facts });
+    const body = JSON.stringify({ seq: seq + 1, prev, t: Date.now(), ...fact });
     const sum = createHash("sha256").update(body).digest("hex");
     try {
       await file.appendFile(`${body.slice(0, -1)},"sum":"${sum}"}\n`);
@@ -41,11 +40,12 @@ export async function openJournal(stateDir: string): Promise<Journal> {
       throw (failure = new JournalFailed(`journal write failed: ${String(error)}`, { cause: error }));
     }
     seq += 1;
+    prev = sum;
   }
 
   return {
-    append(type, facts) {
-      const written = tail.then(() => write(type, facts));
+    append(fact) {
+      const written = tail.then(() => write(fact));
       tail = written.catch(() => {});
       return written;
     },
@@ -62,7 +62,7 @@ async function createSegment(dir: string): Promise<fs.FileHandle> {
     try {
       return await fs.open(path.join(dir, `${String(n).padStart(6, "0")}.jsonl`), "ax", 0o600);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if (!Value.Check(SystemError, error) || error.code !== "EEXIST") throw error;
     }
   }
 }

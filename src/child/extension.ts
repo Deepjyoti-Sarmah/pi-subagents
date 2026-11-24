@@ -2,17 +2,13 @@
 // The guard is a control on tool calls, not an OS boundary.
 import fs from "node:fs";
 import path from "node:path";
-import { parseClaim } from "./claim.ts";
-import type { ToolName } from "./types.ts";
+import { Type } from "typebox";
+import { Value } from "typebox/value";
+import { CHILD_CONFIG_ENV, ChildConfig } from "../schema/child-config.ts";
+import { Claim } from "../schema/claim.ts";
+import { SystemError } from "../schema/system-error.ts";
 
-export const CONFIG_ENV = "PI_SUBAGENT_CHILD";
-
-/** JSON in the environment variable CONFIG_ENV. */
-export interface ChildConfig {
-  root: string;
-  tools: readonly ToolName[];
-  scope: readonly string[];
-}
+const PathInput = Type.Object({ path: Type.Optional(Type.String()) });
 
 /** The part of pi's extension API used here (docs/extensions.md). */
 interface Pi {
@@ -21,7 +17,7 @@ interface Pi {
     label: string;
     description: string;
     parameters: object;
-    execute(id: string, params: Record<string, unknown>): Promise<{
+    execute(id: string, params: unknown): Promise<{
       content: { type: "text"; text: string }[];
       details: unknown;
       terminate?: boolean;
@@ -29,39 +25,34 @@ interface Pi {
   }): void;
   on(
     event: "tool_call",
-    handler: (event: { toolName: string; input: Record<string, unknown> }) => { block: true; reason: string } | undefined,
+    handler: (event: { toolName: string; input: unknown }) => { block: true; reason: string } | undefined,
   ): void;
 }
 
 export default function childExtension(pi: Pi): void {
   // Throwing here makes pi exit: a child without its guard never runs.
-  const config = JSON.parse(process.env[CONFIG_ENV] ?? "") as ChildConfig;
+  const config: unknown = JSON.parse(process.env[CHILD_CONFIG_ENV] ?? "null");
+  if (!Value.Check(ChildConfig, config)) throw new Error(`${CHILD_CONFIG_ENV} is not a child configuration`);
 
   pi.registerTool({
     name: "finish",
     label: "Finish",
     description:
       "Submit the final result. This is the only way to end the assignment. status=done only if the work is complete; status=blocked for a concrete blocker, stating what you tried.",
-    parameters: {
-      type: "object",
-      properties: {
-        status: { type: "string", enum: ["done", "blocked"] },
-        summary: { type: "string", description: "what was done, or the exact blocker" },
-        evidence: { type: "string", description: "checks you ran and their outcome" },
-      },
-      required: ["status", "summary", "evidence"],
-    },
+    parameters: Claim,
     async execute(_id, params) {
-      return { content: [{ type: "text", text: "recorded" }], details: parseClaim(params), terminate: true };
+      if (!Value.Check(Claim, params)) throw new Error("finish needs status, a summary that is not empty, and evidence");
+      return { content: [{ type: "text", text: "recorded" }], details: params, terminate: true };
     },
   });
 
   pi.on("tool_call", ({ toolName, input }) => {
     if (toolName === "finish") return undefined;
-    if (!(config.tools as readonly string[]).includes(toolName)) return blocked(`${toolName} is not allowed here`);
+    if (!config.tools.some((allowed) => allowed === toolName)) return blocked(`${toolName} is not allowed here`);
+    if (!Value.Check(PathInput, input)) return blocked(`${toolName} needs a path`);
     const asked = input.path ?? ".";
-    const real = typeof asked === "string" ? inRoot(config.root, asked) : null;
-    if (real === null) return blocked(`${String(asked)} is outside the assignment root`);
+    const real = inRoot(config.root, asked);
+    if (real === null) return blocked(`${asked} is outside the assignment root`);
     const relative = path.relative(config.root, real);
     if (relative.split(path.sep).includes(".git")) return blocked(".git is off limits");
     if ((toolName === "write" || toolName === "edit") && !inScope(config.scope, relative)) {
@@ -72,7 +63,7 @@ export default function childExtension(pi: Pi): void {
   });
 }
 
-const blocked = (reason: string) => ({ block: true as const, reason });
+const blocked = (reason: string) => ({ block: true, reason }) as const;
 
 /** The real path `asked` names, symlinks resolved as far as they exist, or null if it is not in `root`. */
 function inRoot(root: string, asked: string): string | null {
@@ -86,7 +77,7 @@ function inRoot(root: string, asked: string): string | null {
       return real === root || real.startsWith(root + path.sep) ? real : null;
     } catch (error) {
       // A dangling symlink would be followed by a write; only a name that is truly absent may be skipped.
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT" || isLink(existing)) return null;
+      if (!Value.Check(SystemError, error) || error.code !== "ENOENT" || isLink(existing)) return null;
       rest = path.join(path.basename(existing), rest);
       existing = path.dirname(existing);
     }

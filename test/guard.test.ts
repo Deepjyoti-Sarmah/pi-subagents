@@ -10,7 +10,7 @@ async function attempt(lab: Lab, scope?: string[]): Promise<string[]> {
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true"), ...(scope ? { scope } : {}) }));
   await within(lab.supervisor.wait([id]), "wait");
   const messages = lab.provider.requests[1]?.messages ?? [];
-  return messages.filter((m) => m.role === "tool").map((m) => JSON.stringify(m.content));
+  return messages.filter((m) => m.role === "tool").map((m) => m.text);
 }
 const FINISH: ToolCall = ["finish", { status: "done", summary: "s", evidence: "e" }];
 
@@ -22,6 +22,8 @@ test("a child cannot read or write outside its root", async (t) => {
   fs.symlinkSync(lab.dir, path.join(lab.root, "up"));
   fs.symlinkSync(path.join(lab.dir, "escaped.txt"), path.join(lab.root, "dangling"));
   calls.push(
+    ["read", { path: "a.txt" }], // control: the tool itself works
+    ["write", { path: "new/in.txt", content: "fine" }],
     ["read", { path: "../secret.txt" }],
     ["read", { path: path.join(lab.dir, "secret.txt") }],
     ["read", { path: "up/secret.txt" }],
@@ -36,7 +38,9 @@ test("a child cannot read or write outside its root", async (t) => {
   );
   const results = await attempt(lab);
   assert.equal(results.length, calls.length);
-  for (const result of results) assert.match(result, /outside the assignment root/);
+  assert.match(results[0] ?? "", /^old/);
+  assert.equal(read(lab.root, "new/in.txt"), "fine");
+  for (const result of results.slice(2)) assert.match(result, /outside the assignment root/);
   assert.equal(JSON.stringify(lab.provider.requests).includes("top-secret"), false);
   const escaped = fs.readdirSync(lab.dir, { recursive: true }).filter((name) => String(name).includes("escaped"));
   assert.deepEqual(escaped, []);

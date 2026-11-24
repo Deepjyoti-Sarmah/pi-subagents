@@ -32,6 +32,7 @@ test("close() ends a running check and removes its frozen copy", async (t) => {
   const started = path.join(lab.dir, "started");
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`sleep 300 & touch ${started}; wait`) }));
   await until(() => fs.existsSync(started), "check start");
+  assert.equal(lab.processes().length, 3); // control: the child, the check and what it started
   await within(lab.supervisor.close(), "close");
   assert.deepEqual(lab.processes(), []);
   assert.deepEqual(fs.readdirSync(path.join(lab.stateDir, "frozen")), []);

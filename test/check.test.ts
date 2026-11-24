@@ -114,12 +114,13 @@ test("a check that times out is unverified, never failed, and nothing it started
   await until(() => !fs.existsSync(`/proc/${pid}`), "the check's descendant to be gone", 2000);
 });
 
-for (const [why, command] of [
+const FAULTS: [string, string[]][] = [
   ["does not exist", ["/nonexistent/check"]],
   ["is not executable", ["/etc/hostname"]],
   ["is not found by its shell", ["sh", "-c", "no-such-command-here"]],
   ["is killed by a signal", ["sh", "-c", "kill -9 $$"]],
-] as const) {
+];
+for (const [why, command] of FAULTS) {
   test(`a check that ${why} is unverified, never failed`, async (t) => {
     const lab = await createLab(t, writeThenFinish("good"));
     const { id } = await lab.supervisor.spawn(lab.assignment({ check: { command } }));

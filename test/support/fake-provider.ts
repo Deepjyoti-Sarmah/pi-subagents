@@ -1,6 +1,17 @@
 // A scripted OpenAI-compatible HTTP provider on 127.0.0.1. The only thing the tests fake.
 import http from "node:http";
-import type { AddressInfo } from "node:net";
+import { Type } from "typebox";
+import { Value } from "typebox/value";
+
+const Content = Type.Union([
+  Type.String(),
+  Type.Null(),
+  Type.Array(Type.Object({ text: Type.Optional(Type.String()) })),
+]);
+const ChatRequest = Type.Object({
+  tools: Type.Optional(Type.Array(Type.Object({ function: Type.Object({ name: Type.String() }) }))),
+  messages: Type.Array(Type.Object({ role: Type.String(), content: Type.Optional(Content) })),
+});
 
 export type ToolCall = readonly [name: string, args: unknown];
 export type Reply =
@@ -13,7 +24,7 @@ export interface ProviderRequest {
   /** 0-based index of this request. */
   n: number;
   tools: string[];
-  messages: { role: string; content: unknown }[];
+  messages: { role: string; text: string }[];
 }
 
 export interface FakeProvider {
@@ -33,11 +44,18 @@ export async function startFakeProvider(
     const chunks: Buffer[] = [];
     req.on("data", (d: Buffer) => chunks.push(d));
     req.on("end", () => {
-      const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const body: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      if (!Value.Check(ChatRequest, body)) {
+        res.writeHead(400).end();
+        return;
+      }
       const request: ProviderRequest = {
         n: requests.length,
-        tools: (body.tools ?? []).map((t: { function: { name: string } }) => t.function.name),
-        messages: body.messages,
+        tools: (body.tools ?? []).map((t) => t.function.name),
+        messages: body.messages.map(({ role, content }) => ({
+          role,
+          text: Array.isArray(content) ? content.map((part) => part.text ?? "").join("") : (content ?? ""),
+        })),
       };
       requests.push(request);
       for (const resolve of waiting.get(request.n) ?? []) resolve(request);
@@ -45,8 +63,10 @@ export async function startFakeProvider(
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (address === null || typeof address === "string") throw new Error("the provider has no port");
   return {
-    baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
     requests,
     arrived: (n) =>
       new Promise((resolve) => {

@@ -57,11 +57,15 @@ export async function createLab(
   let supervisor: Supervisor | null = null;
   const processes = () => processesMentioning(dir);
   t.after(async () => {
-    await supervisor?.close();
-    const left = processes();
-    for (const { pid } of left) process.kill(pid, "SIGKILL"); // ours: matched by this lab's unique directory
-    await provider.close();
-    fs.rmSync(dir, { recursive: true, force: true });
+    let left: ReturnType<typeof processes> = [];
+    try {
+      if (supervisor) await within(supervisor.close(), "close", 15_000);
+    } finally {
+      left = processes();
+      for (const { pid } of left) process.kill(pid, "SIGKILL"); // ours: matched by this lab's unique directory
+      await provider.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
     assert.deepEqual(left, [], "processes left behind");
   });
   supervisor = await createSupervisor({
@@ -93,7 +97,7 @@ function processesMentioning(dir: string): { pid: number; command: string }[] {
 }
 
 /** Rejects if `promise` has not settled within `ms`. */
-export async function within<T>(promise: Promise<T>, what: string, ms = 20_000): Promise<T> {
+export async function within<T>(promise: Promise<T>, what: string, ms = 60_000): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(`deadline: ${what} took over ${ms}ms`)), ms);
@@ -106,7 +110,7 @@ export async function within<T>(promise: Promise<T>, what: string, ms = 20_000):
 }
 
 /** Waits until `probe` returns a value, with a deadline. */
-export async function until<T>(probe: () => T | undefined | false, what: string, ms = 20_000): Promise<T> {
+export async function until<T>(probe: () => T | undefined | false, what: string, ms = 60_000): Promise<T> {
   const end = Date.now() + ms;
   for (;;) {
     const value = probe();

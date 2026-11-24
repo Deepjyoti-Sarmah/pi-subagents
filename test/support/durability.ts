@@ -1,7 +1,7 @@
 // Watches this process's own fsync calls. Nothing is faked: every call goes through to the kernel.
 // What counts as durable is the length a file had when an fsync that later succeeded was issued.
 import fs from "node:fs";
-import { open } from "node:fs/promises";
+import { open, type FileHandle } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 
 export interface Durability {
@@ -25,15 +25,15 @@ const issued = (fd: number): (() => void) => {
 };
 
 const handle = await open("/dev/null", "r");
-const prototype = Object.getPrototypeOf(handle) as { sync(): Promise<void>; datasync(): Promise<void>; fd: number };
 await handle.close();
-for (const name of ["sync", "datasync"] as const) {
-  const real = prototype[name];
-  prototype[name] = async function (this: { fd: number }) {
+const prototype: object = Object.getPrototypeOf(handle) ?? {};
+for (const real of [handle.sync, handle.datasync]) {
+  const watched = async function (this: FileHandle) {
     const done = issued(this.fd);
     await real.call(this);
     done();
   };
+  Object.defineProperty(prototype, real.name, { value: watched });
 }
 for (const name of ["fsyncSync", "fdatasyncSync"] as const) {
   const real = fs[name];

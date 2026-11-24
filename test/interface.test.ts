@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import type { Assignment } from "../src/supervisor.ts";
+import type { AgentType, Assignment } from "../src/supervisor.ts";
 import { createLab, read, sh, within, writeThenFinish, type Lab } from "./support/lab.ts";
 
-for (const [why, bad, complaint] of [
+const REFUSED: [string, (lab: Lab) => Partial<Assignment>, RegExp][] = [
   ["an unknown agent type", () => ({ agent: "wizard" }), /agent type/],
   ["an empty task", () => ({ task: "  " }), /task/],
   ["a root that does not exist", (lab) => ({ root: path.join(lab.dir, "none") }), /root/],
@@ -15,7 +15,8 @@ for (const [why, bad, complaint] of [
   ["an empty check command", () => ({ check: { command: [] } }), /check/],
   ["a check timeout that is not a duration", () => ({ check: { command: ["true"], timeoutMs: 0 } }), /timeoutMs/],
   ["a wall limit that a timer cannot hold", () => ({ limits: { wallMs: 2 ** 31 } }), /wallMs/],
-] as [string, (lab: Lab) => Partial<Assignment>, RegExp][]) {
+];
+for (const [why, bad, complaint] of REFUSED) {
   test(`spawn refuses ${why}, and starts nothing`, async (t) => {
     const lab = await createLab(t, () => ({ hang: true }));
     await assert.rejects(lab.supervisor.spawn(lab.assignment(bad(lab))), complaint);
@@ -25,10 +26,9 @@ for (const [why, bad, complaint] of [
 }
 
 test("an agent type with a tool the supervisor does not know is refused", async (t) => {
-  await assert.rejects(
-    createLab(t, () => ({ hang: true }), { agents: { shell: { model: "fake/fake", tools: ["bash" as "read"] } } }),
-    /bash/,
-  );
+  const shell: AgentType = { model: "fake/fake", tools: ["read"] };
+  Reflect.set(shell, "tools", ["bash"]); // as a caller without types could
+  await assert.rejects(createLab(t, () => ({ hang: true }), { agents: { shell } }), /bash/);
 });
 
 test("a root named through a symlink is guarded by its real path", async (t) => {
@@ -52,15 +52,18 @@ test("wait gives up at its own deadline or signal without touching the run", asy
 
 test("a run id nobody was given is an error everywhere", async (t) => {
   const lab = await createLab(t, () => ({ hang: true }));
-  assert.throws(() => lab.supervisor.check("nope"), /unknown run/);
-  await assert.rejects(lab.supervisor.wait(["nope"]), /unknown run/);
-  await assert.rejects(lab.supervisor.cancel(["nope"]), /unknown run/);
+  const other = await createLab(t, () => ({ hang: true }));
+  const { id: stranger } = await other.supervisor.spawn(other.assignment());
+  assert.equal(other.supervisor.check(stranger).id, stranger);
+  assert.throws(() => lab.supervisor.check(stranger), /unknown run/);
+  await assert.rejects(lab.supervisor.wait([stranger]), /unknown run/);
+  await assert.rejects(lab.supervisor.cancel([stranger]), /unknown run/);
 });
 
 test("two runs are independent, and their checks run one at a time", async (t) => {
-  const lab = await createLab(t, ({ messages }) => {
-    const turn = messages.filter((m) => m.role === "assistant").length;
-    return writeThenFinish("good")({ n: turn, messages, tools: [] });
+  const lab = await createLab(t, (request) => {
+    const turn = request.messages.filter((m) => m.role === "assistant").length;
+    return writeThenFinish("good")({ ...request, n: turn });
   });
   const second = path.join(lab.dir, "second");
   fs.mkdirSync(second);
@@ -78,8 +81,6 @@ test("two runs are independent, and their checks run one at a time", async (t) =
 test("snapshots are copies, and a listener that throws or unsubscribes harms nobody", async (t) => {
   const lab = await createLab(t, writeThenFinish());
   const heard: string[] = [];
-  const warnings: Error[] = [];
-  process.on("warning", (w) => warnings.push(w));
   lab.supervisor.subscribe(() => { throw new Error("bad listener"); });
   const unsubscribe = lab.supervisor.subscribe(() => assert.fail("unsubscribed"));
   unsubscribe();

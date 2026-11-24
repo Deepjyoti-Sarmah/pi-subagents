@@ -26,3 +26,13 @@ test("with no check, a finished run is unverified", async (t) => {
   assert.equal(run?.state, "unverified");
   assert.equal(run?.claim?.status, "done");
 });
+
+test("the child's assignment is in its system prompt, word for word, not in the user prompt", async (t) => {
+  const task = 'Change a.txt.\n  Keep "quotes", $dollars and \u2028 exactly.';
+  const lab = await createLab(t, writeThenFinish());
+  const { id } = await lab.supervisor.spawn(lab.assignment({ task }));
+  await within(lab.supervisor.wait([id]), "wait");
+  const messages = lab.provider.requests[0]?.messages ?? [];
+  const holding = messages.filter((m) => m.text.includes(task)).map((m) => m.role);
+  assert.deepEqual(holding, ["system"]);
+});
