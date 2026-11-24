@@ -1,0 +1,57 @@
+✖ a child cannot read or write outside its root (1264.336553ms)
+✖ a child cannot change git metadata, or files outside its scope, but can read them (1296.180237ms)
+✔ a child is given exactly the tools of its agent type, and finish (1185.062854ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3998.982067
+
+✖ failing tests:
+
+test at test/guard.test.ts:17:1
+✖ a child cannot read or write outside its root (1264.336553ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /outside the assignment root/. Input:
+  
+  '"top-secret"'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/guard.test.ts:37:40)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '"top-secret"',
+    expected: /outside the assignment root/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/guard.test.ts:43:1
+✖ a child cannot change git metadata, or files outside its scope, but can read them (1296.180237ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      false,
+      false,
+  +   false,
+  +   false,
+      true,
+  -   true,
+  -   true,
+      false
+    ]
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/guard.test.ts:57:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ false, false, false, false, true, false ],
+    expected: [ false, false, true, true, true, false ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

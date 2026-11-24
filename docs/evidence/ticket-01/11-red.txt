@@ -1,0 +1,216 @@
+✔ spawn refuses an unknown agent type, and starts nothing (69.966693ms)
+✖ spawn refuses an empty task, and starts nothing (1236.393433ms)
+✖ spawn refuses a root that does not exist, and starts nothing (34.917992ms)
+✖ spawn refuses a root that is a file, and starts nothing (25.892611ms)
+✖ spawn refuses a root that contains the state directory, and starts nothing (1401.284723ms)
+✖ spawn refuses a scope that leaves the root, and starts nothing (1474.725896ms)
+✖ spawn refuses an empty check command, and starts nothing (1410.572015ms)
+✖ spawn refuses a check timeout that is not a duration, and starts nothing (1283.995268ms)
+(node:1638295) TimeoutOverflowWarning: 2147483648 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ spawn refuses a wall limit that a timer cannot hold, and starts nothing (1269.235626ms)
+✖ an agent type with a tool the supervisor does not know is refused (20.935947ms)
+✖ a root named through a symlink is guarded by its real path (1404.014118ms)
+✖ wait gives up at its own deadline or signal without touching the run (20082.478014ms)
+✖ a run id nobody was given is an error everywhere (31.805242ms)
+✖ two runs are independent, and their checks run one at a time (2366.776781ms)
+(node:1638295) Error: bad listener
+(node:1638295) Error: bad listener
+(node:1638295) Error: bad listener
+✔ snapshots are copies, and a listener that throws or unsubscribes harms nobody (1612.409447ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 2
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34006.851945
+
+✖ failing tests:
+
+test at test/interface.test.ts:19:3
+✖ spawn refuses an empty task, and starts nothing (1236.393433ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:21:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /task/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/interface.test.ts:19:3
+✖ spawn refuses a root that does not exist, and starts nothing (34.917992ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:21:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /root/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/interface.test.ts:19:3
+✖ spawn refuses a root that is a file, and starts nothing (25.892611ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:21:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /root/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/interface.test.ts:19:3
+✖ spawn refuses a root that contains the state directory, and starts nothing (1401.284723ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:21:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /state directory/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/interface.test.ts:19:3
+✖ spawn refuses a scope that leaves the root, and starts nothing (1474.725896ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:21:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /scope/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/interface.test.ts:19:3
+✖ spawn refuses an empty check command, and starts nothing (1410.572015ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:21:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /check/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/interface.test.ts:19:3
+✖ spawn refuses a check timeout that is not a duration, and starts nothing (1283.995268ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:21:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /timeoutMs/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/interface.test.ts:19:3
+✖ spawn refuses a wall limit that a timer cannot hold, and starts nothing (1269.235626ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:21:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /wallMs/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/interface.test.ts:27:1
+✖ an agent type with a tool the supervisor does not know is refused (20.935947ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:28:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /bash/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/interface.test.ts:34:1
+✖ a root named through a symlink is guarded by its real path (1404.014118ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '/tmp/pi-subagents-test-k6tb9v/link'
+  - '/tmp/pi-subagents-test-k6tb9v/root'
+                                   ^
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:41:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '/tmp/pi-subagents-test-k6tb9v/link',
+    expected: '/tmp/pi-subagents-test-k6tb9v/root',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/interface.test.ts:44:1
+✖ wait gives up at its own deadline or signal without touching the run (20082.478014ms)
+  Error: deadline: wait took over 20000ms
+      at Timeout.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/support/lab.ts:98:37)
+      at listOnTimeout (node:internal/timers:605:17)
+      at process.processTimers (node:internal/timers:541:7)
+
+test at test/interface.test.ts:53:1
+✖ a run id nobody was given is an error everywhere (31.805242ms)
+  Error: unknown run nope
+      at find (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:51:21)
+      at Array.map (<anonymous>)
+      at Object.cancel (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:161:29)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:57:39)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+
+test at test/interface.test.ts:60:1
+✖ two runs are independent, and their checks run one at a time (2366.776781ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'failed',
+      'done',
+  -   'done'
+    ]
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/interface.test.ts:73:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'failed', 'done' ],
+    expected: [ 'done', 'done' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

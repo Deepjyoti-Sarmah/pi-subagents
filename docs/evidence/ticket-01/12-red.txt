@@ -1,0 +1,26 @@
+✖ if the journal cannot be written, nobody is told the run ended, and nothing follows the torn record (1346.843834ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1599.478859
+
+✖ failing tests:
+
+test at test/journal-failure.test.ts:12:1
+✖ if the journal cannot be written, nobody is told the run ended, and nothing follows the torn record (1346.843834ms)
+  Error: journal write failed: Error: EFBIG: file too large, write
+      at write (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/journal.ts:41:24) {
+    [cause]: Error: EFBIG: file too large, write
+        at async write (node:internal/fs/promises:742:8)
+        at async writeFileHandle (node:internal/fs/promises:499:7)
+        at async fsCall (node:internal/fs/promises:464:12)
+        at async write (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/journal.ts:37:7) {
+      errno: -27,
+      code: 'EFBIG',
+      syscall: 'write'
+    }
+  }

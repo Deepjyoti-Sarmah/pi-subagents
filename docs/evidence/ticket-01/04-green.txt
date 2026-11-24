@@ -1,0 +1,15 @@
+✔ a passing check makes the run done (1398.546538ms)
+✔ a failing check never gives done, whatever the child claims (1242.373019ms)
+✔ judging leaves the root unchanged, even when the check writes where it runs (1282.444643ms)
+✔ the check judges a frozen copy: a change to the root while it runs is not seen, and is never called done (1197.598275ms)
+✔ links in the frozen copy never lead back into the live root, and links out of it still resolve (1185.780171ms)
+✔ a check in a linked git worktree cannot reach the real repository (1244.908238ms)
+✔ a tree that cannot be copied faithfully is unverified, not failed (1147.382189ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8979.239561

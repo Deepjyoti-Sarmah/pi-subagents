@@ -1,0 +1,88 @@
+✖ finish with an empty summary is rejected, the child is told why, and may retry (1372.854772ms)
+✖ finish with a blank summary is rejected, the child is told why, and may retry (1192.537439ms)
+✔ finish with a missing summary is rejected, the child is told why, and may retry (1237.20424ms)
+✔ finish with an unknown status is rejected, the child is told why, and may retry (1357.102208ms)
+✔ finish with a missing evidence is rejected, the child is told why, and may retry (1473.090299ms)
+✔ finish with a summary that is not text is rejected, the child is told why, and may retry (1241.340238ms)
+✖ finish with an unknown field is rejected, the child is told why, and may retry (1181.77511ms)
+✖ a rejected finish is never a claim, even if the child then gives up (1175.288872ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 4
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10480.249861
+
+✖ failing tests:
+
+test at test/finish.test.ts:16:3
+✖ finish with an empty summary is rejected, the child is told why, and may retry (1372.854772ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/finish.test.ts:20:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/finish.test.ts:16:3
+✖ finish with a blank summary is rejected, the child is told why, and may retry (1192.537439ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/finish.test.ts:20:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/finish.test.ts:16:3
+✖ finish with an unknown field is rejected, the child is told why, and may retry (1181.77511ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/finish.test.ts:20:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/finish.test.ts:29:1
+✖ a rejected finish is never a claim, even if the child then gives up (1175.288872ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'unverified'
+  - 'failed'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/finish.test.ts:33:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'unverified',
+    expected: 'failed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

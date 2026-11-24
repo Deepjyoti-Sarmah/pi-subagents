@@ -1,0 +1,101 @@
+✔ a child that stops without calling finish is failed (1184.450388ms)
+✖ a provider error is failed with the provider's reason (1073.847065ms)
+✖ a child that dies is crashed (1032.695446ms)
+✖ a run past its wall limit is timed_out and its child is gone (20082.481662ms)
+✔ the wall limit is the child's: it does not end a check (4977.617407ms)
+✖ a blocked claim without more is blocked, never done (1280.36415ms)
+✖ cancel ends a run as cancelled, exactly once, and returns it ended (1293.985177ms)
+✖ cancelling an ended run changes nothing (1568.338805ms)
+✖ pi that cannot start is failed with the reason (28.048126ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 2
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32763.049481
+
+✖ failing tests:
+
+test at test/endings.test.ts:23:1
+✖ a provider error is failed with the provider's reason (1073.847065ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /injected provider error/. Input:
+  
+  'the child ended without calling finish'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/endings.test.ts:28:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'the child ended without calling finish',
+    expected: /injected provider error/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/endings.test.ts:31:1
+✖ a child that dies is crashed (1032.695446ms)
+  Error: pi exited (code null, signal SIGKILL): 
+      at ended (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/child-connection.ts:58:25)
+      at ChildProcess.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/child-connection.ts:61:39)
+      at Object.onceWrapper (node:events:623:26)
+      at ChildProcess.emit (node:events:508:28)
+      at ChildProcess._handle.onexit (node:internal/child_process:294:12)
+
+test at test/endings.test.ts:43:1
+✖ a run past its wall limit is timed_out and its child is gone (20082.481662ms)
+  Error: deadline: wait took over 20000ms
+      at Timeout.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/support/lab.ts:98:37)
+      at listOnTimeout (node:internal/timers:605:17)
+      at process.processTimers (node:internal/timers:541:7)
+
+test at test/endings.test.ts:59:1
+✖ a blocked claim without more is blocked, never done (1280.36415ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'unverified'
+  - 'blocked'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/endings.test.ts:63:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'unverified',
+    expected: 'blocked',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/endings.test.ts:67:1
+✖ cancel ends a run as cancelled, exactly once, and returns it ended (1293.985177ms)
+  Error: not implemented
+      at Object.cancel (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:138:27)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/endings.test.ts:73:57)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+
+test at test/endings.test.ts:80:1
+✖ cancelling an ended run changes nothing (1568.338805ms)
+  Error: not implemented
+      at Object.cancel (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:138:27)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/endings.test.ts:84:38)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+
+test at test/endings.test.ts:89:1
+✖ pi that cannot start is failed with the reason (28.048126ms)
+  Error: spawn /nonexistent/pi ENOENT
+      at ChildProcess._handle.onexit (node:internal/child_process:286:19)
+      at onErrorNT (node:internal/child_process:484:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawn /nonexistent/pi',
+    path: '/nonexistent/pi',
+    spawnargs: [ '--mode', 'rpc', '--no-session', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-approve', '--no-mcp', '--model', 'fake/fake', '--tools', 'read,write,edit,ls,finish', '--extension', '/home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/child-extension.ts', '--append-system-prompt', 'You are a subagent with one assignment. While work remains, every turn must include a tool call. Never end on a plan, a promise or a question. When the work is complete, call finish with status=done. Only if truly blocked (contradictory requirements, missing access), call finish with status=blocked, what you tried and the exact blocker. Do not report done for work you have not verified.' ]
+  }

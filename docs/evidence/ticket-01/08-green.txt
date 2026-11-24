@@ -1,0 +1,21 @@
+✔ close() ends a run whose model is hung and leaves no process behind (1510.559248ms)
+✔ close() ends a child that does not react to end of input (2926.675592ms)
+✔ close() ends a running check and removes its frozen copy (1464.316724ms)
+✔ close() racing a spawn leaves no process, and nothing can be spawned afterwards (41.226192ms)
+✔ a child that stops without calling finish is failed (1475.683808ms)
+✔ a provider error is failed with the provider's reason (1410.785459ms)
+✔ a child that dies is crashed (1190.454195ms)
+✔ a run past its wall limit is timed_out and its child is gone (2591.107842ms)
+✔ the wall limit is the child's: it does not end a check (7880.572262ms)
+✔ a blocked claim without more is blocked, never done (1459.392761ms)
+✔ cancel ends a run as cancelled, exactly once, and returns it ended (1470.316535ms)
+✔ cancelling an ended run changes nothing (1607.489394ms)
+✔ pi that cannot start is failed with the reason (28.658066ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19407.850396

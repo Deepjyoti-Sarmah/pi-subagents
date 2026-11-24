@@ -1,0 +1,20 @@
+✔ a passing check makes the run done (1388.936996ms)
+✔ a failing check never gives done, whatever the child claims (1245.311565ms)
+✔ judging leaves the root unchanged, even when the check writes where it runs (1174.685383ms)
+✔ the check judges a frozen copy: a change to the root while it runs is not seen, and is never called done (1292.335612ms)
+✔ links in the frozen copy never lead back into the live root, and links out of it still resolve (1298.315159ms)
+✔ a check in a linked git worktree cannot reach the real repository (1418.643119ms)
+✔ a tree that cannot be copied faithfully is unverified, not failed (1429.287468ms)
+✔ a check that times out is unverified, never failed, and nothing it started survives (1739.292788ms)
+✔ a check that does not exist is unverified, never failed (1370.538758ms)
+✔ a check that is not executable is unverified, never failed (1349.925803ms)
+✔ a check that is not found by its shell is unverified, never failed (1224.545524ms)
+✔ a check that is killed by a signal is unverified, never failed (1260.6785ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16474.666151

@@ -1,0 +1,16 @@
+✔ finish with an empty summary is rejected, the child is told why, and may retry (1415.566753ms)
+✔ finish with a blank summary is rejected, the child is told why, and may retry (1350.803165ms)
+✔ finish with a missing summary is rejected, the child is told why, and may retry (1262.956767ms)
+✔ finish with an unknown status is rejected, the child is told why, and may retry (1283.544016ms)
+✔ finish with a missing evidence is rejected, the child is told why, and may retry (1187.803651ms)
+✔ finish with a summary that is not text is rejected, the child is told why, and may retry (1331.971315ms)
+✔ a rejected finish is never a claim, even if the child then gives up (1389.305872ms)
+✔ fields that are not part of a claim are dropped (1215.829598ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10714.370976

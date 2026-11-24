@@ -1,0 +1,74 @@
+
+> pi-subagents@0.0.0 test
+> node --test --test-timeout=120000 "test/**/*.test.ts"
+
+✔ a passing check makes the run done (3156.009751ms)
+✔ a failing check never gives done, whatever the child claims (2860.474936ms)
+✔ judging leaves the root unchanged, even when the check writes where it runs (2665.706825ms)
+✔ the check judges a frozen copy: a change to the root while it runs is not seen, and is never called done (2361.179173ms)
+✔ links in the frozen copy never lead back into the live root, and links out of it still resolve (2158.149328ms)
+✔ a check in a linked git worktree cannot reach the real repository (2120.388781ms)
+✔ a tree that cannot be copied faithfully is unverified, not failed (1786.34453ms)
+✔ a check that times out is unverified, never failed, and nothing it started survives (2249.553394ms)
+✔ a check that does not exist is unverified, never failed (1759.091629ms)
+✔ a check that is not executable is unverified, never failed (1765.485688ms)
+✔ a check that is not found by its shell is unverified, never failed (1784.347353ms)
+✔ a check that is killed by a signal is unverified, never failed (1664.157427ms)
+✔ close() ends a run whose model is hung and leaves no process behind (2947.07809ms)
+✔ close() ends a child that does not react to end of input (4143.457563ms)
+✔ close() ends a running check and removes its frozen copy (2662.527795ms)
+✔ close() racing a spawn leaves no process, and nothing can be spawned afterwards (67.349749ms)
+✔ a child that stops without calling finish is failed (2968.150849ms)
+✔ a provider error is failed with the provider's reason (2710.459451ms)
+✔ a child that dies is crashed (2520.029861ms)
+✔ a run past its wall limit is timed_out and its child is gone (2631.594173ms)
+✔ the wall limit is the child's: it does not end a check (8709.378811ms)
+✔ a blocked claim without more is blocked, never done (1687.285461ms)
+✔ cancel ends a run as cancelled, exactly once, and returns it ended (1677.518012ms)
+✔ cancelling an ended run changes nothing (1765.320178ms)
+✔ pi that cannot start is failed with the reason (38.236478ms)
+✔ finish with an empty summary is rejected, the child is told why, and may retry (3218.579189ms)
+✔ finish with a blank summary is rejected, the child is told why, and may retry (2732.751107ms)
+✔ finish with a missing summary is rejected, the child is told why, and may retry (2623.370476ms)
+✔ finish with an unknown status is rejected, the child is told why, and may retry (2326.574214ms)
+✔ finish with a missing evidence is rejected, the child is told why, and may retry (2022.458818ms)
+✔ finish with a summary that is not text is rejected, the child is told why, and may retry (2032.102903ms)
+✔ finish with an unknown field is rejected, the child is told why, and may retry (1790.364085ms)
+✔ a rejected finish is never a claim, even if the child then gives up (1865.724413ms)
+✔ a child cannot read or write outside its root (3531.485439ms)
+✔ a child cannot change git metadata, or files outside its scope, but can read them (2827.358491ms)
+✔ a child is given exactly the tools of its agent type, and finish (2618.97294ms)
+✔ spawn refuses an unknown agent type, and starts nothing (199.183388ms)
+✔ spawn refuses an empty task, and starts nothing (121.955656ms)
+✔ spawn refuses a root that does not exist, and starts nothing (110.961628ms)
+✔ spawn refuses a root that is a file, and starts nothing (104.602028ms)
+✔ spawn refuses a root that contains the state directory, and starts nothing (96.543429ms)
+✔ spawn refuses a scope that leaves the root, and starts nothing (78.208181ms)
+✔ spawn refuses an empty check command, and starts nothing (77.292655ms)
+✔ spawn refuses a check timeout that is not a duration, and starts nothing (64.539421ms)
+✔ spawn refuses a wall limit that a timer cannot hold, and starts nothing (70.722802ms)
+✔ an agent type with a tool the supervisor does not know is refused (72.853385ms)
+✔ a root named through a symlink is guarded by its real path (3048.695423ms)
+✔ wait gives up at its own deadline or signal without touching the run (2607.87606ms)
+✔ a run id nobody was given is an error everywhere (1603.621858ms)
+✔ two runs are independent, and their checks run one at a time (3723.674486ms)
+(node:1654844) Warning: a run listener threw: Error: bad listener
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1654844) Warning: a run listener threw: Error: bad listener
+(node:1654844) Warning: a run listener threw: Error: bad listener
+✔ snapshots are copies, and a listener that throws or unsubscribes harms nobody (2106.073422ms)
+✔ if the journal cannot be written, nobody is told the run ended, and nothing follows the torn record (3433.284894ms)
+✔ the terminal record is fsynced before subscribe, wait or list can see the state, and written exactly once (3265.447836ms)
+✔ a run is durable before spawn says so, including the directory entries of a new journal (1633.600785ms)
+✔ the journal is LF-only JSON lines with contiguous sequence numbers, each carrying its own hash and the previous one's (2786.292049ms)
+✔ spawn resolves before the run ends, and the child really edits a file in its root (3273.189503ms)
+✔ with no check, a finished run is unverified (2981.060709ms)
+✔ the child's assignment is in its system prompt, word for word, not in the user prompt (2661.840646ms)
+ℹ tests 58
+ℹ suites 0
+ℹ pass 58
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27720.678626

@@ -1,0 +1,66 @@
+✖ the terminal record is fsynced before subscribe, wait or check can see the state, and written exactly once (1430.129912ms)
+✖ a run is durable before spawn says so, including the directory entries of a new journal (39.01254ms)
+✖ the journal is LF-only JSON lines with contiguous sequence numbers and a checksum on each record (1237.168844ms)
+ℹ Error: Test "a run is durable before spawn says so, including the directory entries of a new journal" at test/journal.test.ts:50:1 generated asynchronous activity after the test ended. This activity created the error "Error: pi exited (code null, signal SIGKILL): " and would have caused the test to fail, but instead triggered an unhandledRejection event.
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3010.753456
+
+✖ failing tests:
+
+test at test/journal.test.ts:25:1
+✖ the terminal record is fsynced before subscribe, wait or check can see the state, and written exactly once (1430.129912ms)
+  AssertionError [ERR_ASSERTION]: there is a journal
+      at journalFile (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:17:10)
+      at note (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:31:69)
+      at file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:32:65
+      at execute (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:72:39)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 0)
+      at async Object.wait (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:91:7)
+      at async within (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/support/lab.ts:99:12)
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:38:17)
+      at async Test.run (node:internal/test_runner/test:1125:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/journal.test.ts:50:1
+✖ a run is durable before spawn says so, including the directory entries of a new journal (39.01254ms)
+  AssertionError [ERR_ASSERTION]: there is a journal
+      at journalFile (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:17:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:53:16)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/journal.test.ts:58:1
+✖ the journal is LF-only JSON lines with contiguous sequence numbers and a checksum on each record (1237.168844ms)
+  AssertionError [ERR_ASSERTION]: there is a journal
+      at journalFile (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:17:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:66:21)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

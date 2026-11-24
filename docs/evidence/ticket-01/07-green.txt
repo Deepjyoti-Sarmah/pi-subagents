@@ -1,0 +1,15 @@
+✔ close() ends a run whose model is hung and leaves no process behind (1396.64313ms)
+✔ close() ends a child that does not react to end of input (2880.503756ms)
+✔ close() ends a running check and removes its frozen copy (1481.651471ms)
+✔ close() racing a spawn leaves no process, and nothing can be spawned afterwards (46.337095ms)
+✔ the terminal record is fsynced before subscribe, wait or list can see the state, and written exactly once (1508.195442ms)
+✔ a run is durable before spawn says so, including the directory entries of a new journal (1331.816551ms)
+✔ the journal is LF-only JSON lines with contiguous sequence numbers and a checksum on each record (1315.088978ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6116.5162

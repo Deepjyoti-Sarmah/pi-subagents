@@ -1,0 +1,65 @@
+✖ links in the frozen copy never lead back into the live root, and links out of it still resolve (1301.176996ms)
+✖ a check in a linked git worktree cannot reach the real repository (1288.409928ms)
+✖ a tree that cannot be copied faithfully is unverified, not failed (1204.68377ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4056.973156
+
+✖ failing tests:
+
+test at test/check.test.ts:59:1
+✖ links in the frozen copy never lead back into the live root, and links out of it still resolve (1301.176996ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'goodcat: outside: No such file or directory\ngood'
+  - 'goodsharedtampered\n'
+         ^
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/check.test.ts:68:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'goodcat: outside: No such file or directory\ngood',
+    expected: 'goodsharedtampered\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/check.test.ts:73:1
+✖ a check in a linked git worktree cannot reach the real repository (1288.409928ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /reached/. Input:
+  
+  'reached a repository\n'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/check.test.ts:88:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'reached a repository\n',
+    expected: /reached/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/check.test.ts:92:1
+✖ a tree that cannot be copied faithfully is unverified, not failed (1204.68377ms)
+  Error: cannot copy special file pipe
+      at walk (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/frozen-copy.ts:51:13)
+      at async freeze (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/frozen-copy.ts:10:20)
+      at async judge (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/check-runner.ts:17:18)
+      at async work (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:49:21)
+      at async execute (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:68:21)
+      at async Promise.all (index 0)
+      at async Object.wait (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:88:7)
+      at async within (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/support/lab.ts:99:12)
+      at async TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/check.test.ts:96:17)
+      at async Test.run (node:internal/test_runner/test:1125:7)

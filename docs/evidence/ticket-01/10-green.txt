@@ -1,0 +1,11 @@
+✔ a child cannot read or write outside its root (1451.449005ms)
+✔ a child cannot change git metadata, or files outside its scope, but can read them (1310.017913ms)
+✔ a child is given exactly the tools of its agent type, and finish (1255.892888ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4290.346638

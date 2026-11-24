@@ -1,0 +1,52 @@
+✔ a passing check makes the run done (1270.256519ms)
+✔ a failing check never gives done, whatever the child claims (1174.669604ms)
+✖ judging leaves the root unchanged, even when the check writes where it runs (1248.227033ms)
+✖ the check judges a frozen copy: a change to the root while it runs is not seen, and is never called done (1236.203908ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5175.887981
+
+✖ failing tests:
+
+test at test/check.test.ts:28:1
+✖ judging leaves the root unchanged, even when the check writes where it runs (1248.227033ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'tampered\n'
+  - 'good'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/check.test.ts:35:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'tampered\n',
+    expected: 'good',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/check.test.ts:39:1
+✖ the check judges a frozen copy: a change to the root while it runs is not seen, and is never called done (1236.203908ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'failed' !== 'passed'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/check.test.ts:51:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'passed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
