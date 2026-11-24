@@ -18,3 +18,8 @@
 ## Evidence
 
 ## Comments
+
+Decided by the user on 2026-11-24 (round 3):
+
+- This ticket fixes the private-file removal failure, failing test first: the run ends normally and the failure is recorded in the journal and the result. The gate exception does not cover this change. The retry at next start is ticket 04's.
+- Known limits of this ticket, fixed in 06: the default scope lets a child rewrite its check; no final scope comparison; a write through a pre-existing hard link changes a file outside the root.

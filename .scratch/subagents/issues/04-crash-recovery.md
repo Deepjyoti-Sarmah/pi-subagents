@@ -21,8 +21,15 @@
 Decided by the user on 2026-11-24:
 
 - A run without a recorded ending becomes `interrupted` after a crash, even if its check had passed.
-- The owner of a state directory is held by a kernel lock, on local disks only; network disks are refused. Suggested mechanism, not yet proved: a small helper around Linux `flock`, tested with a forced kill before it is adopted. Children must not inherit the lock.
+- The owner of a state directory is held by a kernel lock, on local disks only; network disks are refused. The mechanism is in the round 3 decision below. Children must not inherit the lock.
 - Resume is a new linked run from the last saved tree, and is refused if the tree has changed since.
 - If removing a private assignment file fails, the run ends normally, the failure is recorded in the journal and in the result, and removal is retried at the next start (recording is ticket 01's, the retry this ticket's).
 
 A torn final line is left in place and ignored, and a new segment is started: the journal is append-only, so nothing is truncated (coordinator's correction of the draft plan).
+
+Decided by the user on 2026-11-24 (round 3):
+
+- Lock: node opens a descriptor on the state directory itself; `/usr/bin/flock -n <fd>` locks it and exits; the kernel keeps the lock while node holds the descriptor. This replaces the earlier suggestion of a small helper. Children must not inherit the descriptor.
+- Required cases, all untested so far: missing `flock`, read-only and full directory, network disks, the directory being replaced, journal fencing.
+
+A coordinator probe on XFS (not gate evidence): for a file and a directory, one owner in 20 of 20 tries, a stopped owner was not overtaken, and SIGKILL freed the lock while a child lived. A leaked descriptor kept the lock held in 20 of 20. Unlinking a lock file allowed a second owner (one run), which is why the directory itself is locked.

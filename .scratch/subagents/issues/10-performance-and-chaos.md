@@ -15,3 +15,8 @@
 ## Evidence
 
 ## Comments
+
+Decided by the user on 2026-11-24 (round 3):
+
+- Measure after 07 and 09, then the user approves the limits.
+- Disk-full and out-of-memory cases use injected faults, never real ones on this machine. Real out-of-memory behaviour stays unproved, and the evidence must say so.
