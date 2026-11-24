@@ -1,0 +1,36 @@
+Every mutant that survived or crashed, by the first six digits of its key, and what was done about it.
+"Equivalent" below is argued from the code, not shown by a run.
+
+RULES, results-rules.jsonl (310260e): 613 run, 531 CAUGHT, 80 SURVIVED, 2 CRASH.
+Both CRASHes (a33e02, 4ed0f8) came from the runner, which read the error code out of the message; corrected, rerun: CAUGHT.
+
+Killed by tests of 23a723a (rerun: results-rules-23a723a.jsonl)
+any.ts     df2f62 15c1ba 87e593 abdfdd c4e03a
+purity.ts  fd8613 3143fc
+leaks.ts   bcdb8b fc7ce4 9d1709 5b7a3a 901438 ecac47 d36fba 997b16 1e33b0 aa6940 468653 f6a770 40dcb1 578fdb 66e787 6685fa 56b753
+project.ts b5eb46 abb302 4de39a c152e8 a75b70 c85d66 93a162 b76515
+files.ts   374a5e    imports.ts 65f758 d201d0    layers.ts 712d23
+tests.ts   003c45 20ba09 718bbd 6107b0 fe3bd1 f5b017 4f406c 6efce8 81dc79 6b651e 458e2e d6f581 ccd963 38aefc
+A fault of the rule, fixed in 23a723a: 013ed2 (leaks.ts:25, an any beside a type parameter was not seen).
+The condition was removed in 23a723a, as no reader can tell it from true: 1d2ca7 459ed5 6ae8e2 1dfdf2 90863e dc8258 350cdf ea38d9 d001ff 720b19 (tests.ts).
+  Only functions and TestContext methods of the pinned test.d.ts have those names; JSDoc signatures exist only in JavaScript; the
+  declaration of an arrow's signature is the arrow; a declaration file holds no calls; a symbol of another node is a skip function only
+  where it is named, which is refused anyway.
+
+Killed by tests of de2456c (rerun: results-rules-de2456c.jsonl): f5decd 011638, 4cb522 c11f52. Removed there: 7fcae9 (isMetaProperty).
+
+Equivalent (14; a key before "was" is of 23a723a or de2456c)
+ba092d any.ts:24       a parameter without a type and an initializer has no expression but its name
+8ee897 any.ts:13       index < 0 is the callee; a callee of type any has a signature without parameters, so findParameter gives undefined
+42db9c layers.ts:39    includes(null) is false
+8bfa39 rules.ts:36     every name derives from the one root, so a link in it is in all; the test of a linked project passes either way
+8419fc leaks.ts:25     the early return is for speed
+3e9bd1 leaks.ts:112    some() over nothing is false (was 4b2b66)
+e164b5 leaks.ts:116    some() over nothing is false (was c400a6)
+6c9c9e project.ts:18   a cache, for memory (was 506583)
+30b821 project.ts:50   no other expression has these parents; literals are excluded before (was 57d65e)
+7d83e8 project.ts:51   isPartOfTypeNode and isInType cover type references (was 5818d9)
+e803db project.ts:53   a method's name has a function type and no contextual type, and its symbol is local (was d3373e)
+f24c6c project.ts:56   a namespace alias leads to a file, which is not ambient, and its type is not any when it resolves (was 0d47bc)
+f3f11d purity.ts:59    as a name, it has been returned by isNameOnly
+9f7635 tests.ts:50     found is never reset, so stopping early is for speed (was 27a5fd)
