@@ -8,6 +8,10 @@ done=[json.loads(l) for l in open(log)] if os.path.exists(log) else []
 keys={x['key'] for x in done}; hits={}
 for x in done:
     if x['result']=='CAUGHT': hits.setdefault(x['file'],{}).setdefault(x['why'][0],0); hits[x['file']][x['why'][0]]+=1
+import fcntl
+lock=open(f'{work}/lock-{kind}','w')
+try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+except OSError: print('another job runs',kind); sys.exit(96)
 snap=f'{work}/snap-{kind}'; d=f'{work}/w-{kind}'
 def line(m): # where the mutant differs
     a=open(f'{snap}/{m["file"]}').read(); b=m['text']; i=next((i for i,(x,y) in enumerate(zip(a,b)) if x!=y),min(len(a),len(b))); return a.count('\n',0,i)+1
