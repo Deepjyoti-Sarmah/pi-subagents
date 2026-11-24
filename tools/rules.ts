@@ -1,6 +1,7 @@
 // Mechanical checks for the rules marked [checked] in CODE_STYLE.md, TESTING.md and ARCHITECTURE.md.
 import fs from "node:fs";
 import path from "node:path";
+import { Refusal } from "./ledger/refusal.ts";
 import { checkNoAny } from "./rules/any.ts";
 import { checkEveryFileIsChecked, checkPackageFile } from "./rules/files.ts";
 import { checkNoCycles, readImports } from "./rules/imports.ts";
@@ -31,6 +32,7 @@ function checkProject(root: string): Violation[] {
 }
 
 function checkAndPrint(directory: string): void {
+  if (!fs.existsSync(directory)) throw new Refusal("no such directory");
   const root = fs.realpathSync(path.resolve(directory));
   const violations = checkProject(root);
   for (const { file, line, rule, message } of violations) console.log(`${path.join(directory, file)}:${line} [${rule}] ${message}`);
@@ -39,4 +41,12 @@ function checkAndPrint(directory: string): void {
 }
 
 const directories = process.argv.slice(2);
-for (const directory of directories.length > 0 ? directories : [path.dirname(import.meta.dirname)]) checkAndPrint(directory);
+for (const directory of directories.length > 0 ? directories : [path.dirname(import.meta.dirname)]) {
+  try {
+    checkAndPrint(directory);
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    console.error(`refused: ${directory}: ${error.message}`);
+    process.exitCode = 1;
+  }
+}

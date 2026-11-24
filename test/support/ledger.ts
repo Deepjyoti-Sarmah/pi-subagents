@@ -54,6 +54,13 @@ export function recordRedThenGreen(cwd: string, ...options: string[]): void {
 export const gate = (cwd: string) => runLedger(cwd, "gate", "--ticket", "01");
 export const review = (cwd: string, actor: string, verdict: string, shell = "true") => record(cwd, "review", shell, "--actor", actor, "--verdict", verdict, "--label", "review");
 
+/** Approved first, so a refusal has a cause other than a missing approval. */
+export function approveThenGate(cwd: string, ticket = "01") {
+  const approval = record(cwd, "review", "true", "--actor", "reviewer", "--verdict", "approve", "--label", "review", "--ticket", ticket);
+  assert.equal(approval.status, 0, approval.output);
+  return runLedger(cwd, "gate", "--ticket", ticket);
+}
+
 export function assertPasses(result: { status: number | null; output: string }): void {
   assert.equal(result.status, 0, result.output);
 }

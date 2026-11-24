@@ -12,7 +12,10 @@ A statement by an agent, including the author of this file, is a claim. Evidence
 - One ledger serves every worktree. Deleting it leaves 0 entries, which `verify` alone accepts. The guard is `verify --contains <head>`, with a head saved by someone else before.
 
 ## The gate
-`gate --ticket` passes only if the working tree is clean and equals the commit; the last run of every label is a green on exactly that tree; an earlier red of the same command in the same directory ran on another tree; and no recorded mutant's last run survived. Test files that existed at a red and differ at the green are printed and need an approval. A rejection blocks. Both are lifted only by a later approval of this tree by an actor that recorded no red or green for the ticket.
+`gate --ticket` passes only if the working tree is clean and equals the commit; the last run of every label is a green on exactly that tree; an earlier red of the same command in the same directory ran on another tree; and no recorded mutant's last run survived. Test files that existed at a red and differ at the green are printed for the reviewer.
+
+It also always needs an approval: the latest `review` of exactly that tree must approve, by an actor that recorded no red or green for the ticket. An approval of an earlier tree does not count. A later rejection blocks, on this tree or another one of the ticket, until this tree is approved again. An implementor's own later approval replaces the reviewer's, and so closes the gate.
+A red or green marks an implementor, because those runs are the proof under review. A mutant does not, because reviewers run their own; nor does work on another ticket. So a reviewer records what it reproduces as `review` (a reject may record a failing command), never as `red` or `green`.
 
 ## Who may say what
 | Role | May | May not |
@@ -29,7 +32,9 @@ The gate and ledger also cannot see or stop:
 - direct edits by the same user, or code that calls the ledger's internal modules;
 - a file changed and restored while a command runs;
 - a mutant label that does not describe the mutation, a mutant run whose command never passes on the original, or mutants nobody ran;
-- missing reviews: an approval is required only after a rejection or a changed test; the integrator must ask for it;
+- an implementor that recorded only mutants, or wrote code and recorded nothing, approving under its own name;
+- a worthless review: the command may be `true`, and an approval may come before the last green of the same tree;
+- one reviewer overriding another: any independent later approval of the tree lifts a rejection;
 - tools in older worktrees: they cannot read version 2 entries and refuse, so they must be rebased. Before the first version 2 entry they can still forge old-format ones;
 - an entry left half written by SIGKILL or power loss: `verify` refuses the ledger until a person repairs it.
 

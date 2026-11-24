@@ -49,7 +49,9 @@ test("an old-format red needs an independent approval and an old-format green ne
   assertPasses(review(repo, "reviewer", "approve"));
   assertRefused(gate(repo));
   recordRedThenGreenAfterRed(repo);
-  assertRefused(gate(repo));
+  const refused = gate(repo);
+  assertRefused(refused);
+  assert.match(refused.output, /test files unknown/);
   assertPasses(review(repo, "reviewer", "approve"));
   assertPasses(gate(repo));
 });

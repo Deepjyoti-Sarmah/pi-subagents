@@ -3,7 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
-import type { Project, Violation } from "./project.ts";
+import { Refusal } from "../ledger/refusal.ts";
+import { type Project, readProjectFile, type Violation } from "./project.ts";
 
 const NOT_SOURCE = new Set(["node_modules", "prototype", "docs"]);
 const Versions = Type.Record(Type.String(), Type.String());
@@ -27,8 +28,17 @@ export function checkEveryFileIsChecked({ root, files }: Project): Violation[] {
   });
 }
 
+function readPackageFile(root: string): unknown {
+  const text = readProjectFile(root, "package.json");
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Refusal("package.json is malformed");
+  }
+}
+
 export function checkPackageFile(root: string): Violation[] {
-  const content: unknown = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  const content = readPackageFile(root);
   const violation = (message: string): Violation => ({ file: "package.json", line: 1, rule: "dependencies", message });
   if (!Value.Check(PackageFile, content)) return [violation("package.json is malformed")];
   const runtime = Object.keys({ ...content.dependencies, ...content.optionalDependencies }).map((name) => violation(`runtime dependency ${name}`));

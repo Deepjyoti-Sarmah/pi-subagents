@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { LEDGER, assertRefused, commit, createRepository, gate, ledgerFile, record, runLedger } from "../support/ledger.ts";
+import { LEDGER, approveThenGate, assertRefused, commit, createRepository, ledgerFile, record, runLedger } from "../support/ledger.ts";
 
 test("a red run is accepted when the command fails for the stated reason", (t) => {
   const repo = createRepository(t);
@@ -78,7 +78,7 @@ test("concurrent writers lose and corrupt nothing", async (t) => {
 test("the gate needs a red, then a green of the same command on changed code", (t) => {
   const repo = createRepository(t);
   const check = "grep -q fixed code.txt || { echo not fixed; exit 1; }";
-  const gate = () => runLedger(repo, "gate", "--ticket", "01");
+  const gate = () => approveThenGate(repo);
   assert.equal(record(repo, "red", check, "--expect", "not fixed").status, 0);
   assertRefused(gate());
   fs.writeFileSync(path.join(repo, "code.txt"), "fixed");
@@ -92,7 +92,7 @@ test("the gate needs a red, then a green of the same command on changed code", (
 test("the gate refuses a green that never had a red", (t) => {
   const repo = createRepository(t);
   assert.equal(record(repo, "green", "true").status, 0);
-  assertRefused(runLedger(repo, "gate", "--ticket", "01"));
+  assertRefused(approveThenGate(repo));
 });
 
 test("stored command output that was altered is detected", (t) => {
@@ -120,7 +120,7 @@ test("the gate refuses a test that turned green without any code change", (t) =>
   const flaky = "test -f .git/ran || { touch .git/ran; echo unlucky; exit 1; }";
   assert.equal(record(repo, "red", flaky, "--expect", "unlucky").status, 0);
   assert.equal(record(repo, "green", flaky).status, 0);
-  assertRefused(runLedger(repo, "gate", "--ticket", "01"));
+  assertRefused(approveThenGate(repo));
 });
 
 test("a run that changes the code it describes is refused", (t) => {

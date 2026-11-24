@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { Refusal } from "../ledger/refusal.ts";
 
 export type Violation = { file: string; line: number; rule: string; message: string };
 export type Report = (node: ts.Node, rule: string, message: string) => void;
@@ -21,9 +22,16 @@ function createHost(options: ts.CompilerOptions): ts.CompilerHost {
   return host;
 }
 
+/** Reads a file that every project has. */
+export function readProjectFile(root: string, name: string): string {
+  if (!fs.existsSync(path.join(root, name))) throw new Refusal(`${name} is missing`);
+  return fs.readFileSync(path.join(root, name), "utf8");
+}
+
 export function loadProject(root: string): Project {
   const configPath = path.join(root, "tsconfig.json");
-  const config: unknown = ts.parseConfigFileTextToJson(configPath, fs.readFileSync(configPath, "utf8")).config;
+  const { config, error }: { config?: unknown; error?: ts.Diagnostic } = ts.parseConfigFileTextToJson(configPath, readProjectFile(root, "tsconfig.json"));
+  if (error !== undefined) throw new Refusal("tsconfig.json is malformed");
   const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root, undefined, configPath);
   const program = ts.createProgram(parsed.fileNames, parsed.options, createHost(parsed.options));
   const isOurs = (file: ts.SourceFile) => /^(src|test|tools)\//.test(path.relative(root, file.fileName)) && !file.isDeclarationFile;

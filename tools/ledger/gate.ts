@@ -32,17 +32,23 @@ function listSurvivors(entries: Entry[]): string[] {
   return [...latest.values()].filter((entry) => entry.exitCode === 0).map((entry) => entry.label);
 }
 
-/** Actor names are claims, so this stops mistakes, not impersonation. */
-function findApproval(entries: Entry[], tree: string): number {
+/**
+ * Why this tree is not approved, or null. The latest review of the tree decides. Reds and greens are the proof under
+ * review, so whoever recorded one is an implementor. Mutants are not: reviewers run their own. Actor names are claims,
+ * so this stops mistakes, not impersonation.
+ */
+function findReviewProblem(entries: Entry[], tree: string): string | null {
   const implementors = new Set(entries.filter((entry) => entry.kind === "red" || entry.kind === "green").map((entry) => entry.actor));
-  return entries.findLastIndex((entry) => isCurrent(entry) && entry.verdict === "approve" && entry.tree === tree && !implementors.has(entry.actor));
+  const reviews = entries.filter(isCurrent).filter((entry) => entry.kind === "review");
+  const position = reviews.findLastIndex((review) => review.tree === tree);
+  const latest = reviews[position];
+  if (latest === undefined) return "no review of this tree";
+  if (latest.verdict !== "approve") return `the latest review of this tree, by ${latest.actor}, is a reject`;
+  if (implementors.has(latest.actor)) return `the latest review of this tree is not independent: ${latest.actor} recorded a red or green`;
+  return reviews.slice(position + 1).some((review) => review.verdict === "reject") ? "another tree of this ticket was rejected after this one was approved" : null;
 }
 
-function findRejection(entries: Entry[]): number {
-  return entries.findLastIndex((entry) => isCurrent(entry) && entry.verdict === "reject");
-}
-
-/** Throws unless every label of the ticket is proven on the committed tree and nothing blocks it. */
+/** Throws unless every label of the ticket is proven on the committed tree and that tree is approved. */
 export function requireMergeable(ticket: string, all: Entry[]): void {
   const { tree } = describeSubject();
   if (tree !== readCommittedTree()) throw new Refusal("the working tree differs from the commit, so it is not what would be merged");
@@ -60,11 +66,9 @@ export function requireMergeable(ticket: string, all: Entry[]): void {
   }
   for (const name of changedTests) console.log(`changed between red and green: ${name}`);
 
-  const approval = findApproval(entries, tree);
-  const rejection = findRejection(entries);
-  if (changedTests.size > 0 && approval < 0) problems.push("tests changed between red and green, and nobody but the implementor approved this tree");
-  if (rejection > approval) problems.push("a rejecting review has no later approval of this tree by anyone but the implementor");
+  const reviewProblem = findReviewProblem(entries, tree);
+  if (reviewProblem !== null) problems.push(reviewProblem);
   for (const label of listSurvivors(entries)) problems.push(`mutant ${label} survived`);
   if (problems.length > 0) throw new Refusal(problems.join("; "));
-  console.log(`ticket ${ticket}: every label has red then green on tree ${tree}; ${approval < 0 ? "not reviewed" : "approved"}`);
+  console.log(`ticket ${ticket}: every label has red then green on tree ${tree}, and an independent approval`);
 }

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { CHECK, assertPasses, assertRefused, change, commit, createRepository, gate, record, recordRedThenGreen, recordRedThenGreenAfterRed, review } from "../support/ledger.ts";
+import { CHECK, approveThenGate, assertPasses, assertRefused, change, commit, createRepository, gate, record, recordRedThenGreen, recordRedThenGreenAfterRed, review } from "../support/ledger.ts";
 
-test("the gate reports a test changed between red and green and needs an independent approval of it", (t) => {
+test("the gate reports a test changed between red and green and lets an independent approval accept it", (t) => {
   for (const file of ["test/a.txt", "src/a.test.ts", "package.json"]) {
     const repo = createRepository(t);
     change(repo, file, "strong");
@@ -34,7 +34,7 @@ test("a second red cannot hide that a test was weakened after the first", (t) =>
   change(repo, "test/a.txt", "weak");
   assertPasses(record(repo, "red", CHECK, "--expect", "not fixed"));
   recordRedThenGreenAfterRed(repo);
-  assertRefused(gate(repo));
+  assert.match(gate(repo).output, /changed between red and green: test\/a\.txt/);
 });
 
 test("a deleted test is reported, an added test is not", (t) => {
@@ -44,10 +44,12 @@ test("a deleted test is reported, an added test is not", (t) => {
   assertPasses(record(repo, "red", CHECK, "--expect", "not fixed"));
   change(repo, "test/b.txt", "new");
   recordRedThenGreenAfterRed(repo);
-  assertPasses(gate(repo));
+  const added = approveThenGate(repo);
+  assertPasses(added);
+  assert.doesNotMatch(added.output, /changed between/);
   fs.rmSync(path.join(repo, "test/a.txt"));
   recordRedThenGreenAfterRed(repo);
-  assertRefused(gate(repo));
+  assert.match(gate(repo).output, /changed between red and green: test\/a\.txt/);
 });
 
 test("an approval counts only for the tree it ran on", (t) => {
@@ -86,6 +88,11 @@ test("a rejection outlives the tree it was made on", (t) => {
   change(repo, "code.txt", "fixed again");
   commit(repo);
   assertPasses(record(repo, "green", CHECK));
+  assertPasses(review(repo, "reviewer", "approve"));
+  assertPasses(gate(repo));
+  change(repo, "code.txt", "fixed, rejected elsewhere");
+  assertPasses(review(repo, "reviewer", "reject"));
+  change(repo, "code.txt", "fixed again");
   assertRefused(gate(repo));
 });
 
@@ -97,4 +104,73 @@ test("a review needs a verdict, an approval needs a passing command, and only re
   assertRefused(review(repo, "reviewer", "reject", "exit 127"));
   assertRefused(record(repo, "green", "true", "--verdict", "approve"));
   assertPasses(review(repo, "reviewer", "approve"));
+});
+
+test("the gate refuses a ticket that nobody approved", (t) => {
+  const repo = createRepository(t);
+  recordRedThenGreen(repo);
+  const refused = gate(repo);
+  assertRefused(refused);
+  assert.match(refused.output, /no review of this tree/);
+  assertPasses(review(repo, "reviewer", "approve"));
+  assertPasses(gate(repo));
+});
+
+test("an approval of an earlier tree does not count, even when nothing else changed", (t) => {
+  const repo = createRepository(t);
+  recordRedThenGreen(repo);
+  assertPasses(review(repo, "reviewer", "approve"));
+  change(repo, "notes.txt", "x");
+  commit(repo);
+  assertPasses(record(repo, "green", CHECK));
+  assert.match(gate(repo).output, /^refused: no review of this tree$/m);
+});
+
+test("an approval of another ticket does not count", (t) => {
+  const repo = createRepository(t);
+  recordRedThenGreen(repo);
+  assertPasses(record(repo, "review", "true", "--actor", "reviewer", "--verdict", "approve", "--ticket", "02"));
+  assertRefused(gate(repo));
+  assertPasses(review(repo, "reviewer", "approve"));
+  assertPasses(gate(repo));
+});
+
+test("only the latest review of the tree counts, whoever made the others", (t) => {
+  const repo = createRepository(t);
+  recordRedThenGreen(repo);
+  assertPasses(review(repo, "reviewer", "reject"));
+  assertPasses(review(repo, "reviewer", "approve"));
+  assertPasses(gate(repo));
+  assertPasses(review(repo, "reviewer2", "reject"));
+  assert.match(gate(repo).output, /refused: .*reject/);
+  assertPasses(review(repo, "reviewer", "approve"));
+  assertPasses(gate(repo));
+  assertPasses(review(repo, "a1", "approve"));
+  assert.match(gate(repo).output, /refused: .*a1 recorded a red or green/);
+});
+
+test("a red or a green makes its actor an implementor, even when recorded after the approval", (t) => {
+  const byRed = createRepository(t);
+  assertPasses(record(byRed, "red", CHECK, "--expect", "not fixed", "--actor", "red-only"));
+  recordRedThenGreenAfterRed(byRed);
+  assertPasses(review(byRed, "red-only", "approve"));
+  assertRefused(gate(byRed));
+  const byGreen = createRepository(t);
+  recordRedThenGreen(byGreen);
+  assertPasses(review(byGreen, "reviewer", "approve"));
+  assertPasses(gate(byGreen));
+  assertPasses(record(byGreen, "green", CHECK, "--actor", "reviewer"));
+  assertRefused(gate(byGreen));
+});
+
+test("a reviewer's own mutants, reproductions and work on other tickets do not disqualify it", (t) => {
+  const repo = createRepository(t);
+  recordRedThenGreen(repo);
+  change(repo, "code.txt", "broken");
+  assertPasses(record(repo, "mutant", CHECK, "--expect", "not fixed", "--label", "m1", "--actor", "reviewer"));
+  change(repo, "code.txt", "fixed");
+  assertPasses(record(repo, "green", "true", "--actor", "reviewer", "--ticket", "02"));
+  assertPasses(review(repo, "reviewer", "reject", "echo reproduced; exit 1"));
+  assertPasses(review(repo, "reviewer", "approve", CHECK));
+  assertPasses(gate(repo));
 });

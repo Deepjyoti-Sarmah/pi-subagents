@@ -41,3 +41,25 @@ test("rejects a link, because the code behind it is not read", (t) => {
   fs.symlinkSync(path.join(base, "docs"), path.join(base, "src/linked"));
   assert.match(runRules([base]).output, /src\/linked:1 \[unchecked-file\]/);
 });
+
+test("a directory that is not a project is refused, and the other directories are still checked", (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-"));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const good = path.join(base, "good");
+  fs.mkdirSync(good);
+  writeProject(good, clean);
+  const broken = ["package.json", "tsconfig.json"].flatMap((file) => ["missing", "malformed"].map((fault): [string, string, string] => [path.join(base, `${fault}-${file}`), file, fault]));
+  for (const [directory, file, fault] of broken) {
+    fs.mkdirSync(directory);
+    writeProject(directory, clean);
+    if (fault === "missing") fs.rmSync(path.join(directory, file));
+    else fs.writeFileSync(path.join(directory, file), "{");
+  }
+  const absent = path.join(base, "absent");
+  const result = runRules([...broken.map(([directory]) => directory), absent, good]);
+  assert.equal(result.status, 1);
+  for (const [directory, file, fault] of broken) assert.ok(result.output.includes(`refused: ${directory}: ${file} is ${fault}`), result.output);
+  assert.ok(result.output.includes(`refused: ${absent}: no such directory`), result.output);
+  assert.ok(result.output.includes(`${good}: rules ok`), result.output);
+  assert.doesNotMatch(result.output, /^ +at /m);
+});
