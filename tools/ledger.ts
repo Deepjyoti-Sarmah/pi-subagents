@@ -32,9 +32,16 @@ function runSubcommand(name: string | undefined, args: string[]): void {
   }
 }
 
+/** The file system and the command line are outside the tool, so an error from them is no fault in it. */
+function isRefusal(error: unknown): error is Error {
+  if (!(error instanceof Error)) return false;
+  if (error instanceof Refusal || "syscall" in error) return true;
+  return "code" in error && typeof error.code === "string" && error.code.startsWith("ERR_PARSE_ARGS_");
+}
+
 try {
   runSubcommand(process.argv[2], process.argv.slice(3));
 } catch (error) {
-  console.error(error instanceof Refusal ? `refused: ${error.message}` : error);
+  console.error(isRefusal(error) ? `refused: ${error.message}` : error);
   process.exitCode = 1;
 }

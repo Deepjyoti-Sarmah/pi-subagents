@@ -191,7 +191,7 @@ for (const where of ["hooks", "elsewhere"]) {
   });
 }
 
-test("no hook and no file system monitor runs while the tree is hashed", (t) => {
+test("no hook file and no core.fsmonitor program of the repository runs while the tree is hashed", (t) => {
   const repo = createRepository(t);
   const marker = path.join(repo, ".git", "ran");
   recordRedThenGreen(repo);

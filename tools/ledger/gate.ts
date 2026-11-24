@@ -50,8 +50,8 @@ function findReviewProblem(entries: Entry[], tree: string): string | null {
 
 /** Throws unless every label of the ticket is proven on the committed tree and that tree is approved. */
 export function requireMergeable(ticket: string, all: Entry[]): void {
-  const { tree } = describeSubject();
-  if (tree !== readCommittedTree()) throw new Refusal("the working tree differs from the commit, so it is not what would be merged");
+  const { commit, tree } = describeSubject();
+  if (tree !== readCommittedTree(commit)) throw new Refusal("the working tree differs from the commit, so it is not what would be merged");
   const entries = all.filter((entry) => entry.ticket === ticket);
   const runs = entries.filter((entry) => entry.kind === "red" || entry.kind === "green");
   if (runs.length === 0) throw new Refusal(`ticket ${ticket} has no evidence`);

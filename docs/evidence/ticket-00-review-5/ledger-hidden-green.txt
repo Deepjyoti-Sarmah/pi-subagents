@@ -1,0 +1,180 @@
+$ node --test --test-reporter=tap test/tools/ledger-hidden.test.ts   (working tree on 639f401)
+TAP version 13
+# Subtest: a hook configured by the repository cannot drop a file from the tree
+ok 1 - a hook configured by the repository cannot drop a file from the tree
+  ---
+  duration_ms: 3297.509807
+  type: 'test'
+  ...
+# Subtest: a hook configured by the worktree cannot drop a file from the tree
+ok 2 - a hook configured by the worktree cannot drop a file from the tree
+  ---
+  duration_ms: 2937.674906
+  type: 'test'
+  ...
+# Subtest: a hook configured by an included file cannot drop a file from the tree
+ok 3 - a hook configured by an included file cannot drop a file from the tree
+  ---
+  duration_ms: 2907.83538
+  type: 'test'
+  ...
+# Subtest: a hook configured by the user cannot drop a file from the tree
+ok 4 - a hook configured by the user cannot drop a file from the tree
+  ---
+  duration_ms: 2929.244694
+  type: 'test'
+  ...
+# Subtest: a filter program does not run, and a file that names one is refused
+ok 5 - a filter program does not run, and a file that names one is refused
+  ---
+  duration_ms: 1044.858584
+  type: 'test'
+  ...
+# Subtest: the tree is the real one under core.splitIndex and index.skipHash
+ok 6 - the tree is the real one under core.splitIndex and index.skipHash
+  ---
+  duration_ms: 2988.70682
+  type: 'test'
+  ...
+# Subtest: the empty commit that git makes under core.splitIndex and index.skipHash does not pass
+ok 7 - the empty commit that git makes under core.splitIndex and index.skipHash does not pass
+  ---
+  duration_ms: 2516.067731
+  type: 'test'
+  ...
+# Subtest: the tree is the real one under core.splitIndex and feature.manyFiles
+ok 8 - the tree is the real one under core.splitIndex and feature.manyFiles
+  ---
+  duration_ms: 3625.315263
+  type: 'test'
+  ...
+# Subtest: the empty commit that git makes under core.splitIndex and feature.manyFiles does not pass
+ok 9 - the empty commit that git makes under core.splitIndex and feature.manyFiles does not pass
+  ---
+  duration_ms: 2736.482512
+  type: 'test'
+  ...
+# Subtest: a tree that does not hold the files that were added is refused
+ok 10 - a tree that does not hold the files that were added is refused
+  ---
+  duration_ms: 4130.823774
+  type: 'test'
+  ...
+# Subtest: a tree without files is refused
+ok 11 - a tree without files is refused
+  ---
+  duration_ms: 3594.621205
+  type: 'test'
+  ...
+# Subtest: a commit graph cannot give a commit another tree
+ok 12 - a commit graph cannot give a commit another tree
+  ---
+  duration_ms: 3354.561053
+  type: 'test'
+  ...
+# Subtest: the user's own attributes are ignored
+ok 13 - the user's own attributes are ignored
+  ---
+  duration_ms: 2551.509478
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a file in a directory that cannot be listed
+ok 14 - what git cannot add is refused: a file in a directory that cannot be listed
+  ---
+  duration_ms: 4697.823023
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a tracked directory that cannot be listed
+ok 15 - what git cannot add is refused: a tracked directory that cannot be listed
+  ---
+  duration_ms: 4906.633184
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a directory named .git
+ok 16 - what git cannot add is refused: a directory named .git
+  ---
+  duration_ms: 3758.503297
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a file named .git
+ok 17 - what git cannot add is refused: a file named .git
+  ---
+  duration_ms: 3407.416803
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a named pipe
+ok 18 - what git cannot add is refused: a named pipe
+  ---
+  duration_ms: 3836.446675
+  type: 'test'
+  ...
+# Subtest: what info/exclude ignores is outside the tree, whatever it is
+ok 19 - what info/exclude ignores is outside the tree, whatever it is
+  ---
+  duration_ms: 3638.312344
+  type: 'test'
+  ...
+# Subtest: what core.excludesFile ignores is outside the tree, whatever it is
+ok 20 - what core.excludesFile ignores is outside the tree, whatever it is
+  ---
+  duration_ms: 4076.521139
+  type: 'test'
+  ...
+# Subtest: what the user's ignore file ignores is outside the tree, whatever it is
+ok 21 - what the user's ignore file ignores is outside the tree, whatever it is
+  ---
+  duration_ms: 5419.917602
+  type: 'test'
+  ...
+# Subtest: an ignored pipe, and a tracked file among ignored ones, do not stop a run
+ok 22 - an ignored pipe, and a tracked file among ignored ones, do not stop a run
+  ---
+  duration_ms: 5600.764424
+  type: 'test'
+  ...
+# Subtest: a directory whose name ends in white space keeps its name
+ok 23 - a directory whose name ends in white space keeps its name
+  ---
+  duration_ms: 1951.006987
+  type: 'test'
+  ...
+# Subtest: a run from a directory below the top lists every test file
+ok 24 - a run from a directory below the top lists every test file
+  ---
+  duration_ms: 1192.963279
+  type: 'test'
+  ...
+# Subtest: a ledger that cannot be written is refused without a stack trace
+ok 25 - a ledger that cannot be written is refused without a stack trace
+  ---
+  duration_ms: 3740.393737
+  type: 'test'
+  ...
+# Subtest: a ledger that is a directory is refused without a stack trace
+ok 26 - a ledger that is a directory is refused without a stack trace
+  ---
+  duration_ms: 4156.405277
+  type: 'test'
+  ...
+# Subtest: an unknown option is refused without a stack trace
+ok 27 - an unknown option is refused without a stack trace
+  ---
+  duration_ms: 3445.458551
+  type: 'test'
+  ...
+# Subtest: an option without its value is refused without a stack trace
+ok 28 - an option without its value is refused without a stack trace
+  ---
+  duration_ms: 2947.605739
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 95593.156409
+exit 0
