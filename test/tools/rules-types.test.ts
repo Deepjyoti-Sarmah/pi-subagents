@@ -4,6 +4,7 @@ const core = (text: string) => ({ "src/core/a.ts": text });
 const adapter = (text: string) => ({ "src/adapters/x/a.ts": text });
 
 const rejected: Rejected[] = [
+  ["a non-null expression", "no-assertion", adapter("export const f = (): string => process.argv[0]!;")],
   ["an any in a generic type literal", "no-any", adapter('type Box<T> = { v: T };\nexport const f = (x: Box<ReturnType<typeof JSON.parse>>): Box<number> => x;')],
   ["an any in an intersection", "no-any", adapter('export const f = (x: { a: ReturnType<typeof JSON.parse> } & { b: 1 }): { a: number } => x;')],
   ["an any in entries made a record", "no-any", adapter("export const f = (x: object): Record<string, number> => Object.fromEntries(Object.entries(x));")],

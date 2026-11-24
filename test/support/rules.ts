@@ -7,6 +7,8 @@ import { test } from "node:test";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const RULES = path.join(ROOT, "tools/rules.ts");
+/** A check that never ends must fail its own assertion. */
+const TIMEOUT = 300_000;
 export const TEST_HEADER = 'import assert from "node:assert/strict";\nimport { test } from "node:test";\n';
 
 export type Files = Record<string, string>;
@@ -43,7 +45,7 @@ function checkProjects(projects: Files[]): string[][] {
       writeProject(directory, files);
       return directory;
     });
-    const { stdout, stderr } = spawnSync(process.execPath, [RULES, ...directories], { encoding: "utf8" });
+    const { stdout, stderr } = spawnSync(process.execPath, [RULES, ...directories], { encoding: "utf8", timeout: TIMEOUT });
     return directories.map((directory) => {
       const lines = stdout.split("\n").filter((line) => line.startsWith(`${directory}/`) || line.startsWith(`${directory}:`));
       if (lines.length === 1 && lines[0]?.endsWith("rules ok") === true) return ["clean"];
@@ -56,7 +58,7 @@ function checkProjects(projects: Files[]): string[][] {
 }
 
 export function runRules(args: string[], cwd: string = ROOT, tool: string = RULES): { status: number | null; output: string } {
-  const result = spawnSync(process.execPath, [tool, ...args], { encoding: "utf8", cwd });
+  const result = spawnSync(process.execPath, [tool, ...args], { encoding: "utf8", cwd, timeout: TIMEOUT });
   return { status: result.status, output: result.stdout + result.stderr };
 }
 

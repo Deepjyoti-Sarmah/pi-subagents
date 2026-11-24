@@ -24,6 +24,8 @@ const pairs = Object.entries(files).flatMap(([from, { file, mayImport }]) => Obj
 
 const rejected: Rejected[] = [
   ...pairs.filter((pair) => !pair.isAllowed).map((pair): Rejected => [`${pair.name} (table)`, "layers", pair.files]),
+  ["a feature importing another", "layers", { "src/features/x/a.ts": value, "src/features/y/a.ts": uses("../x/a.ts") }],
+  ["a package that is installed but that pi does not provide", "dependencies", { "src/adapters/x/a.ts": 'import ts from "typescript";\nexport const v = ts.version;' }],
   ["core re-exporting an adapter", "layers", { "src/adapters/x/a.ts": value, "src/core/b.ts": 'export { v } from "../adapters/x/a.ts";' }],
   ["core re-exporting everything from an adapter", "layers", { "src/adapters/x/a.ts": value, "src/core/b.ts": 'export * from "../adapters/x/a.ts";' }],
   ["core importing an adapter dynamically", "layers", { "src/adapters/x/a.ts": value, "src/core/b.ts": 'export const b = import("../adapters/x/a.ts");' }],
@@ -113,6 +115,8 @@ const rejected: Rejected[] = [
   impure("navigator", "export const a = navigator.userAgent;"),
   impure("Buffer", 'export const a = Buffer.from("x").length;'),
   impure("import.meta", "export const a = import.meta.url;"),
+  ["an imported symbol that another file only declares", "layers", { "src/core/b.ts": "export declare const brand: unique symbol;\nexport type Id = string & { readonly [brand]: 1 };\n", "src/core/a.ts": 'import { brand } from "./b.ts";\nexport const a = { [brand]: 1 };' }],
+  ["a renamed symbol that another file only declares", "layers", { "src/core/b.ts": "declare const brand: unique symbol;\nexport { brand as mark };\n", "src/core/a.ts": 'import { mark } from "./b.ts";\nexport const a: unknown = mark;' }],
   impure("an ambient declaration", "declare const clock: { now(): number };\nexport const a = clock.now();"),
   impure("AbortSignal.timeout", "export const a = AbortSignal.timeout(1);"),
   impure("Atomics.wait", "export const a = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1);"),
@@ -147,6 +151,7 @@ const accepted: Accepted[] = [
   ["core with a brand as an interface's method", core("declare const brand: unique symbol;\nexport interface X { [brand](): \"X\" }")],
   ["core with a brand as an interface's accessor", core("declare const brand: unique symbol;\nexport interface X { get [brand](): \"X\"; set [brand](x: \"X\") }")],
   ["core with a brand whose type is in parentheses", core("declare const brand: (unique symbol);\nexport type Id = string & { readonly [brand]: 1 };")],
+  ["core with another file's brand in a type", { "src/core/b.ts": "export declare const brand: unique symbol;\n", "src/core/a.ts": 'import { brand } from "./b.ts";\nimport { Type } from "typebox";\nexport const schema = Type.String();\nexport type Id = string & { readonly [brand]: 1 };\nexport interface Branded { readonly [brand]: true }' }],
   ["core with a branded type", core("declare const brand: unique symbol;\nexport type RunId = string & { readonly [brand]: \"RunId\" };\nexport interface Branded { readonly [brand]: true }\nexport type Key = typeof brand;")],
   ["core reading a property through a constant key", core('const k = "a";\nconst o = { a: 1 };\nexport const a = o[k];')],
   ["core implementing a global interface", core("export class A implements Iterable<number> {\n  *[Symbol.iterator](): Generator<number> { yield 1; }\n}")],

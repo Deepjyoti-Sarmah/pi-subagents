@@ -16,19 +16,32 @@ function isErased(member: ts.Declaration): boolean {
 }
 
 function isInType(node: ts.Node): boolean {
-  for (let parent = node.parent; parent !== undefined && !ts.isStatement(parent); parent = parent.parent) {
+  for (let parent = node.parent; parent !== undefined; parent = parent.parent) {
     if (ts.isExpressionWithTypeArguments(parent)) return !ts.isHeritageClause(parent.parent) ? false : parent.parent.token === ts.SyntaxKind.ImplementsKeyword || ts.isInterfaceDeclaration(parent.parent.parent);
-    if (ts.isTypeNode(parent) || ts.isPropertySignature(parent)) return true;
+    if (ts.isTypeNode(parent)) return true;
     if (ts.isComputedPropertyName(parent) && isErased(parent.parent)) return true;
   }
   return false;
 }
 
+function isAmbient(declaration: ts.Declaration): boolean {
+  return (ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient) !== 0;
+}
+
+function isFromLibrary(declaration: ts.Declaration): boolean {
+  return declaration.getSourceFile().isDeclarationFile;
+}
+
 /** A name that this project does not define: a library's global, an ambient declaration, or nothing at all. */
 function isGlobal(node: ts.Identifier, checker: ts.TypeChecker): boolean {
   const symbol = ts.isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node);
-  const declarations = symbol?.declarations ?? [];
-  return declarations.every((declaration) => (ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient) !== 0 || declaration.getSourceFile().isDeclarationFile);
+  if (symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0) return isImportedAmbient(symbol, checker);
+  return (symbol?.declarations ?? []).every((declaration) => isAmbient(declaration) || isFromLibrary(declaration));
+}
+
+/** What a library exports is for checkImport to judge; what this project only declares exists in no file. */
+function isImportedAmbient(alias: ts.Symbol, checker: ts.TypeChecker): boolean {
+  return checker.getAliasedSymbol(alias).declarations?.some((declaration) => isAmbient(declaration) && !isFromLibrary(declaration)) === true;
 }
 
 /** A branded type needs `declare const brand: unique symbol`. It makes nothing at run time, and each use of it as a value is still reported. */
