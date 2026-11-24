@@ -2,7 +2,7 @@
 # CAUGHT needs an ERR_ASSERTION whose message is not "no result"; a timeout, a crash or an error of another kind is CRASH, not caught.
 import json,os,re,shutil,signal,subprocess,sys,time
 W,mut,work,kind=sys.argv[1:5]; end=time.time()+float(sys.argv[5]) if len(sys.argv)>5 else 9e18
-here=os.path.dirname(os.path.abspath(__file__)); log=f'{here}/results-{kind}.jsonl'
+here=os.path.dirname(os.path.abspath(__file__)); log=f'{here}/results-{kind}{os.environ.get("RESULTS","")}.jsonl'
 M=[m for m in json.load(open(mut)) if ('rules' in m['file'])==(kind=='rules')]
 done=[json.loads(l) for l in open(log)] if os.path.exists(log) else []
 keys={x['key'] for x in done}; hits={}
@@ -41,7 +41,7 @@ def run(x):
         if name is None: continue
         body.append(l)
         if l.strip()!='...': continue
-        t=''.join(body); c=re.search(r"code: '?(\w+)",t); e=re.search(r'error: (?:\|-?\s*)?(.*(?:\n.*){0,2})',t)
+        t=''.join(body); k=re.search(r'^( *)error:',t,re.M); c=k and re.search(rf"^{k[1]}code: '?(\w+)",t,re.M); e=re.search(r'error: (?:\|-?\s*)?(.*(?:\n.*){0,2})',t)
         msg=re.sub(r'\s+',' ',e[1])[:200] if e else ''; code=c[1] if c else '?'
         if code=='ERR_ASSERTION' and 'no result' not in msg:
             os.killpg(p.pid,signal.SIGTERM); p.stdout.close(); p.wait(); return [x,name,msg],None
