@@ -148,3 +148,30 @@ test("the gate sees a change outside the directory it is run in", (t) => {
   change(repo, "code.txt", "reverted");
   assertRefused(approveThenGate(path.join(repo, "sub")));
 });
+
+test("a red on the gated tree is no proof, though an earlier red had the same command", (t) => {
+  const repo = createRepository(t);
+  const shell = "echo boom; exit 1";
+  assertPasses(record(repo, "red", shell, "--expect", "boom"));
+  recordRedThenGreen(repo);
+  assertPasses(approveThenGate(repo));
+  assertPasses(record(repo, "red", shell, "--expect", "boom"));
+  const refused = approveThenGate(repo);
+  assertRefused(refused);
+  assert.match(refused.output, /c1: its last run is not a green/);
+});
+
+test("the gate names the test files that changed, package.json among them, and no other file", (t) => {
+  const repo = createRepository(t);
+  for (const name of ["package.json", "sub/package.json", "test/a.ts", "a.spec.ts", "src/a.ts", "package.json.txt"]) change(repo, name, "one");
+  commit(repo);
+  assertPasses(record(repo, "red", CHECK, "--expect", "not fixed"));
+  for (const name of ["package.json", "sub/package.json", "test/a.ts", "a.spec.ts", "src/a.ts", "package.json.txt"]) change(repo, name, "two");
+  change(repo, "code.txt", "fixed");
+  commit(repo);
+  assertPasses(record(repo, "green", CHECK));
+  const result = approveThenGate(repo);
+  assertPasses(result);
+  const named = result.output.split("\n").filter((line) => line.startsWith("changed between"));
+  assert.deepEqual(named, ["a.spec.ts", "package.json", "sub/package.json", "test/a.ts"].map((name) => `changed between red and green: ${name}`));
+});

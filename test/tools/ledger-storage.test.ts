@@ -175,3 +175,28 @@ test("an entry that was only partly written is detected", (t) => {
     assert.match(result.output, /the last entry is incomplete/);
   }
 });
+
+test("output is never written through a link that already has the temporary name", (t) => {
+  const repo = createRepository(t);
+  assertPasses(record(repo, "green", "true"));
+  const victim = path.join(repo, ".git/victim");
+  fs.writeFileSync(victim, "untouched");
+  const hash = createHash("sha256").update("planted\n").digest("hex");
+  const plant = `ln -s "$PWD/.git/victim" .git/evidence/outputs/.${hash}.$$; exec "$@"`; // the process keeps its number
+  const result = spawnSync("sh", ["-c", plant, "sh", process.execPath, LEDGER, "run", "--actor", "a1", "--ticket", "01", "--kind", "green", "--label", "c1", "--", "echo", "planted"], { cwd: repo, encoding: "utf8" });
+  assertRefused({ status: result.status, output: result.stdout + result.stderr });
+  assert.equal(fs.readFileSync(victim, "utf8"), "untouched");
+  assertPasses(runLedger(repo, "verify"));
+});
+
+test("an entry and the directories that name it are on disk before it is reported", (t) => {
+  const repo = createRepository(t);
+  const preload = path.join(repo, ".git/preload.mjs");
+  fs.writeFileSync(preload, 'import fs from "node:fs";\nconst sync = fs.fsyncSync;\nfs.fsyncSync = (file) => { sync(file); fs.appendFileSync(process.env.SYNCED, `${fs.readlinkSync(`/proc/self/fd/${file}`)}\\n`); };\n');
+  const synced = path.join(repo, ".git/synced");
+  const result = spawnSync(process.execPath, ["--import", preload, LEDGER, "run", "--actor", "a1", "--ticket", "01", "--kind", "green", "--label", "c1", "--", "true"], { cwd: repo, encoding: "utf8", env: { ...process.env, SYNCED: synced } });
+  assertPasses({ status: result.status, output: result.stdout + result.stderr });
+  const names = fs.readFileSync(synced, "utf8").trimEnd().split("\n").map((name) => path.relative(fs.realpathSync(repo), name).replace(/\.[0-9a-f]{64}\.\d+$/, "temporary"));
+  const output = [".git/evidence/outputs/temporary", ".git/evidence/outputs"];
+  assert.deepEqual(names, [...output, ...output, ".git/evidence/ledger.jsonl", ".git/evidence"]);
+});

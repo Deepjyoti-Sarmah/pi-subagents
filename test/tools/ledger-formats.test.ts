@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
 import { CHECK, assertPasses, assertRefused, change, commit, createRepository, gate, ledgerFile, record, recordRedThenGreenAfterRed, review, runLedger } from "../support/ledger.ts";
 
@@ -114,5 +115,58 @@ test("an old-format red or green makes its actor an implementor", (t) => {
     assert.match(refused.output, /not independent: a recorded a red or green/);
     assertPasses(review(repo, "reviewer", "approve"));
     assertPasses(gate(repo));
+  }
+});
+
+test("an old-format entry whose output is missing or altered is refused", (t) => {
+  const repo = createRepository(t);
+  installOldLedger(repo, `${OLD_ENTRY}\n`);
+  assertPasses(runLedger(repo, "verify"));
+  const [, outputHash = ""] = /"outputHash":"([0-9a-f]+)"/.exec(OLD_ENTRY) ?? [];
+  const output = path.join(repo, ".git/evidence/outputs", outputHash);
+  for (const damage of [() => fs.writeFileSync(output, "altered"), () => fs.rmSync(output)]) {
+    damage();
+    const result = runLedger(repo, "verify");
+    assertRefused(result);
+    assert.match(result.output, /entry 1 has stored output that is missing or altered/);
+  }
+});
+
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+
+/** What someone who can write the file could make of an entry: every hash in it is right. */
+function reseal(line: string, changes: Record<string, unknown>): string {
+  const entry: unknown = JSON.parse(line);
+  assert.ok(typeof entry === "object" && entry !== null);
+  const fields = Object.entries({ ...entry, ...changes }).filter(([name]) => name !== "hash");
+  return JSON.stringify({ ...Object.fromEntries(fields), hash: sha256(JSON.stringify(fields)) });
+}
+
+test("an entry with a value outside its format is refused even when its hash is right", (t) => {
+  const repo = createRepository(t);
+  assertPasses(record(repo, "green", "true"));
+  const line = fs.readFileSync(ledgerFile(repo), "utf8").trimEnd();
+  fs.writeFileSync(ledgerFile(repo), `${reseal(line, { label: "c2" })}\n`);
+  assertPasses(runLedger(repo, "verify"));
+  for (const changes of [{ version: 3 }, { verdict: "maybe" }, { cwd: 1 }, { testFilesHash: "x" }, { kind: "blue" }, { label: "" }, { command: [] }, { exitCode: 0.5 }]) {
+    fs.writeFileSync(ledgerFile(repo), `${reseal(line, changes)}\n`);
+    const result = runLedger(repo, "verify");
+    assertRefused(result);
+    assert.match(result.output, /entry 1 is malformed/);
+  }
+});
+
+test("a stored list of test files that is not one is refused", (t) => {
+  for (const text of ["[1]", '{"a.test.ts":1}', "null"]) {
+    const repo = createRepository(t);
+    assertPasses(record(repo, "red", CHECK, "--expect", "not fixed"));
+    recordRedThenGreenAfterRed(repo);
+    const [red = "", green = ""] = fs.readFileSync(ledgerFile(repo), "utf8").trimEnd().split("\n");
+    change(repo, `.git/evidence/outputs/${sha256(text)}`, text);
+    fs.writeFileSync(ledgerFile(repo), `${red}\n${reseal(green, { testFilesHash: sha256(text) })}\n`);
+    assertPasses(review(repo, "reviewer", "approve"));
+    const refused = gate(repo);
+    assertRefused(refused);
+    assert.match(refused.output, /a stored list of test files is malformed/);
   }
 });
