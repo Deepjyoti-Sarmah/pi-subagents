@@ -113,3 +113,11 @@ test("a project reached through a link is checked", (t) => {
   fs.symlinkSync(real, link);
   assert.deepEqual(runRules([link]), { status: 0, output: `${link}: rules ok\n` });
 });
+
+test("an any in a property is reported once, for its value and not for its name", (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-"));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  writeProject(base, { "src/adapters/x/a.ts": 'export const a = { m: JSON.parse("1") };' });
+  const { output } = runRules([base]);
+  assert.equal(output.match(/\[no-any\]/g)?.length, 1, output);
+});

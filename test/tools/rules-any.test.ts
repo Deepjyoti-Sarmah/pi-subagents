@@ -49,6 +49,8 @@ const rejected: Rejected[] = [
   ["a callback's own type where a library writes any[] as one parameter", "no-any", adapter("export const f = (run: (n: number) => number) => new Proxy(run, { apply: (target, self: unknown, values: number[]): number => target(values[0] ?? 0) });")],
   ["an any before a rest parameter", "no-any", adapter("export const f = (x: (a: number, ...rest: string[]) => void): (a: ANY, ...rest: string[]) => void => x;")],
   ["a string used as an object whose method takes any", "no-any", adapter("export const f = (x: string): { charAt(at: ANY): string } => x;")],
+  ["an any before a rest parameter, through a type argument", "no-any", adapter("type Take<T> = (a: T, ...rest: string[]) => void;\nexport const f = (x: (a: number, ...rest: string[]) => void): Take<ANY> => x;")],
+  ["a string used as an object whose method takes any, through a type argument", "no-any", adapter("type Text<T> = { charAt(at: T): string };\nexport const f = (x: string): Text<ANY> => x;")],
   ["an any beside a type parameter", "no-any", adapter("export const f = <T extends { a: number }>(x: T & { a: ANY }): T => x;")],
 ];
 

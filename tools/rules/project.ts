@@ -48,7 +48,7 @@ export function isNameOnly(node: ts.Node): boolean {
   const parent = node.parent;
   if (ts.isPrivateIdentifier(node)) return true; // TypeScript has no type for the name itself
   if (!ts.isIdentifier(node)) return false;
-  if (ts.isQualifiedName(parent) || ts.isTypeReferenceNode(parent) || ts.isMetaProperty(parent)) return true;
+  if (ts.isQualifiedName(parent) || ts.isTypeReferenceNode(parent)) return true;
   if (ts.isPropertyAccessExpression(parent)) return parent.name === node;
   if (ts.isPropertyAssignment(parent) || ts.isMethodDeclaration(parent) || ts.isPropertySignature(parent) || ts.isPropertyDeclaration(parent)) return parent.name === node;
   if (ts.isBindingElement(parent) && parent.propertyName === node) return true;
