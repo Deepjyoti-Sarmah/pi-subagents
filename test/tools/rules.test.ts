@@ -1,50 +1,11 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { type Accepted, type Rejected, runRules, TEST_HEADER, testProjects, writeProject } from "../support/rules.ts";
 
-const ROOT = path.resolve(import.meta.dirname, "../..");
-const RULES = path.join(ROOT, "tools/rules.ts");
-const TEST_HEADER = 'import assert from "node:assert/strict";\nimport { test } from "node:test";\n';
-
-function writeProject(directory: string, files: Record<string, string>): void {
-  for (const [name, text] of Object.entries({ "package.json": '{"type":"module"}', ...files })) {
-    fs.mkdirSync(path.dirname(path.join(directory, name)), { recursive: true });
-    fs.writeFileSync(path.join(directory, name), text);
-  }
-  fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(directory, "node_modules"));
-  fs.copyFileSync(path.join(ROOT, "tsconfig.json"), path.join(directory, "tsconfig.json"));
-}
-
-/** Checks every project in one process and returns the rules each one broke, or ["clean"]. */
-function checkProjects(projects: Record<string, string>[]): string[][] {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-"));
-  try {
-    const directories = projects.map((files, index) => {
-      const directory = path.join(base, `p${index}`);
-      fs.mkdirSync(directory);
-      writeProject(directory, files);
-      return directory;
-    });
-    const { stdout, stderr } = spawnSync(process.execPath, [RULES, ...directories], { encoding: "utf8" });
-    return directories.map((directory) => {
-      const lines = stdout.split("\n").filter((line) => line.startsWith(`${directory}/`) || line.startsWith(`${directory}:`));
-      if (lines.length === 1 && lines[0]?.endsWith("rules ok") === true) return ["clean"];
-      const broken = new Set(lines.flatMap((line) => /\[([a-z-]+)\]/.exec(line)?.[1] ?? []));
-      return broken.size > 0 ? [...broken].sort() : [`no result: ${stderr.slice(0, 300)}`];
-    });
-  } finally {
-    fs.rmSync(base, { recursive: true, force: true });
-  }
-}
-
-function runRules(directory: string): number | null {
-  return spawnSync(process.execPath, [RULES, directory], { encoding: "utf8" }).status;
-}
-
-const rejected: [string, string, Record<string, string>][] = [
+const rejected: Rejected[] = [
   ["a written any", "no-any", { "src/core/a.ts": "export const f = (x: any): string => String(x);" }],
   ["an any nested in another type", "no-any", { "src/core/a.ts": "export const f = (x: any[]): number => x.length;" }],
   ["an any leaking from JSON.parse", "no-any", { "src/core/a.ts": 'const x = JSON.parse("1");\nexport const y: number = x;' }],
@@ -76,7 +37,7 @@ const rejected: [string, string, Record<string, string>][] = [
   ["a test importing internals", "test-seam", { "src/core/a.ts": "export const a = 1;", "test/a.test.ts": `${TEST_HEADER}import { a } from "../src/core/a.ts";\ntest("x", () => { assert.equal(a, 1); });` }],
 ];
 
-const accepted: [string, Record<string, string>][] = [
+const accepted: Accepted[] = [
   ["unknown narrowed before use", { "src/core/a.ts": 'const x: unknown = JSON.parse("1");\nexport const y = typeof x === "number" ? x : 0;' }],
   ["as const and an any-free generic", { "src/core/a.ts": 'export const a = ["x"] as const;\nexport const f = <T>(x: T): T => x;' }],
   ["an exhaustive switch", { "src/core/a.ts": 'type S = "a" | "b";\nexport function f(s: S): number { switch (s) { case "a": return 1; case "b": return 2; } }' }],
@@ -87,19 +48,7 @@ const accepted: [string, Record<string, string>][] = [
   ["the words any and as in strings and comments", { "src/core/a.ts": '// any reason, as stated\nexport const a = "x as any";' }],
 ];
 
-const results = checkProjects([...rejected.map(([, , files]) => files), ...accepted.map(([, files]) => files)]);
-
-for (const [index, [name, rule]] of rejected.entries()) {
-  test(`rejects ${name}`, () => {
-    assert.deepEqual(results[index], [rule]);
-  });
-}
-
-for (const [index, [name]] of accepted.entries()) {
-  test(`accepts ${name}`, () => {
-    assert.deepEqual(results[rejected.length + index], ["clean"]);
-  });
-}
+testProjects(rejected, accepted);
 
 test("the exit code tells a script whether the rules hold", (t) => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-"));
@@ -109,6 +58,33 @@ test("the exit code tells a script whether the rules hold", (t) => {
   fs.mkdirSync(broken);
   writeProject(clean, { "src/core/a.ts": "export const a = 1;" });
   writeProject(broken, { "src/core/a.ts": "export const f = (x: any): string => String(x);" });
-  assert.equal(runRules(clean), 0);
-  assert.equal(runRules(broken), 1);
+  assert.equal(runRules([clean]).status, 0);
+  assert.equal(runRules([broken]).status, 1);
+});
+
+test("without arguments the tool checks its own repository, whatever the working directory", (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-"));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const broken = path.join(base, "broken");
+  fs.mkdirSync(broken);
+  writeProject(broken, { "src/core/a.ts": "export const f = (x: any): string => String(x);", "elsewhere/package.json": "{}" });
+  const tools = path.resolve(import.meta.dirname, "../../tools");
+  fs.cpSync(tools, path.join(broken, "tools"), { recursive: true });
+  for (const cwd of [broken, path.join(broken, "elsewhere"), base]) {
+    const result = runRules([], cwd, path.join(broken, "tools/rules.ts"));
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.output, /src\/core\/a\.ts:1 \[no-any\]/);
+  }
+});
+
+test("the working directory does not change the result for a named project", (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-"));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const [project, empty] = [path.join(base, "project"), path.join(base, "empty")];
+  fs.mkdirSync(project);
+  fs.mkdirSync(empty);
+  writeProject(project, { "src/adapters/x/a.ts": "export const p: NodeJS.Platform = process.platform;\nexport const n: number = process.pid;" });
+  for (const cwd of [project, empty, "/"]) assert.equal(runRules([project], cwd).status, 0, cwd);
+  writeProject(empty, { "src/adapters/x/a.ts": "export const y: number = process.env.HOME === undefined ? JSON.parse(\"1\") : 1;" });
+  for (const cwd of [project, empty, "/"]) assert.equal(runRules([empty], cwd).status, 1, cwd);
 });

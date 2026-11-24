@@ -1,0 +1,47 @@
+// Pure layers may use only the globals listed here. Names are resolved, so a local called `process` is not a global.
+import ts from "typescript";
+import { isNameOnly, type Report, visitDescendants } from "./project.ts";
+
+const PURE_GLOBALS = new Set([
+  "Array", "ArrayBuffer", "BigInt", "BigInt64Array", "BigUint64Array", "Boolean", "DataView", "Error", "AggregateError", "Float32Array", "Float64Array",
+  "Infinity", "Int16Array", "Int32Array", "Int8Array", "JSON", "Map", "NaN", "Number", "Object", "Promise", "RangeError", "ReferenceError", "RegExp",
+  "Set", "String", "Symbol", "SyntaxError", "TextDecoder", "TextEncoder", "TypeError", "URIError", "URL", "URLSearchParams", "Uint16Array", "Uint32Array",
+  "Uint8Array", "Uint8ClampedArray", "WeakMap", "WeakSet", "arguments", "decodeURI", "decodeURIComponent", "encodeURI", "encodeURIComponent", "isFinite",
+  "isNaN", "parseFloat", "parseInt", "structuredClone", "undefined",
+]);
+
+function isInType(node: ts.Node): boolean {
+  for (let parent = node.parent; parent !== undefined && !ts.isStatement(parent); parent = parent.parent) {
+    if (ts.isExpressionWithTypeArguments(parent)) return !ts.isHeritageClause(parent.parent) ? false : parent.parent.token === ts.SyntaxKind.ImplementsKeyword || ts.isInterfaceDeclaration(parent.parent.parent);
+    if (ts.isTypeNode(parent)) return true;
+  }
+  return false;
+}
+
+/** A name that this project does not define: a library's global, an ambient declaration, or nothing at all. */
+function isGlobal(node: ts.Identifier, checker: ts.TypeChecker): boolean {
+  const symbol = ts.isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node);
+  const declarations = symbol?.declarations ?? [];
+  return declarations.every((declaration) => (ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient) !== 0 || declaration.getSourceFile().isDeclarationFile);
+}
+
+/** Math is pure except for Math.random, so it may only be used as `Math.name`. */
+function isPureUse(node: ts.Identifier): boolean {
+  if (node.text !== "Math") return PURE_GLOBALS.has(node.text);
+  return ts.isPropertyAccessExpression(node.parent) && node.parent.expression === node && node.parent.name.text !== "random";
+}
+
+/** A function's constructor compiles text into code that can reach every global. */
+function isConstructorAccess(node: ts.Node): boolean {
+  if (!ts.isIdentifier(node) && !ts.isStringLiteralLike(node) || node.text !== "constructor") return false;
+  const { parent } = node;
+  return ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent) || ts.isBindingElement(parent);
+}
+
+export function checkPurity(file: ts.SourceFile, checker: ts.TypeChecker, report: Report): void {
+  visitDescendants(file, (node) => {
+    if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) report(node, "layers", "pure code may not use import.meta");
+    if (isConstructorAccess(node)) report(node, "layers", "pure code may not reach for a constructor");
+    if (ts.isIdentifier(node) && !isNameOnly(node) && !isInType(node) && isGlobal(node, checker) && !isPureUse(node)) report(node, "layers", `pure code may not use ${node.text}`);
+  });
+}

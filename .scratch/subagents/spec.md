@@ -52,7 +52,7 @@ supervisor.close(): Promise<void>
 - I5 Nothing is re-executed after a crash unless the caller asks.
 - I6 A result enters the parent's context at most once per live session; after a crash, duplicates carry the same id and are recognisable.
 - I7 A verifier fault is never reported as a child failure.
-- I9 The assignment text is present verbatim in every request a child makes, before and after compaction.
+- I9 The assignment text is present verbatim in every model request in which a child acts, before and after compaction. Compaction summary requests do not carry it.
 - I8 Secrets never appear in logs, journal or results through our own writes.
 
 ## User Stories

@@ -1,0 +1,887 @@
+# raw output: node --test --test-timeout=600000 --test-reporter=tap test/tools/ledger*.test.ts, new tests against tools/ledger.ts of c570eeb
+TAP version 13
+# Subtest: entries in the old format stay readable and can be followed by new ones
+ok 1 - entries in the old format stay readable and can be followed by new ones
+  ---
+  duration_ms: 10557.117865
+  type: 'test'
+  ...
+# Subtest: an old-format entry after a new one is refused, because the old tool accepted typed-in entries
+not ok 2 - an old-format entry after a new one is refused, because the old tool accepted typed-in entries
+  ---
+  duration_ms: 8213.094208
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-formats.test.ts:32:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ledger ok: 2 entries\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ledger ok: 2 entries
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-formats.test.ts:40:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: an old-format red needs an independent approval and an old-format green never counts
+not ok 3 - an old-format red needs an independent approval and an old-format green never counts
+  ---
+  duration_ms: 4897.318897
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-formats.test.ts:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    TypeError [ERR_PARSE_ARGS_UNKNOWN_OPTION]: Unknown option '--verdict'
+        at checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)
+        at node:internal/util/parse_args/parse_args:377:9
+        at Array.forEach (<anonymous>)
+        at parseArgs (node:internal/util/parse_args/parse_args:374:3)
+        at recordRun (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:154:22)
+        at runCommand (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:242:24)
+        at file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:252:3
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+      code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION'
+    }
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)
+    node:internal/util/parse_args/parse_args:377:9
+    Array.forEach (<anonymous>)
+    parseArgs (node:internal/util/parse_args/parse_args:374:3)
+    recordRun (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:154:22)
+    runCommand (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:242:24)
+    file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:252:3
+    ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+    async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    assertPasses (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:58:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-formats.test.ts:49:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: the gate refuses evidence that is only about an earlier tree
+not ok 4 - the gate refuses evidence that is only about an earlier tree
+  ---
+  duration_ms: 12649.919616
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-gate.test.ts:7:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-gate.test.ts:12:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.start (node:internal/test_runner/test:1015:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: the gate refuses an uncommitted or untracked change
+not ok 5 - the gate refuses an uncommitted or untracked change
+  ---
+  duration_ms: 8527.076581
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-gate.test.ts:20:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-gate.test.ts:25:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: a tracked file that is also ignored still counts
+not ok 6 - a tracked file that is also ignored still counts
+  ---
+  duration_ms: 16916.39092
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-gate.test.ts:32:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    refused: no red followed by a green of the same command on a changed tree: c1
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    assertPasses (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:58:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-gate.test.ts:40:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: the gate refuses a red recorded after the green
+ok 7 - the gate refuses a red recorded after the green
+  ---
+  duration_ms: 33520.278912
+  type: 'test'
+  ...
+# Subtest: the gate refuses a red and green from different directories
+not ok 8 - the gate refuses a red and green from different directories
+  ---
+  duration_ms: 22605.312281
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-gate.test.ts:56:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-gate.test.ts:65:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a surviving mutant is recorded and blocks the gate until the same mutant is caught
+not ok 9 - a surviving mutant is recorded and blocks the gate until the same mutant is caught
+  ---
+  duration_ms: 11996.071826
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-gate.test.ts:72:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /mutant survived/. Input:
+    
+    'refused: a mutant run must fail, but the command passed\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    refused: a mutant run must fail, but the command passed
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-gate.test.ts:78:10)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: the gate reads only the named ticket, and a ticket without evidence is refused
+ok 10 - the gate reads only the named ticket, and a ticket without evidence is refused
+  ---
+  duration_ms: 21697.756451
+  type: 'test'
+  ...
+# Subtest: one label's red cannot stand in for another's
+ok 11 - one label's red cannot stand in for another's
+  ---
+  duration_ms: 14265.613808
+  type: 'test'
+  ...
+# Subtest: the same label finished by another actor still passes
+ok 12 - the same label finished by another actor still passes
+  ---
+  duration_ms: 15272.62399
+  type: 'test'
+  ...
+# Subtest: the gate reports a test changed between red and green and needs an independent approval of it
+not ok 13 - the gate reports a test changed between red and green and needs an independent approval of it
+  ---
+  duration_ms: 11805.414148
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:7:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:17:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.start (node:internal/test_runner/test:1015:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: a second red cannot hide that a test was weakened after the first
+not ok 14 - a second red cannot hide that a test was weakened after the first
+  ---
+  duration_ms: 14212.130387
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:29:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:37:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: a deleted test is reported, an added test is not
+not ok 15 - a deleted test is reported, an added test is not
+  ---
+  duration_ms: 16202.227125
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:40:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:50:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: an approval counts only for the tree it ran on
+not ok 16 - an approval counts only for the tree it ran on
+  ---
+  duration_ms: 15160.537161
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:53:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    TypeError [ERR_PARSE_ARGS_UNKNOWN_OPTION]: Unknown option '--verdict'
+        at checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)
+        at node:internal/util/parse_args/parse_args:377:9
+        at Array.forEach (<anonymous>)
+        at parseArgs (node:internal/util/parse_args/parse_args:374:3)
+        at recordRun (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:154:22)
+        at runCommand (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:242:24)
+        at file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:252:3
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+      code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION'
+    }
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)
+    node:internal/util/parse_args/parse_args:377:9
+    Array.forEach (<anonymous>)
+    parseArgs (node:internal/util/parse_args/parse_args:374:3)
+    recordRun (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:154:22)
+    runCommand (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:242:24)
+    file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:252:3
+    ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+    async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    assertPasses (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:58:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:60:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a rejecting review is recorded whatever its command did, and blocks until another actor approves
+not ok 17 - a rejecting review is recorded whatever its command did, and blocks until another actor approves
+  ---
+  duration_ms: 17876.864585
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:67:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    TypeError [ERR_PARSE_ARGS_UNKNOWN_OPTION]: Unknown option '--verdict'
+        at checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)
+        at node:internal/util/parse_args/parse_args:377:9
+        at Array.forEach (<anonymous>)
+        at parseArgs (node:internal/util/parse_args/parse_args:374:3)
+        at recordRun (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:154:22)
+        at runCommand (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:242:24)
+        at file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:252:3
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+      code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION'
+    }
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)
+    node:internal/util/parse_args/parse_args:377:9
+    Array.forEach (<anonymous>)
+    parseArgs (node:internal/util/parse_args/parse_args:374:3)
+    recordRun (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:154:22)
+    runCommand (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:242:24)
+    file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:252:3
+    ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+    async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    assertPasses (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:58:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:71:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a rejection outlives the tree it was made on
+not ok 18 - a rejection outlives the tree it was made on
+  ---
+  duration_ms: 22014.55896
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:82:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    TypeError [ERR_PARSE_ARGS_UNKNOWN_OPTION]: Unknown option '--verdict'
+        at checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)
+        at node:internal/util/parse_args/parse_args:377:9
+        at Array.forEach (<anonymous>)
+        at parseArgs (node:internal/util/parse_args/parse_args:374:3)
+        at recordRun (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:154:22)
+        at runCommand (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:242:24)
+        at file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:252:3
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+      code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION'
+    }
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)
+    node:internal/util/parse_args/parse_args:377:9
+    Array.forEach (<anonymous>)
+    parseArgs (node:internal/util/parse_args/parse_args:374:3)
+    recordRun (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:154:22)
+    runCommand (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:242:24)
+    file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/tools/ledger.ts:252:3
+    ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+    async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    assertPasses (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:58:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:85:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a review needs a verdict, an approval needs a passing command, and only reviews have verdicts
+not ok 19 - a review needs a verdict, an approval needs a passing command, and only reviews have verdicts
+  ---
+  duration_ms: 6983.85704
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:92:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ledger entry 1 c9021c204ef5f8650fe64e5dd94f25e960cba6d846e8ec3b90415f52c063acb6\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ledger entry 1 c9021c204ef5f8650fe64e5dd94f25e960cba6d846e8ec3b90415f52c063acb6
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-review.test.ts:94:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a red or mutant needs a stated reason, and a missing command is not a reason
+not ok 20 - a red or mutant needs a stated reason, and a missing command is not a reason
+  ---
+  duration_ms: 12887.978906
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-run.test.ts:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'boom\n' +
+      'ledger entry 2 2ff2fba046da27c2fb9a1f01ebde630ea4a5621d58bf4f9b449d678a26357f27\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    boom
+    ledger entry 2 2ff2fba046da27c2fb9a1f01ebde630ea4a5621d58bf4f9b449d678a26357f27
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-run.test.ts:14:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.start (node:internal/test_runner/test:1015:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: a mutant needs an earlier green, and each ticket is compared with its own greens
+not ok 21 - a mutant needs an earlier green, and each ticket is compared with its own greens
+  ---
+  duration_ms: 2900.820012
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-run.test.ts:25:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'boom\n' +
+      'ledger entry 1 d610044e0c2a3b3f79c504117da094f50005c82164b821b1542526083635e9c5\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    boom
+    ledger entry 1 d610044e0c2a3b3f79c504117da094f50005c82164b821b1542526083635e9c5
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-run.test.ts:27:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: a run that creates a commit is refused even when the files stay the same
+ok 22 - a run that creates a commit is refused even when the files stay the same
+  ---
+  duration_ms: 1580.887359
+  type: 'test'
+  ...
+# Subtest: git variables in the environment cannot point the run at another tree
+not ok 23 - git variables in the environment cannot point the run at another tree
+  ---
+  duration_ms: 3337.550852
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-run.test.ts:40:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /"tree":"62d18f9805d12dde005fc30f21b804d7344c9c39"/. Input:
+    
+    '{"previousHash":"0000000000000000000000000000000000000000000000000000000000000000","time":"2026-11-24T01:08:35.249Z","actor":"a1","ticket":"01","kind":"green","label":"c1","expect":null,"command":["true"],"exitCode":0,"commit":"b22bf981d93032e5724e5dd9379a85c7ecf704a0","tree":"0a7bba2fa427239394d593eca0060c34e417a819","outputHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","hash":"4d650561862f41952778f5d280eb1f0f8900a6fdb9f03b5c38c31133a2358c55"}\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    {"previousHash":"0000000000000000000000000000000000000000000000000000000000000000","time":"2026-11-24T01:08:35.249Z","actor":"a1","ticket":"01","kind":"green","label":"c1","expect":null,"command":["true"],"exitCode":0,"commit":"b22bf981d93032e5724e5dd9379a85c7ecf704a0","tree":"0a7bba2fa427239394d593eca0060c34e417a819","outputHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","hash":"4d650561862f41952778f5d280eb1f0f8900a6fdb9f03b5c38c31133a2358c55"}
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-run.test.ts:45:10)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: no subcommand accepts a typed-in entry
+not ok 24 - no subcommand accepts a typed-in entry
+  ---
+  duration_ms: 13884.224568
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-storage.test.ts:11:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ledger entry 2 5070151c03da25ba9515bf57a7de389132aa05a4f2d29c835c8c494a01986e95\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ledger entry 2 5070151c03da25ba9515bf57a7de389132aa05a4f2d29c835c8c494a01986e95
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:63:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-storage.test.ts:20:7)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.start (node:internal/test_runner/test:1015:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: a long command does not hold up another run
+ok 25 - a long command does not hold up another run
+  ---
+  duration_ms: 10040.016494
+  type: 'test'
+  ...
+# Subtest: an append waits for whoever holds the kernel lock
+ok 26 - an append waits for whoever holds the kernel lock
+  ---
+  duration_ms: 11798.555694
+  type: 'test'
+  ...
+# Subtest: a failed output write leaves stored evidence and the ledger intact
+not ok 27 - a failed output write leaves stored evidence and the ledger intact
+  ---
+  duration_ms: 15164.725262
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-storage.test.ts:57:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    refused: ledger is broken: entry 1: stored output is missing or altered
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    assertPasses (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/support/ledger.ts:58:10)
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-storage.test.ts:65:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a failed ledger append is rolled back
+not ok 28 - a failed ledger append is rolled back
+  ---
+  duration_ms: 10125.543473
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-storage.test.ts:71:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '{"previousHash":"0000000000000000000000000000000000000000000000000000000000000000","time":"2026-11-24T01:09:10.243Z","actor":"a1","ticket":"01","kind":"green","label":"c1","expect":null,"command":["sh","-c",": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],"exitCode":0,"commit":"d67175778897e0d7691dabdb47a238c9be7a13bf","tree":"62d18f9805d12dde005fc30f21b804d7344c9c39","outputHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","hash":"bc3594336a8bfe289acd0a46e9b91598737ebce080faf254ef2b0c17241f9d70"}\n' +
+    +   '{"previousHash":"bc3594336a8bfe289acd0a46e9b91598737ebce080faf254'
+    - '{"previousHash":"0000000000000000000000000000000000000000000000000000000000000000","time":"2026-11-24T01:09:10.243Z","actor":"a1","ticket":"01","kind":"green","label":"c1","expect":null,"command":["sh","-c",": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],"exitCode":0,"commit":"d67175778897e0d7691dabdb47a238c9be7a13bf","tree":"62d18f9805d12dde005fc30f21b804d7344c9c39","outputHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","hash":"bc3594336a8bfe289acd0a46e9b91598737ebce080faf254ef2b0c17241f9d70"}\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    {"previousHash":"0000000000000000000000000000000000000000000000000000000000000000","time":"2026-11-24T01:09:10.243Z","actor":"a1","ticket":"01","kind":"green","label":"c1","expect":null,"command":["sh","-c",": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],"exitCode":0,"commit":"d67175778897e0d7691dabdb47a238c9be7a13bf","tree":"62d18f9805d12dde005fc30f21b804d7344c9c39","outputHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","hash":"bc3594336a8bfe289acd0a46e9b91598737ebce080faf254ef2b0c17241f9d70"}
+    
+  actual: |-
+    {"previousHash":"0000000000000000000000000000000000000000000000000000000000000000","time":"2026-11-24T01:09:10.243Z","actor":"a1","ticket":"01","kind":"green","label":"c1","expect":null,"command":["sh","-c",": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],"exitCode":0,"commit":"d67175778897e0d7691dabdb47a238c9be7a13bf","tree":"62d18f9805d12dde005fc30f21b804d7344c9c39","outputHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","hash":"bc3594336a8bfe289acd0a46e9b91598737ebce080faf254ef2b0c17241f9d70"}
+    {"previousHash":"bc3594336a8bfe289acd0a46e9b91598737ebce080faf254
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-storage.test.ts:78:10)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: every recorded field is protected by the hash
+not ok 29 - every recorded field is protected by the hash
+  ---
+  duration_ms: 17167.553458
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-storage.test.ts:82:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'actor',
+        'command',
+        'commit',
+    -   'cwd',
+        'exitCode',
+        'expect',
+        'hash',
+        'kind',
+        'label',
+        'outputHash',
+        'previousHash',
+    -   'testFilesHash',
+        'ticket',
+        'time',
+        'tree',
+    -   'verdict',
+    -   'version'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'actor'
+    1: 'command'
+    2: 'commit'
+    3: 'cwd'
+    4: 'exitCode'
+    5: 'expect'
+    6: 'hash'
+    7: 'kind'
+    8: 'label'
+    9: 'outputHash'
+    10: 'previousHash'
+    11: 'testFilesHash'
+    12: 'ticket'
+    13: 'time'
+    14: 'tree'
+    15: 'verdict'
+    16: 'version'
+  actual:
+    0: 'actor'
+    1: 'command'
+    2: 'commit'
+    3: 'exitCode'
+    4: 'expect'
+    5: 'hash'
+    6: 'kind'
+    7: 'label'
+    8: 'outputHash'
+    9: 'previousHash'
+    10: 'ticket'
+    11: 'time'
+    12: 'tree'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/old/test/tools/ledger-storage.test.ts:93:10)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a missing stored output is detected
+ok 30 - a missing stored output is detected
+  ---
+  duration_ms: 11062.08509
+  type: 'test'
+  ...
+# Subtest: every worktree shares one ledger
+ok 31 - every worktree shares one ledger
+  ---
+  duration_ms: 10829.714024
+  type: 'test'
+  ...
+# Subtest: a red run is accepted when the command fails for the stated reason
+ok 32 - a red run is accepted when the command fails for the stated reason
+  ---
+  duration_ms: 6753.431839
+  type: 'test'
+  ...
+# Subtest: a red run is refused when the command passes or fails for another reason
+ok 33 - a red run is refused when the command passes or fails for another reason
+  ---
+  duration_ms: 8090.797276
+  type: 'test'
+  ...
+# Subtest: a green run is refused when the command fails
+ok 34 - a green run is refused when the command fails
+  ---
+  duration_ms: 4415.154193
+  type: 'test'
+  ...
+# Subtest: a mutant is refused when the tree equals the last green tree
+ok 35 - a mutant is refused when the tree equals the last green tree
+  ---
+  duration_ms: 12460.396274
+  type: 'test'
+  ...
+# Subtest: editing, removing or reordering an entry is detected
+ok 36 - editing, removing or reordering an entry is detected
+  ---
+  duration_ms: 54731.91941
+  type: 'test'
+  ...
+# Subtest: removing the newest entries is detected against a saved head
+ok 37 - removing the newest entries is detected against a saved head
+  ---
+  duration_ms: 22390.856401
+  type: 'test'
+  ...
+# Subtest: concurrent writers lose and corrupt nothing
+ok 38 - concurrent writers lose and corrupt nothing
+  ---
+  duration_ms: 27723.044812
+  type: 'test'
+  ...
+# Subtest: the gate needs a red, then a green of the same command on changed code
+ok 39 - the gate needs a red, then a green of the same command on changed code
+  ---
+  duration_ms: 25116.882769
+  type: 'test'
+  ...
+# Subtest: the gate refuses a green that never had a red
+ok 40 - the gate refuses a green that never had a red
+  ---
+  duration_ms: 10283.208648
+  type: 'test'
+  ...
+# Subtest: stored command output that was altered is detected
+ok 41 - stored command output that was altered is detected
+  ---
+  duration_ms: 12452.431819
+  type: 'test'
+  ...
+# Subtest: an entry spliced in from another valid ledger is detected
+ok 42 - an entry spliced in from another valid ledger is detected
+  ---
+  duration_ms: 21022.147032
+  type: 'test'
+  ...
+# Subtest: the gate refuses a test that turned green without any code change
+ok 43 - the gate refuses a test that turned green without any code change
+  ---
+  duration_ms: 11794.178542
+  type: 'test'
+  ...
+# Subtest: a run that changes the code it describes is refused
+ok 44 - a run that changes the code it describes is refused
+  ---
+  duration_ms: 2181.936425
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 23
+# fail 21
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 220144.569162

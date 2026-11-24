@@ -2,8 +2,8 @@
 Items marked **[checked]** are enforced by `npm run rules`. The rest are judged in review.
 
 ## Types, end to end
-- **[checked]** No `any`, written or leaked (`JSON.parse`, untyped callbacks). Unknown data is `unknown` until a schema parses it.
-- **[checked]** No type assertions (`x as T`), except `as const`. No non-null `!`. No `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`.
+- **[checked]** No `any` is written, and no value of type `any` is used as anything but `unknown`, including one inside a container, a promise or a callback's result. An argument may be `any` where the called function declares that it takes `any` (`String(x)`). Not checked: an `any` nested more than three levels deep, or inside a type that a library declares; review judges those. Unknown data is `unknown` until a schema parses it.
+- **[checked]** No type assertions (`x as T`), except `as const`. No non-null or definite-assignment `!`. No `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`.
 - A value has one type from the boundary to its last use. Types derive from the schema (`Static<typeof Schema>`); never write the same shape twice.
 - Parse at every boundary, once, then trust the type inside: tool arguments, child RPC events, journal and log lines read back, check output, configuration, environment.
 - Schemas are strict: unknown keys are rejected for data we own (`additionalProperties: false`). For pi's events, validate the fields we use and ignore the rest, so a pi update does not break us.
@@ -11,18 +11,18 @@ Items marked **[checked]** are enforced by `npm run rules`. The rest are judged 
 - Schema library: **TypeBox**, which pi already ships and uses for tools. No Zod: it would be a second source of truth and a new production dependency.
 
 ## Dependencies
-- **[checked]** No entry in `dependencies`. Runtime imports: `node:*`, pi's packages and `typebox`, all provided by pi.
+- **[checked]** No entry in `dependencies`. Runtime imports: `node:*`, pi's packages and `typebox`, all provided by pi. Each must resolve, and its name may not be computed.
 - Development: `typescript`, `@types/node`, `typebox` (the version pi ships), exact versions only.
 
 ## State machines
 - Every lifecycle (run, delivery, integration) is one transition function: `(state, event) -> { state, effects }`. It is pure: no I/O, clock or randomness.
 - State is a discriminated union in which impossible combinations cannot be written. No boolean flags beside a state.
-- **[checked]** Every switch over a union handles every member; adding a state fails the build until each place handles it.
+- **[checked]** Every switch over a union of literals (including `null`, `undefined`, enum members and constrained type parameters) handles every member, with or without a default; adding a state fails the build until each place handles it.
 - Terminal states accept no transition. An illegal event is recorded and refused, never silently ignored.
 
 ## Modules
 - Deep modules: small interface, much behind it. Apply the deletion test before adding one.
-- **[checked]** Imports follow the directions in `ARCHITECTURE.md`; no cycles; nothing reaches into another module's internals.
+- **[checked]** Imports follow the directions in `ARCHITECTURE.md`; no runtime cycles. Cycles of types alone (`import type`) are allowed; `import { type T }` still loads the module, so it counts. Reaching into another module's internals is judged in review.
 - A feature is added or removed by adding or removing its module and one line where modules are wired together.
 - Pass only what is used: a function needing a clock takes a clock, not the supervisor. No shared options bag, no global mutable state.
 
