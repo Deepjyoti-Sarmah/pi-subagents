@@ -20,13 +20,8 @@ external bytes -> schema parse -> event -> pure transition -> effects -> journal
 ## Append-only journal
 One writer, the supervisor. Children have no path to it: it is outside their root, and their file tools and sandbox refuse it. Each record carries a sequence, the previous record's hash and its own hash. A broken chain stops new work and is reported; it is never repaired silently.
 
-## Compaction at 150k tokens
-- Threshold: `min(150000, contextWindow - 16384)`, set as `reserveTokens = max(16384, contextWindow - 150000)` in pi's per-model override. One fixed number cannot work: the windows are 272K and 500K.
-- Do not use `ctx.compact()` for this: it aborts the running agent first.
-- The child's assignment lives in the **system prompt**. Measured: in the user prompt, its exact text is gone after compaction; in the system prompt it remains. Scope, check and limits are enforced by the supervisor and never depend on the model's memory.
-- Compaction emits liveness, not progress; loop history lives in the supervisor and survives it. A failed compaction is a recorded reason, not a hang.
-- Evidence: `docs/evidence/compaction/`. Fake model with injected token counts: no compaction at 149k, compaction at 151k, for 272K and 500K windows. Not yet tested on a real model.
-- The trigger is checked between turns, so one huge tool result can overshoot 150k before compaction runs.
+## Children and pi's own compaction
+We do not change pi's compaction threshold. pi still compacts long runs by itself, so the child's assignment lives in the **system prompt**. Measured with a fake model: in the user prompt its exact text was gone after compaction; in the system prompt it remained. Evidence: `docs/evidence/compaction/` (those probes set a threshold only to force a compaction). Scope, check and limits are enforced by the supervisor and never depend on the model's memory.
 
 ## Scale limits
 Default capacity 4 per supervisor; one supervisor per state directory. Raising either needs ticket 10's measurements.

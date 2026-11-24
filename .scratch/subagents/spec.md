@@ -78,7 +78,7 @@ supervisor.close(): Promise<void>
 - Parent stdin is the liveness pipe: children exit on EOF (measured under 1 s).
 - Defaults: capacity 4, depth 1, reminders 3, repairs 2, challenges 2, repeat thresholds 3/5/8.
 - Acceptance runs on `blocked` too: a child may be wrong in either direction (measured).
-- Context compacts at `min(150000, window - 16384)`; the assignment lives in the child system prompt so compaction cannot drop it (measured).
+- pi's compaction threshold is left alone; the assignment lives in the child system prompt so compaction cannot drop it (measured).
 - Grading is serialised. Concurrency broke the prototype's grader.
 - Exit code 0 from pi JSON mode does not mean success (measured on a 401): use `stopReason`.
 
