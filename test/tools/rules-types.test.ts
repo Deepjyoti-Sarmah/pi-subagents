@@ -4,6 +4,30 @@ const core = (text: string) => ({ "src/core/a.ts": text });
 const adapter = (text: string) => ({ "src/adapters/x/a.ts": text });
 
 const rejected: Rejected[] = [
+  ["an any in a generic type literal", "no-any", adapter('type Box<T> = { v: T };\nexport const f = (x: Box<ReturnType<typeof JSON.parse>>): Box<number> => x;')],
+  ["an any in an intersection", "no-any", adapter('export const f = (x: { a: ReturnType<typeof JSON.parse> } & { b: 1 }): { a: number } => x;')],
+  ["an any in entries made a record", "no-any", adapter("export const f = (x: object): Record<string, number> => Object.fromEntries(Object.entries(x));")],
+  ["filtered any entries made a record of strings", "no-any", adapter("export const f = (x: object): Record<string, string> => Object.fromEntries(Object.entries(x).filter(([k]) => k !== \"\"));")],
+  ["an any string index", "no-any", adapter("type D = { [k: string]: ReturnType<typeof JSON.parse> };\nexport const f = (x: D): Record<string, number> => x;")],
+  ["an any string index given to a function", "no-any", adapter("const g = (x: Record<string, number>): number => Object.keys(x).length;\nexport const f = (x: { [k: string]: ReturnType<typeof JSON.parse> }): number => g(x);")],
+  ["an any record from a schema", "no-any", adapter("import { type Static, Type } from \"typebox\";\nconst S = Type.Record(Type.String(), Type.Any());\nexport const f = (x: Static<typeof S>): Record<string, number> => x;")],
+  ["an any symbol index", "no-any", adapter("export const f = (x: { [k: symbol]: ReturnType<typeof JSON.parse> }): { [k: symbol]: number } => x;")],
+  ["an any template index", "no-any", adapter("export const f = (x: { [k: `a${string}`]: ReturnType<typeof JSON.parse> }): { [k: `a${string}`]: number } => x;")],
+  ["an any number index", "no-any", adapter("export const f = (x: { [k: number]: ReturnType<typeof JSON.parse> }): { [k: number]: number } => x;")],
+  ["an any string index as a number index", "no-any", adapter("export const f = (x: { [k: string]: ReturnType<typeof JSON.parse> }): { [k: number]: number } => x;")],
+  ["an any string index as a template index", "no-any", adapter("export const f = (x: { [k: string]: ReturnType<typeof JSON.parse> }): { [k: `a${string}`]: number } => x;")],
+  ["an any number index as a string index", "no-any", adapter("export const f = (x: { [k: number]: ReturnType<typeof JSON.parse> }): { [k: string]: number } => x;")],
+  ["an any property as a string index", "no-any", adapter("export const f = (x: { a: ReturnType<typeof JSON.parse> }): { [k: string]: number } => x;")],
+  ["an any property as a template index", "no-any", adapter("export const f = (x: { ab: ReturnType<typeof JSON.parse> }): { [k: `a${string}`]: number } => x;")],
+  ["an any property as a number index", "no-any", adapter("export const f = (x: { 1: ReturnType<typeof JSON.parse> }): { [k: number]: number } => x;")],
+  ["an any symbol property as a symbol index", "no-any", adapter("export const s: unique symbol = Symbol(\"s\");\nexport const f = (x: { [s]: ReturnType<typeof JSON.parse> }): { [k: symbol]: number } => x;")],
+  ["an any string index as an optional property", "no-any", adapter("export const f = (x: { [k: string]: ReturnType<typeof JSON.parse> }): { a?: number } => x;")],
+  ["a record of any over names", "no-any", adapter("export const f = (x: Record<\"a\", ReturnType<typeof JSON.parse>>): Record<\"a\", number> => x;")],
+  ["a mapped type of any", "no-any", adapter("export const f = (x: { [K in \"a\"]: ReturnType<typeof JSON.parse> }): { [K in \"a\"]: number } => x;")],
+  ["a partial of any", "no-any", adapter("export const f = (x: Partial<{ a: ReturnType<typeof JSON.parse> }>): Partial<{ a: number }> => x;")],
+  ["an any index inside a record", "no-any", adapter("export const f = (x: Record<string, Record<string, ReturnType<typeof JSON.parse>>>): Record<string, Record<string, number>> => x;")],
+  ["an any index in an intersection", "no-any", adapter("export const f = (x: { [k: string]: ReturnType<typeof JSON.parse> } & { a: 1 }): { [k: string]: number } => x;")],
+  ["an any index given to an intersection", "no-any", adapter("export const f = (x: { [k: string]: ReturnType<typeof JSON.parse> }): { [k: string]: number } & { a?: number } => x;")],
   ["an any spread into the middle of a rest parameter", "no-any", adapter('export const f = (x: unknown): string => Array.isArray(x) ? "a".concat("b", "c", ...x) : "";')],
   ["a callback whose rest parameter takes a later any", "no-any", adapter('declare function on<T>(f: (a: string, b: T) => void): void;\nexport const g = (): void => on<ReturnType<typeof JSON.parse>>((...xs: string[]) => console.log(xs.length));')],
   ["a suppression after a tab", "no-suppression", core('//\t@ts-ignore\nexport const a: number = "x";')],
@@ -98,6 +122,11 @@ const rejected: Rejected[] = [
 ];
 
 const accepted: Accepted[] = [
+  ["any entries made a record of unknown", adapter("export const f = (x: object): Record<string, unknown> => Object.fromEntries(Object.entries(x));")],
+  ["an any symbol index beside a number string index", adapter("export const f = (x: { [k: symbol]: ReturnType<typeof JSON.parse>; [k: string]: number }): { [k: string]: number } => x;")],
+  ["any indexes given where unknown is wanted", adapter("export const f = (x: { [k: string]: ReturnType<typeof JSON.parse> }): { a?: unknown; [k: string]: unknown } => x;\nexport const g = (x: { [k: symbol]: ReturnType<typeof JSON.parse> }): { [k: symbol]: unknown } => x;\nexport const h = (x: Record<\"a\", ReturnType<typeof JSON.parse>>): Partial<Record<\"a\", unknown>> => x;")],
+  ["an any property that no index covers", adapter("export const f = (x: { a: number; [\"b\"]: string; [k: symbol]: ReturnType<typeof JSON.parse> }): { a: number; [k: symbol]: unknown } => x;\nexport const g = (x: { 1: number; b: ReturnType<typeof JSON.parse> }): { [k: number]: number } => x;\nexport const h = (x: { ab: number; b: ReturnType<typeof JSON.parse> }): { [k: `a${string}`]: number } => x;")],
+  ["typed records and environments", adapter("export const f = (x: NodeJS.ProcessEnv): Record<string, string | undefined> => Object.fromEntries(Object.entries(x));\nexport const g = (x: Record<string, number>): Record<string, number | string> => x;\nexport const h = (x: Record<\"a\" | \"b\", number>): Partial<Record<string, number>> => x;")],
   ["any given to a parameter that takes any, before one that does not", adapter('export const f = (): string => JSON.stringify(JSON.parse("1"), null);')],
   ["any spread over rest parameters that take any", adapter('export const f = (x: unknown): void => { if (Array.isArray(x)) console.log(...x); };')],
   ["any given before a spread to a parameter that takes any", adapter('export const f = (rest: [string]): void => console.log(JSON.parse("1"), ...rest);')],

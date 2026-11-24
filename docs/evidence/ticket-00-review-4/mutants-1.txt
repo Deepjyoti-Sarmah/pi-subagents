@@ -1,0 +1,31 @@
+CAUGHT   | r4 structured: no intersection | tools/rules/any.ts | 'ts.TypeFlags.Object | ts.TypeFlags.Intersection;' -> 'ts.TypeFlags.Object;' | 3/160 fail | rejects an any in an intersection
+CAUGHT   | r4 structured: no object | tools/rules/any.ts | 'ts.TypeFlags.Object | ts.TypeFlags.Intersection;' -> 'ts.TypeFlags.Intersection;' | 59/160 fail | rejects an any in a generic type literal
+CAUGHT   | r4 reference: target again | tools/rules/any.ts | '"objectFlags" in type && typeof type.objectFlags === "number" && (type.objectFlags & ts.ObjectFlags.Reference) !== 0' -> '"target" in type' | 5/160 fail | rejects an any in a generic type literal
+CAUGHT   | r4 index off | tools/rules/any.ts | ' || indexLeaks(actual, expected, checker, depth)' -> '' | 18/160 fail | rejects an any in entries made a record
+CAUGHT   | r4 symbol keys | tools/rules/any.ts | 'name.startsWith("__@") ? checker.getESSymbolType() : checker' -> 'checker' | 1/160 fail | rejects an any symbol property as a symbol index
+CAUGHT   | r4 covers: assignable | tools/rules/any.ts | 'if (checker.isTypeAssignableTo(key, index.keyType)) return true;' -> '' | 15/160 fail | rejects an any in entries made a record
+CAUGHT   | r4 covers: string reads number | tools/rules/any.ts | 'if (has(index.keyType, ts.TypeFlags.String) && has(key, ts.TypeFlags.Number)) return true;' -> '' | 2/160 fail | rejects an any string index as a number index
+CAUGHT   | r4 covers: number name | tools/rules/any.ts | 'return has(index.keyType, ts.TypeFlags.Number) && key.isStringLiteral() && String(Number(key.value)) === key.value;' -> 'return false;' | 1/160 fail | rejects an any property as a number index
+CAUGHT   | r4 covers: any name is a number | tools/rules/any.ts | ' && String(Number(key.value)) === key.value;' -> ';' | 1/160 fail | accepts an any property that no index covers
+CAUGHT   | r4 index to index forward | tools/rules/any.ts | '(covers(to, from.keyType, checker) || covers(from, to.keyType, checker))' -> 'covers(from, to.keyType, checker)' | 1/160 fail | rejects an any number index as a string index
+CAUGHT   | r4 index to index backward | tools/rules/any.ts | '(covers(to, from.keyType, checker) || covers(from, to.keyType, checker))' -> 'covers(to, from.keyType, checker)' | 2/160 fail | rejects an any string index as a number index
+SURVIVED | r4 index to index unrelated | tools/rules/any.ts | '(covers(to, from.keyType, checker) || covers(from, to.keyType, checker)) && ' -> '' | 0/160 fail | 
+CAUGHT   | r4 index to index off | tools/rules/any.ts | 'return fromIndex || fromProperty' -> 'return fromProperty' | 12/160 fail | rejects an any in entries made a record
+CAUGHT   | r4 property to index off | tools/rules/any.ts | 'return fromIndex || fromProperty ||' -> 'return fromIndex ||' | 4/160 fail | rejects an any property as a string index
+CAUGHT   | r4 property to index: uncovered | tools/rules/any.ts | 'wanted.some((to) => covers(to, key, checker) && ' -> 'wanted.some((to) => ' | 1/160 fail | accepts an any property that no index covers
+CAUGHT   | r4 index to property off | tools/rules/any.ts | ' || given.length > 0 && expected' -> ' || false && given.length > 0 && expected' | 1/160 fail | rejects an any string index as an optional property
+CAUGHT   | r4 index to property: both named | tools/rules/any.ts | 'actual.getProperty(property.name) === undefined && ' -> '' | 1/160 fail | accepts any entries made a record of unknown
+CAUGHT   | r4 index to property: uncovered | tools/rules/any.ts | 'given.some((from) => covers(from, key, checker) && ' -> 'given.some((from) => ' | 2/160 fail | accepts any entries made a record of unknown
+CAUGHT   | r4 mapped is library | tools/rules/any.ts | '!ts.isMappedTypeNode(declaration) && ' -> '' | 2/160 fail | rejects a record of any over names
+CAUGHT   | r4 erased off | tools/rules/purity.ts | '    if (ts.isComputedPropertyName(parent) && isErased(parent.parent)) return true;\n' -> '' | 5/183 fail | accepts core with a brand that a class declares
+CAUGHT   | r4 erased always | tools/rules/purity.ts | 'ts.isComputedPropertyName(parent) && isErased(parent.parent)' -> 'ts.isComputedPropertyName(parent)' | 6/183 fail | rejects core using a symbol that is only declared
+SURVIVED | r4 erased: method signature | tools/rules/purity.ts | 'ts.isMethodSignature(member) || ' -> '' | 0/183 fail | 
+CAUGHT   | r4 erased: interface accessor | tools/rules/purity.ts | ' || ts.isInterfaceDeclaration(member.parent)' -> '' | 1/183 fail | accepts core with a brand as an interface's accessor
+SURVIVED | r4 erased: class element test off | tools/rules/purity.ts | '  if (!ts.isClassElement(member)) return false;\n' -> '' | 0/183 fail | 
+CAUGHT   | r4 erased: abstract | tools/rules/purity.ts | 'ts.ModifierFlags.Abstract | ts.ModifierFlags.Ambient' -> 'ts.ModifierFlags.Ambient' | 2/183 fail | accepts core with an abstract brand
+CAUGHT   | r4 erased: declare | tools/rules/purity.ts | 'ts.ModifierFlags.Abstract | ts.ModifierFlags.Ambient' -> 'ts.ModifierFlags.Abstract' | 1/183 fail | accepts core with a brand that a class declares
+SURVIVED | r4 erased: whole member | tools/rules/purity.ts | 'if (ts.isComputedPropertyName(parent) && isErased' -> 'if (isErased' | 0/183 fail | 
+CAUGHT   | r4 brand parentheses | tools/rules/purity.ts | 'while (ts.isParenthesizedTypeNode(type)) type = type.type;' -> '' | 1/183 fail | accepts core with a brand whose type is in parentheses
+CAUGHT   | r4 hooks | tools/ledger/repository.ts | ', "core.hooksPath=/dev/null"' -> '' | 3/21 fail | a hook in .git/hooks cannot drop a file from the tree
+CAUGHT   | r4 fsmonitor | tools/ledger/repository.ts | ', "core.fsmonitor=false"' -> '' | 1/21 fail | no hook and no file system monitor runs while the tree is hashed
+# mutants 30 caught 26 survived 4

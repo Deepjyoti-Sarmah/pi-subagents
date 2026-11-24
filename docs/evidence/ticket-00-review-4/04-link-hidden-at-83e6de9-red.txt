@@ -1,0 +1,39 @@
+$ node --test --test-timeout=120000 --test-reporter=tap --test-name-pattern=a link replaced by a file test/tools/ledger-tree.test.ts
+TAP version 13
+# Subtest: a link replaced by a file that holds its target changes the tree
+not ok 1 - a link replaced by a file that holds its target changes the tree
+  ---
+  duration_ms: 2279.180169
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:157:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree 2978bd81dc331214e5e0f1a2d25c6abb2704f01e, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree 2978bd81dc331214e5e0f1a2d25c6abb2704f01e, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-tree.test.ts:166:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.start (node:internal/test_runner/test:1015:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2482.308124
+exit 1

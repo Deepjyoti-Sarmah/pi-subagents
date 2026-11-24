@@ -95,6 +95,12 @@ const rejected: Rejected[] = [
   impure("a declared constant that is not a symbol", "declare const process: { pid: number };\nexport const a = 1;"),
   impure("a symbol made by a machine's global", "declare const console: unique symbol;\nexport const a: unknown = console;"),
   impure("a declared variable of a readonly type", "declare const a: readonly string[];\nexport type A = typeof a;"),
+  impure("a declared symbol as a class's method", "declare const brand: unique symbol;\nexport class X { [brand](): number { return 1; } }"),
+  impure("a declared symbol as a class's accessor", "declare const brand: unique symbol;\nexport class X { get [brand](): number { return 1; } }"),
+  impure("a declared symbol as a static field", "declare const brand: unique symbol;\nexport class X { static readonly [brand] = 1; }"),
+  impure("a global in the initializer beside a declared brand", "declare const brand: unique symbol;\nexport class X { declare readonly [brand]: \"X\"; readonly a: unknown = process; }"),
+  impure("a declared symbol as an object's accessor", "declare const brand: unique symbol;\nexport const x = { get [brand](): number { return 1; } };"),
+  impure("a global in an abstract class's field", "export abstract class X { readonly a: unknown = process; }"),
   impure("a global given to a unique symbol", "export const a: unique symbol = process;"),
   impure("a declared variable that may be reassigned", "declare let a: symbol;\nexport const b = 1;"),
   impure("Atomics", "export const a = Atomics.isLockFree(4);"),
@@ -135,6 +141,12 @@ const rejected: Rejected[] = [
 ];
 
 const accepted: Accepted[] = [
+  ["core with a brand that a class declares", core("declare const brand: unique symbol;\nexport class X { declare readonly [brand]: \"X\"; readonly a = 1; }")],
+  ["core with an abstract brand", core("declare const brand: unique symbol;\nexport abstract class X { abstract readonly [brand]: \"X\"; abstract [Symbol.iterator](): unknown; }\nexport abstract class Y { abstract get [brand](): \"Y\"; abstract m(x: string): void; }")],
+  ["core with an abstract brand method", core("declare const brand: unique symbol;\nexport abstract class X { abstract [brand](): \"X\"; }")],
+  ["core with a brand as an interface's method", core("declare const brand: unique symbol;\nexport interface X { [brand](): \"X\" }")],
+  ["core with a brand as an interface's accessor", core("declare const brand: unique symbol;\nexport interface X { get [brand](): \"X\"; set [brand](x: \"X\") }")],
+  ["core with a brand whose type is in parentheses", core("declare const brand: (unique symbol);\nexport type Id = string & { readonly [brand]: 1 };")],
   ["core with a branded type", core("declare const brand: unique symbol;\nexport type RunId = string & { readonly [brand]: \"RunId\" };\nexport interface Branded { readonly [brand]: true }\nexport type Key = typeof brand;")],
   ["core reading a property through a constant key", core('const k = "a";\nconst o = { a: 1 };\nexport const a = o[k];')],
   ["core implementing a global interface", core("export class A implements Iterable<number> {\n  *[Symbol.iterator](): Generator<number> { yield 1; }\n}")],

@@ -3,13 +3,14 @@ import ts from "typescript";
 import { isNameOnly, type Report, visitDescendants } from "./project.ts";
 
 const MAX_DEPTH = 3;
+const STRUCTURED = ts.TypeFlags.Object | ts.TypeFlags.Intersection;
 
 function has(type: ts.Type, flags: ts.TypeFlags): boolean {
   return (type.flags & flags) !== 0;
 }
 
 function isReference(type: ts.Type): type is ts.TypeReference {
-  return "target" in type;
+  return "objectFlags" in type && typeof type.objectFlags === "number" && (type.objectFlags & ts.ObjectFlags.Reference) !== 0;
 }
 
 /** True when values of the actual type are used as the expected type only because an any inside hides the difference. */
@@ -21,7 +22,7 @@ function leaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecker, dept
     const matching = expected.types.filter((member) => checker.isTypeAssignableTo(actual, member));
     return matching.length > 0 && matching.every((member) => leaks(actual, member, checker, depth));
   }
-  if (!has(actual, ts.TypeFlags.Object) || !has(expected, ts.TypeFlags.Object)) return false;
+  if (!has(actual, STRUCTURED) || !has(expected, STRUCTURED)) return false;
   if (isReference(actual) && isReference(expected) && actual.target === expected.target) {
     const wanted = checker.getTypeArguments(expected);
     return checker.getTypeArguments(actual).some((argument, index) => {
@@ -29,7 +30,7 @@ function leaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecker, dept
       return against !== undefined && leaks(argument, against, checker, depth + 1);
     });
   }
-  return awaitedLeaks(actual, expected, checker, depth) || elementLeaks(actual, expected, checker, depth) || signatureLeaks(actual, expected, checker, depth) || propertyLeaks(actual, expected, checker, depth);
+  return awaitedLeaks(actual, expected, checker, depth) || elementLeaks(actual, expected, checker, depth) || signatureLeaks(actual, expected, checker, depth) || indexLeaks(actual, expected, checker, depth) || propertyLeaks(actual, expected, checker, depth);
 }
 
 /** What a loop over this type, or a number index into it, gives. */
@@ -45,6 +46,31 @@ function getElementType(type: ts.Type, checker: ts.TypeChecker, methods = /^__@i
 function elementLeaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecker, depth: number): boolean {
   const [given, wanted] = [getElementType(actual, checker), getElementType(expected, checker)];
   return given !== undefined && wanted !== undefined && leaks(given, wanted, checker, depth + 1);
+}
+
+/** The type of a property's key, as an index signature would describe it. */
+function getKeyType({ name }: ts.Symbol, checker: ts.TypeChecker): ts.Type {
+  return name.startsWith("__@") ? checker.getESSymbolType() : checker.getStringLiteralType(name);
+}
+
+function covers(index: ts.IndexInfo, key: ts.Type, checker: ts.TypeChecker): boolean {
+  if (checker.isTypeAssignableTo(key, index.keyType)) return true;
+  if (has(index.keyType, ts.TypeFlags.String) && has(key, ts.TypeFlags.Number)) return true;
+  return has(index.keyType, ts.TypeFlags.Number) && key.isStringLiteral() && String(Number(key.value)) === key.value;
+}
+
+/** The properties and indexes of one type that an index of the other may read, and the other way round for an optional property. */
+function indexLeaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeChecker, depth: number): boolean {
+  const [given, wanted] = [checker.getIndexInfosOfType(actual), checker.getIndexInfosOfType(expected)];
+  const fromIndex = given.some((from) => wanted.some((to) => (covers(to, from.keyType, checker) || covers(from, to.keyType, checker)) && leaks(from.type, to.type, checker, depth + 1)));
+  const fromProperty = wanted.length > 0 && actual.getProperties().some((property) => {
+    const key = getKeyType(property, checker);
+    return wanted.some((to) => covers(to, key, checker) && leaks(checker.getTypeOfSymbol(property), to.type, checker, depth + 1));
+  });
+  return fromIndex || fromProperty || given.length > 0 && expected.getProperties().some((property) => {
+    const key = getKeyType(property, checker);
+    return actual.getProperty(property.name) === undefined && given.some((from) => covers(from, key, checker) && leaks(from.type, checker.getTypeOfSymbol(property), checker, depth + 1));
+  });
 }
 
 /** Promise and PromiseLike are different types with one meaning. */
@@ -105,7 +131,7 @@ function propertyLeaks(actual: ts.Type, expected: ts.Type, checker: ts.TypeCheck
 function isLibraryType(type: ts.Type, checker: ts.TypeChecker): boolean {
   if (checker.isTupleType(type)) return true;
   const declaration = type.symbol?.declarations?.[0];
-  return declaration !== undefined && declaration.getSourceFile().isDeclarationFile;
+  return declaration !== undefined && !ts.isMappedTypeNode(declaration) && declaration.getSourceFile().isDeclarationFile;
 }
 
 /** String(signal.reason) is fine: String declares that it takes any. */

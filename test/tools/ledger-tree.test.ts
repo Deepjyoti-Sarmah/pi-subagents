@@ -168,6 +168,40 @@ for (const [name, setting, edit] of IN_PLACE) {
   });
 }
 
+function program(repo: string, name: string, script: string): string {
+  const file = path.join(repo, ".git", name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  return file;
+}
+
+const DROP = 'case "$GIT_INDEX_FILE" in *ledger-index-*) [ -n "$DROPPED" ] || DROPPED=1 git rm -q --cached --ignore-unmatch new.txt;; esac';
+
+for (const where of ["hooks", "elsewhere"]) {
+  test(`a hook in .git/${where} cannot drop a file from the tree`, (t) => {
+    const repo = createRepository(t);
+    recordRedThenGreen(repo);
+    assertPasses(approveThenGate(repo));
+    program(repo, `${where}/post-index-change`, DROP);
+    if (where === "elsewhere") git(repo, "config", "core.hooksPath", path.join(repo, ".git", where));
+    change(repo, "new.txt", "unseen");
+    const refused = gate(repo);
+    assertRefused(refused);
+    assert.match(refused.output, /the working tree differs from the commit/);
+  });
+}
+
+test("no hook and no file system monitor runs while the tree is hashed", (t) => {
+  const repo = createRepository(t);
+  const marker = path.join(repo, ".git", "ran");
+  recordRedThenGreen(repo);
+  assertPasses(approveThenGate(repo));
+  program(repo, "hooks/post-index-change", `echo hook >> '${marker}'`);
+  git(repo, "config", "core.fsmonitor", program(repo, "monitor", `echo monitor >> '${marker}'; exit 1`));
+  assertPasses(gate(repo));
+  assert.equal(fs.existsSync(marker), false, fs.existsSync(marker) ? fs.readFileSync(marker, "utf8") : "");
+});
+
 test("a run outside the tree that git is told to describe is refused", (t) => {
   const repo = createRepository(t);
   const elsewhere = createRepository(t);

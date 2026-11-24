@@ -1,0 +1,13 @@
+CAUGHT   | r3 brand off | tools/rules/purity.ts | ' && !isBrand(node)' -> '' | 7/184 fail | accepts core with a brand that a class declares
+CAUGHT   | r3 brand: any name | tools/rules/purity.ts | ' || parent.name !== node' -> '' | 1/184 fail | rejects core using a global given to a unique symbol
+CAUGHT   | r3 brand: any type operator | tools/rules/purity.ts | ' && type.operator === ts.SyntaxKind.UniqueKeyword' -> '' | 1/184 fail | rejects core using a declared variable of a readonly type
+CAUGHT   | r3 brand: no type operator | tools/rules/purity.ts | 'ts.isTypeOperatorNode(type) && type.operator === ts.SyntaxKind.UniqueKeyword' -> 'true' | 3/184 fail | rejects core using a declared constant that is not a symbol
+CAUGHT   | r4 index to index unrelated | tools/rules/any.ts | '(covers(to, from.keyType, checker) || covers(from, to.keyType, checker)) && ' -> '' | 1/161 fail | accepts an any symbol index beside a number string index
+CAUGHT   | r4 erased off | tools/rules/purity.ts | '    if (ts.isComputedPropertyName(parent) && isErased(parent.parent)) return true;\n' -> '' | 5/184 fail | accepts core with a brand that a class declares
+CAUGHT   | r4 erased always | tools/rules/purity.ts | 'ts.isComputedPropertyName(parent) && isErased(parent.parent)' -> 'ts.isComputedPropertyName(parent)' | 6/184 fail | rejects core using a symbol that is only declared
+CAUGHT   | r4 erased: interface accessor | tools/rules/purity.ts | 'ts.isInterfaceDeclaration(member.parent) || ' -> '' | 2/184 fail | accepts core with a brand as an interface's method
+CAUGHT   | r4 erased: abstract | tools/rules/purity.ts | 'ts.ModifierFlags.Abstract | ts.ModifierFlags.Ambient' -> 'ts.ModifierFlags.Ambient' | 2/184 fail | accepts core with an abstract brand
+CAUGHT   | r4 erased: declare | tools/rules/purity.ts | 'ts.ModifierFlags.Abstract | ts.ModifierFlags.Ambient' -> 'ts.ModifierFlags.Abstract' | 1/184 fail | accepts core with a brand that a class declares
+CAUGHT   | r4 erased: whole member | tools/rules/purity.ts | 'if (ts.isComputedPropertyName(parent) && isErased' -> 'if (isErased' | 4/184 fail | rejects core using a declared constant that is not a symbol
+CAUGHT   | r4 brand parentheses | tools/rules/purity.ts | 'while (ts.isParenthesizedTypeNode(type)) type = type.type;' -> '' | 1/184 fail | accepts core with a brand whose type is in parentheses
+# mutants 12 caught 12 survived 0

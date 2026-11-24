@@ -20,8 +20,8 @@ function withoutGitVariables(): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
 }
 
-/** Other values of these would let a changed file look unchanged, or one commit stand in for another. */
-const HONEST = ["core.sparseCheckout=false", "core.fileMode=true", "core.symlinks=true", "core.ignoreCase=false", "core.useReplaceRefs=false", "core.attributesFile=/dev/null"].flatMap((setting) => ["-c", setting]);
+/** Other values of these would let a changed file look unchanged, one commit stand in for another, or a program change the index while it is hashed. */
+const HONEST = ["core.sparseCheckout=false", "core.fileMode=true", "core.symlinks=true", "core.ignoreCase=false", "core.useReplaceRefs=false", "core.attributesFile=/dev/null", "core.hooksPath=/dev/null", "core.fsmonitor=false"].flatMap((setting) => ["-c", setting]);
 
 function readGit(args: string[], extra: NodeJS.ProcessEnv = {}): string {
   const result = spawnSync("git", [...HONEST, ...args], { encoding: "utf8", env: { ...withoutGitVariables(), ...extra }, maxBuffer: 64 * 1024 * 1024 });
