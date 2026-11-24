@@ -13,6 +13,8 @@ const PI_PACKAGE = path.join(
   ".pi/agent/install/releases/1.6.0/node_modules/@earendil-works/pi-coding-agent",
 );
 const PI_CLI = path.join(PI_PACKAGE, "dist/bundle/cli.js");
+/** Starts the real pi. */
+export const PI_COMMAND = [process.execPath, PI_CLI];
 
 export interface Lab {
   /** Temp directory holding everything below. */
@@ -34,7 +36,12 @@ const AGENTS: Record<string, AgentType> = {
 export async function createLab(
   t: TestContext,
   script: (request: ProviderRequest) => Reply | Promise<Reply>,
-  overrides: Partial<SupervisorOptions> = {},
+  { piWith, wantedEnv, ...overrides }: Partial<SupervisorOptions> & {
+    /** A pi command that needs to know the state directory. */
+    piWith?: (stateDir: string) => string[];
+    /** Added to the child's environment. */
+    wantedEnv?: Record<string, string>;
+  } = {},
 ): Promise<Lab> {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-test-")));
   const made = (name: string) => {
@@ -71,8 +78,8 @@ export async function createLab(
   supervisor = await createSupervisor({
     stateDir,
     agents: AGENTS,
-    pi: [process.execPath, PI_CLI],
-    env: { HOME: home, TMPDIR: tmp, PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_TELEMETRY: "0" },
+    pi: piWith ? piWith(stateDir) : PI_COMMAND,
+    env: { HOME: home, TMPDIR: tmp, PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_TELEMETRY: "0", ...wantedEnv },
     ...overrides,
   });
   return {

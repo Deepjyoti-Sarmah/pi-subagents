@@ -16,7 +16,8 @@ const ChatRequest = Type.Object({
 export type ToolCall = readonly [name: string, args: unknown];
 export type Reply =
   | { text: string }
-  | { calls: readonly ToolCall[] }
+  /** `tokens`: the prompt size to report, as a provider does in its usage. */
+  | { calls: readonly ToolCall[]; tokens?: number }
   | { status: number }
   | { hang: true };
 
@@ -100,5 +101,9 @@ function send(res: http.ServerResponse, n: number, reply: Reply): void {
     event({ tool_calls: [{ index, id: `call_${n}_${index}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] }),
   );
   event({}, calls.length > 0 ? "tool_calls" : "stop");
+  if ("tokens" in reply && reply.tokens !== undefined) {
+    const usage = { prompt_tokens: reply.tokens, completion_tokens: 1, total_tokens: reply.tokens + 1 };
+    res.write(`data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 1, model: "fake", choices: [], usage })}\n\n`);
+  }
   res.end("data: [DONE]\n\n");
 }

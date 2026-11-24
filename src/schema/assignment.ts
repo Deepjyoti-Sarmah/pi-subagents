@@ -19,12 +19,19 @@ export const Check = Type.Object(
 );
 export type Check = Static<typeof Check>;
 
+/** At most MAX_TASK_BYTES of UTF-8, which a schema cannot say. */
+export const Task = Text;
+/**
+ * The task is in every request, so it is bounded to what leaves the model room to work: by the usual 4 bytes a token,
+ * 256 KiB is some 65k tokens, under half of the 150k at which a child's context is compacted.
+ */
+export const MAX_TASK_BYTES = 262_144;
+
 export const Assignment = Type.Object(
   {
     /** Name of an agent type given to createSupervisor. */
     agent: Text,
-    /** Bounded because it is one process argument: Linux allows 128 KiB, and a character takes up to 3 bytes. */
-    task: Type.String({ minLength: 1, pattern: "\\S", maxLength: 32_768 }),
+    task: Task,
     root: Text,
     /** Root-relative files or directories the child may change. Default: the whole root. */
     scope: Type.Optional(Type.Array(Type.String({ minLength: 1 }))),

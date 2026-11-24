@@ -1,10 +1,11 @@
-// Loaded by pi inside the child only: the `finish` tool and the path guard.
+// Loaded by pi inside the child only: the assignment, the `finish` tool and the path guard.
 // The guard is a control on tool calls, not an OS boundary.
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
-import { CHILD_CONFIG_ENV, ChildConfig } from "../schema/child-config.ts";
+import { CHILD_CONFIG_ENV, ChildConfig, PrivateFile } from "../schema/child-config.ts";
 import { Claim } from "../schema/claim.ts";
 import { SystemError } from "../schema/system-error.ts";
 
@@ -23,6 +24,7 @@ interface Pi {
       terminate?: boolean;
     }>;
   }): void;
+  on(event: "before_agent_start", handler: (event: { systemPromptOptions: { sections: Record<string, string> } }) => void): void;
   on(
     event: "tool_call",
     handler: (event: { toolName: string; input: unknown }) => { block: true; reason: string } | undefined,
@@ -30,9 +32,14 @@ interface Pi {
 }
 
 export default function childExtension(pi: Pi): void {
-  // Throwing here makes pi exit: a child without its guard never runs.
-  const config: unknown = JSON.parse(process.env[CHILD_CONFIG_ENV] ?? "null");
-  if (!Value.Check(ChildConfig, config)) throw new Error(`${CHILD_CONFIG_ENV} is not a child configuration`);
+  // Throwing here makes pi exit: a child without its guard, or its exact assignment, never runs.
+  // Later would be too late: pi only reports what an event handler throws, and goes on.
+  const config = readConfig();
+
+  // pi renders it as <assignment>, unchanged. In the system prompt it survives compaction; measured, a user prompt does not.
+  pi.on("before_agent_start", ({ systemPromptOptions }) => {
+    systemPromptOptions.sections.assignment = config.task;
+  });
 
   pi.registerTool({
     name: "finish",
@@ -61,6 +68,36 @@ export default function childExtension(pi: Pi): void {
     input.path = real; // pi acts on exactly the path that was judged
     return undefined;
   });
+}
+
+function readConfig(): ChildConfig {
+  const wanted: unknown = JSON.parse(process.env[CHILD_CONFIG_ENV] ?? "null");
+  if (!Value.Check(PrivateFile, wanted)) throw new Error(`${CHILD_CONFIG_ENV} does not name a private assignment file`);
+  let content: Buffer;
+  try {
+    content = readPrivate(wanted);
+  } catch (error) {
+    throw new Error(`the private assignment file cannot be trusted: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const config: unknown = JSON.parse(content.toString("utf8"));
+  if (!Value.Check(ChildConfig, config)) throw new Error("the private assignment file is not a child configuration");
+  return config;
+}
+
+/** Never follows a link, and never waits for a pipe. */
+function readPrivate(wanted: PrivateFile): Buffer {
+  const fd = fs.openSync(wanted.file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+  try {
+    const found = fs.fstatSync(fd);
+    if (!found.isFile()) throw new Error("it is not a file");
+    if (found.uid !== process.getuid?.() || (found.mode & 0o7777) !== 0o600) throw new Error("it is not private to this user");
+    if (found.size !== wanted.bytes) throw new Error(`it has ${found.size} bytes instead of ${wanted.bytes}`);
+    const content = fs.readFileSync(fd);
+    if (createHash("sha256").update(content).digest("hex") !== wanted.sha256) throw new Error("its content was altered");
+    return content;
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 const blocked = (reason: string) => ({ block: true, reason }) as const;

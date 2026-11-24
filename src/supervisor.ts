@@ -10,11 +10,13 @@ import { resolveDirectory } from "./adapters/frozen-trees/resolve-directory.ts";
 import { openJournal } from "./adapters/journal-file/open-journal.ts";
 import { buildPiCommand } from "./adapters/pi-process/pi-command.ts";
 import { startChild } from "./adapters/pi-process/start-child.ts";
+import { createPrivateFiles } from "./adapters/private-files/private-files.ts";
 import { identifyProcess } from "./adapters/process-identity/identify-process.ts";
 import { admitAssignment, problemWithAgents } from "./features/admission/admit-assignment.ts";
 import { createJudge } from "./features/checks/create-judge.ts";
 import { startWallLimit } from "./features/deadlines/wall-limit.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
+import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
 import type { AgentType, Assignment } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
@@ -41,7 +43,7 @@ export interface Supervisor {
 }
 
 export interface SupervisorOptions {
-  /** Directory for the journal and frozen copies. Never inside a run's root. */
+  /** Directory for the journal, frozen copies and private assignment files. Never inside a run's root, nor a root inside it. */
   stateDir: string;
   agents: Readonly<Record<string, AgentType>>;
   /** Command that starts pi. Default: ["pi"]. */
@@ -62,6 +64,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const inherited = readInheritedEnvironment();
   const trees = createFrozenTrees(frozenDir);
   const judge = createJudge(trees, createRunCommand(inherited));
+  const privateFiles = createPrivateFiles(path.join(stateDir, "assignments"));
   const runs = new Map<RunId, DrivenRun>();
   /** Runs that have not ended, including those not yet accepted. */
   const active = new Set<DrivenRun>();
@@ -85,15 +88,16 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   }
 
   function begin(id: RunId, assignment: Assignment, agent: AgentType): DrivenRun {
-    const config: ChildConfig = { root: assignment.root, tools: agent.tools, scope: assignment.scope ?? ["."] };
+    const { task, root } = assignment;
+    const config: ChildConfig = { task, root, tools: agent.tools, scope: assignment.scope ?? ["."] };
     return driveRun({
       id, assignment, agent, journal, announce,
-      startChild: () => startChild({
-        command: buildPiCommand(options.pi ?? ["pi"], agent, assignment),
-        directory: assignment.root,
-        env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(config) },
+      startChild: () => startWithPrivateFile(privateFiles, `${id}.json`, JSON.stringify(config), (written) => startChild({
+        command: buildPiCommand(options.pi ?? ["pi"], agent),
+        directory: root,
+        env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
         identify: identifyProcess,
-      }),
+      })),
       judge: (signal) => {
         if (!assignment.check) throw new Error("no check to run");
         return judge({ check: assignment.check, root: assignment.root, name: id, signal });
