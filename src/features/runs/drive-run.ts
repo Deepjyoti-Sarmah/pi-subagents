@@ -16,7 +16,8 @@ export interface RunNeeds {
   startChild(): Promise<StartOutcome>;
   /** Resolves only once nothing of the check is alive, whether it finished or was stopped by `signal`. */
   judge(signal: AbortSignal): Promise<CheckResult>;
-  identifyTree(): Promise<string>;
+  /** Says why the root is no longer `tree`, or null if it still is. */
+  compareTree(tree: string, signal: AbortSignal): Promise<string | null>;
   /** Calls `expire` after the run's wall limit, unless the returned function is called first. */
   startWallLimit(expire: (ending: Ending) => void): () => void;
   announce(snapshot: RunSnapshot): void;
@@ -109,7 +110,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
       case "judge":
         return begin(async () => ({ type: "judged", check: await needs.judge(abandon.signal) }));
       case "compare_tree":
-        return begin(async () => ({ type: "tree_compared", same: await compareTree(effect.tree) }));
+        return begin(async () => ({ type: "tree_compared", problem: await compareTree(effect.tree) }));
       case "release":
         void releaseEverything().then(() => post({ type: "released" }), giveUp);
         return;
@@ -141,10 +142,9 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }
   }
 
-  async function compareTree(tree: string): Promise<boolean> {
+  async function compareTree(tree: string): Promise<string | null> {
     await child?.stop();
-    const now = await needs.identifyTree().catch(() => null); // an unreadable root is not the judged one
-    return now === tree;
+    return needs.compareTree(tree, abandon.signal);
   }
 
   const accepted = needs.journal.append({ type: "run_accepted", run: id, assignment, agent: needs.agent }).then(() => {

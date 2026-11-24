@@ -29,7 +29,8 @@ export type RunEvent =
   | { type: "child_refused"; reason: string }
   | { type: "child_died"; reason: string }
   | { type: "judged"; check: CheckResult }
-  | { type: "tree_compared"; same: boolean }
+  /** `problem`: why the root is no longer the judged tree. */
+  | { type: "tree_compared"; problem: string | null }
   | { type: "stop_requested"; ending: Ending }
   /** No process of this run is alive. */
   | { type: "released" };
@@ -175,7 +176,7 @@ function fromConfirming(claim: Claim, check: Passed, event: RunEvent): Step {
   const end = (ending: Ending) => stopping("judging", { known: "check", claim, check }, ending);
   switch (event.type) {
     case "tree_compared":
-      return end(event.same ? { state: "done" } : { state: "unverified", reason: "the root changed while it was being judged" });
+      return end(event.problem === null ? { state: "done" } : { state: "unverified", reason: event.problem });
     case "stop_requested":
       return end(event.ending);
     case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died":

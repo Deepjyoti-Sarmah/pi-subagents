@@ -1,76 +1,75 @@
-// A private copy of a root, and the identity of what is in it.
-import { createHash } from "node:crypto";
-import { constants, createReadStream } from "node:fs";
+// A private copy of a root, from which neither links nor git's own pointers lead back to the live one.
 import * as fs from "node:fs/promises";
 import path from "node:path";
-import { pipeline } from "node:stream/promises";
+import { listTree, type Entry } from "./list-tree.ts";
+import { mustRun, runTool, type Env } from "./run-tool.ts";
+import { treeId } from "./tree-id.ts";
 
 /** Copies `root` to `to` (which must not exist) and returns the copy's tree identity. */
-export async function copyTree(root: string, to: string, signal: AbortSignal): Promise<string> {
-  await fs.mkdir(to);
-  for (const entry of await listTree(root)) {
+export async function copyTree(root: string, to: string, env: Env, signal: AbortSignal): Promise<string> {
+  // Node can copy neither the times of links nor nanoseconds, and build tools compare them.
+  await mustRun(["cp", "-a", "--reflink=auto", "-T", "--", root, to], env, signal);
+  for (const entry of await listTree(to, root, signal)) {
     signal.throwIfAborted();
-    const target = path.join(to, entry.relative);
-    if (entry.kind === "directory") await fs.mkdir(target);
-    else if (entry.kind === "symlink") await fs.symlink(entry.link, target);
-    else await fs.copyFile(entry.absolute, target, constants.COPYFILE_FICLONE);
+    await detach(entry, env, signal);
   }
-  return treeId(to);
+  return treeId(to, signal);
 }
 
-/** Names, kinds, permissions and contents, except the top-level .git, which git itself rewrites. */
-export async function treeId(root: string): Promise<string> {
-  const hash = createHash("sha256");
-  for (const entry of await listTree(root)) {
-    if (entry.relative === ".git" || entry.relative.startsWith(".git" + path.sep)) continue;
-    const content = entry.kind === "file" ? await fileId(entry.absolute) : entry.kind === "symlink" ? entry.link : "";
-    hash.update(JSON.stringify([entry.relative, entry.kind, entry.mode, content]) + "\n");
+async function detach(entry: Entry, env: Env, signal: AbortSignal): Promise<void> {
+  switch (entry.kind) {
+    case "git_pointer":
+      return changeUnnoticed(entry, env, signal, () => fs.rm(entry.absolute));
+    case "symlink":
+      if (entry.portable === entry.link) return;
+      return changeUnnoticed(entry, env, signal, () => replaceLink(entry, env, signal));
+    case "directory":
+      if (path.basename(entry.relative) === ".git") await detachRepository(entry.absolute, env, signal);
+      return;
+    case "file":
+      return;
+    default:
+      return entry.kind satisfies never;
   }
-  return hash.digest("hex");
 }
 
-interface Entry {
-  relative: string;
-  absolute: string;
-  kind: "directory" | "file" | "symlink";
-  mode: number;
-  link: string;
+async function replaceLink(entry: Entry, env: Env, signal: AbortSignal): Promise<void> {
+  const { mtimeNs } = await fs.lstat(entry.absolute, { bigint: true });
+  await fs.rm(entry.absolute);
+  await fs.symlink(entry.portable, entry.absolute);
+  await setTime(entry.absolute, mtimeNs, env, signal);
 }
 
-async function listTree(root: string, below = ""): Promise<Entry[]> {
-  const entries: Entry[] = [];
-  for (const name of (await fs.readdir(path.join(root, below))).sort()) {
-    const relative = path.join(below, name);
-    const absolute = path.join(root, relative);
-    const stat = await fs.lstat(absolute);
-    // A linked worktree's .git file would let git in the copy change the real repository.
-    if (relative === ".git" && !stat.isDirectory()) continue;
-    if (stat.isDirectory()) {
-      entries.push({ relative, absolute, kind: "directory", mode: 0, link: "" });
-      for (const entry of await listTree(root, relative)) entries.push(entry);
-    } else if (stat.isSymbolicLink()) {
-      entries.push({ relative, absolute, kind: "symlink", mode: 0, link: await portableLink(root, absolute) });
-    } else if (stat.isFile()) {
-      entries.push({ relative, absolute, kind: "file", mode: stat.mode & 0o777, link: "" });
-    } else {
-      throw new Error(`cannot copy special file ${relative}`);
-    }
-  }
-  return entries;
+/** Changes an entry of a directory without a trace on the directory: its mode and time stay the root's. */
+async function changeUnnoticed(entry: Entry, env: Env, signal: AbortSignal, change: () => Promise<void>): Promise<void> {
+  const directory = path.dirname(entry.absolute);
+  const { mode, mtimeNs } = await fs.stat(directory, { bigint: true });
+  const permissions = Number(mode & 0o7777n);
+  await fs.chmod(directory, permissions | 0o700);
+  await change();
+  await fs.chmod(directory, permissions);
+  await setTime(directory, mtimeNs, env, signal);
 }
 
-/** A link target that means the same in a copy: relative if it stays inside the root, absolute if it leaves. */
-async function portableLink(root: string, absolute: string): Promise<string> {
-  const target = path.resolve(path.dirname(absolute), await fs.readlink(absolute));
-  const real = await fs.realpath(target).catch(() => target);
-  for (const inside of [target, real]) {
-    if (inside === root || inside.startsWith(root + path.sep)) return path.relative(path.dirname(absolute), inside) || ".";
-  }
-  return target;
+async function setTime(file: string, mtimeNs: bigint, env: Env, signal: AbortSignal): Promise<void> {
+  const before1970 = mtimeNs < 0n;
+  const size = (before1970 ? -mtimeNs : mtimeNs).toString().padStart(10, "0");
+  const time = `@${before1970 ? "-" : ""}${size.slice(0, -9)}.${size.slice(-9)}`;
+  await mustRun(["touch", "-h", "-m", "-d", time, "--", file], env, signal);
 }
 
-async function fileId(file: string): Promise<string> {
-  const hash = createHash("sha256");
-  await pipeline(createReadStream(file), hash);
-  return hash.digest("hex");
+/** Files by which a git directory names its worktrees, its work tree or a repository that it is part of. */
+const POINTERS = ["commondir", "gitdir", "worktrees"];
+
+async function detachRepository(git: string, env: Env, signal: AbortSignal): Promise<void> {
+  for (const name of POINTERS) await fs.rm(path.join(git, name), { recursive: true, force: true });
+  for (const name of ["config", "config.worktree"]) await removeWorkTreeSetting(path.join(git, name), env, signal);
+}
+
+async function removeWorkTreeSetting(config: string, env: Env, signal: AbortSignal): Promise<void> {
+  const text = await fs.readFile(config, "utf8").catch(() => "");
+  if (!/worktree/i.test(text)) return;
+  const { code, stderr } = await runTool(["git", "config", "--file", config, "--unset-all", "core.worktree"], env, signal);
+  const NOT_SET = 5;
+  if (code !== 0 && code !== NOT_SET) throw new Error(`git config failed (exit ${code}): ${stderr.trim()}`);
 }

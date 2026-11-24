@@ -4,7 +4,11 @@ import type { FrozenTree, FrozenTrees } from "../../ports/frozen-trees.ts";
 import type { Check } from "../../schema/assignment.ts";
 import type { CheckResult } from "../../schema/check-result.ts";
 
-export type Judge = (options: { check: Check; root: string; name: string; signal: AbortSignal }) => Promise<CheckResult>;
+export interface Judge {
+  judge(options: { check: Check; root: string; name: string; signal: AbortSignal }): Promise<CheckResult>;
+  /** Says why `root` is no longer the judged tree, or null if it still is. Takes at most as long as the check may. */
+  compare(options: { check: Check; root: string; tree: string; signal: AbortSignal }): Promise<string | null>;
+}
 
 const DEFAULT_TIMEOUT_MS = 10 * 60_000;
 
@@ -12,23 +16,40 @@ const DEFAULT_TIMEOUT_MS = 10 * 60_000;
 export function createJudge(trees: FrozenTrees, runCommand: RunCommand): Judge {
   let turn: Promise<void> = Promise.resolve();
 
-  async function judge({ check, root, name, signal }: Parameters<Judge>[0]): Promise<CheckResult> {
+  /** Freezing the root counts towards the check's time. */
+  async function judge({ check, root, name, signal }: Parameters<Judge["judge"]>[0]): Promise<CheckResult> {
+    const timeoutMs = check.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const deadline = performance.now() + timeoutMs;
+    const timeout = AbortSignal.timeout(timeoutMs);
     let frozen: FrozenTree;
     try {
-      frozen = await trees.freeze(root, name, signal);
+      frozen = await trees.freeze(root, name, AbortSignal.any([signal, timeout]));
     } catch (error) {
+      if (timeout.aborted) return unavailable(null, `the root could not be frozen within ${timeoutMs} ms`);
       return unavailable(null, `the root could not be frozen: ${String(error)}`);
     }
-    const timeoutMs = check.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     try {
-      const outcome = await runCommand({ command: check.command, directory: frozen.directory, timeoutMs, signal });
+      const left = Math.max(1, Math.ceil(deadline - performance.now()));
+      const outcome = await runCommand({ command: check.command, directory: frozen.directory, timeoutMs: left, signal });
       return conclude(outcome, frozen.tree, timeoutMs);
     } finally {
       await frozen.discard();
     }
   }
 
-  return async (options) => {
+  async function compare({ check, root, tree, signal }: Parameters<Judge["compare"]>[0]): Promise<string | null> {
+    const timeoutMs = check.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const timeout = AbortSignal.timeout(timeoutMs);
+    try {
+      const now = await trees.identify(root, AbortSignal.any([signal, timeout]));
+      return now === tree ? null : "the root changed while it was being judged";
+    } catch (error) {
+      if (timeout.aborted) return `the root could not be read again within ${timeoutMs} ms`;
+      return `the root could not be read again after it was judged: ${String(error)}`;
+    }
+  }
+
+  async function judgeInTurn(options: Parameters<Judge["judge"]>[0]): Promise<CheckResult> {
     const previous = turn;
     const mine = Promise.withResolvers<void>();
     turn = previous.then(() => mine.promise);
@@ -39,7 +60,9 @@ export function createJudge(trees: FrozenTrees, runCommand: RunCommand): Judge {
     } finally {
       mine.resolve();
     }
-  };
+  }
+
+  return { judge: judgeInTurn, compare };
 }
 
 function conclude(outcome: CommandOutcome, tree: string, timeoutMs: number): CheckResult {

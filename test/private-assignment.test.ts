@@ -202,7 +202,7 @@ const DAMAGE: [string, string][] = [
   ["is short", 'head -c -1 "$f" > "$f.n"; mv "$f.n" "$f"'],
   ["has one letter altered", 'sed -i "s/xyzzyMARK/xyzzyMARk/" "$f"'],
   ["is unreadable", 'chmod 000 "$f"'],
-  ["is another file by a link", 'sed "s/xyzzyMARK/other/" "$f" > "$f.n"; ln -sf "$f.n" "$f"'],
+  ["is a link to an identical file", 'cp -p "$f" "$f.n"; ln -sf "$f.n" "$f"'],
   ["has a byte too many", 'printf x >> "$f"'],
   ["is readable by others", 'chmod 644 "$f"'],
   ["is a pipe", 'rm "$f"; mkfifo "$f"'],

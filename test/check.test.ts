@@ -56,7 +56,7 @@ test("the check judges a frozen copy: a change to the root while it runs is not 
   assert.match(run?.reason ?? "", /root changed/);
 });
 
-test("links in the frozen copy never lead back into the live root, and links out of it still resolve", async (t) => {
+test("a link in the frozen copy that names a file of the root names the copy's, and links out of the root still resolve", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
   fs.symlinkSync(path.join(lab.root, "a.txt"), path.join(lab.root, "inside"));
   fs.writeFileSync(path.join(lab.dir, "shared.txt"), "shared");
@@ -70,7 +70,7 @@ test("links in the frozen copy never lead back into the live root, and links out
   assert.equal(run?.state, "done");
 });
 
-test("a check in a linked git worktree cannot reach the real repository", async (t) => {
+test("git, run in the copy of a linked worktree, finds no repository", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
   const repo = path.join(lab.dir, "repo");
   const worktree = path.join(lab.dir, "worktree");
@@ -102,13 +102,13 @@ test("a check that times out is unverified, never failed, and nothing it started
   const lab = await createLab(t, writeThenFinish("good"));
   const pidFile = path.join(lab.dir, "pid");
   const { id } = await lab.supervisor.spawn(
-    lab.assignment({ check: sh(`sleep 300 & echo $! > ${pidFile}; echo partial; wait`, 500) }),
+    lab.assignment({ check: sh(`sleep 300 & echo $! > ${pidFile}; echo partial; wait`, 3000) }),
   );
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   assert.equal(run?.state, "unverified");
   assert.equal(run?.check?.outcome, "unavailable");
   assert.equal(run?.check?.output, "partial\n");
-  assert.match(run?.reason ?? "", /timed out after 500 ms/);
+  assert.match(run?.reason ?? "", /timed out after 3000 ms/);
   const pid = Number(read(pidFile));
   assert.ok(pid > 0);
   await until(() => !fs.existsSync(`/proc/${pid}`), "the check's descendant to be gone", 2000);

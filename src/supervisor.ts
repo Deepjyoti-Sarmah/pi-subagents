@@ -17,7 +17,7 @@ import { createJudge } from "./features/checks/create-judge.ts";
 import { startWallLimit } from "./features/deadlines/wall-limit.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
-import type { AgentType, Assignment } from "./schema/assignment.ts";
+import type { AgentType, Assignment, Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
@@ -52,6 +52,11 @@ export interface SupervisorOptions {
   env?: Readonly<Record<string, string>>;
 }
 
+function checkOf(assignment: Assignment): Check {
+  if (!assignment.check) throw new Error("no check to run");
+  return assignment.check;
+}
+
 export async function createSupervisor(options: SupervisorOptions): Promise<Supervisor> {
   const problem = problemWithAgents(options.agents);
   if (problem) throw new Error(problem);
@@ -62,8 +67,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   await mkdir(frozenDir, { recursive: true, mode: 0o700 });
 
   const inherited = readInheritedEnvironment();
-  const trees = createFrozenTrees(frozenDir);
-  const judge = createJudge(trees, createRunCommand(inherited));
+  const trees = createFrozenTrees(frozenDir, inherited);
+  const judging = createJudge(trees, createRunCommand(inherited));
   const privateFiles = createPrivateFiles(path.join(stateDir, "assignments"));
   const runs = new Map<RunId, DrivenRun>();
   /** Runs that have not ended, including those not yet accepted. */
@@ -98,11 +103,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
         identify: identifyProcess,
       })),
-      judge: (signal) => {
-        if (!assignment.check) throw new Error("no check to run");
-        return judge({ check: assignment.check, root: assignment.root, name: id, signal });
-      },
-      identifyTree: () => trees.identify(assignment.root),
+      judge: (signal) => judging.judge({ check: checkOf(assignment), root, name: id, signal }),
+      compareTree: (tree, signal) => judging.compare({ check: checkOf(assignment), root, tree, signal }),
       startWallLimit: (expire) => startWallLimit(assignment.limits?.wallMs, expire),
     });
   }
