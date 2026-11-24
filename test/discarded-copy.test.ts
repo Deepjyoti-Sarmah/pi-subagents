@@ -67,20 +67,35 @@ test("a copy with nested directories that cannot be read, or not be written, is 
   assert.deepEqual(left, [], "a copy was left behind");
 });
 
-for (const moment of ["before", "after"]) {
-  test(`discarding a copy in which a directory is replaced by a link just ${moment} it is opened changes nothing at its other end`, async (t) => {
+/** What takes a directory's place. */
+const LINK = (outside: string, place: string): void => fs.symlinkSync(outside, place);
+const HARD_LINK = (outside: string, place: string): void => fs.linkSync(path.join(outside, "f"), place);
+// A directory that must be opened up first is reached by more of the walk than one that is writable.
+const SWAPS: [string, number, "before" | "after", typeof LINK][] = [
+  ["a directory is replaced by a link just before it is opened", 0o755, "before", LINK],
+  ["a directory is replaced by a link just after it is opened", 0o755, "after", LINK],
+  ["a read-only directory is replaced by a link just before it is opened", 0o555, "before", LINK],
+  ["a read-only directory is replaced by a link just after it is opened", 0o555, "after", LINK],
+  ["a directory is replaced by a hard link just before it is opened", 0o755, "before", HARD_LINK],
+];
+for (const [what, mode, moment, replacement] of SWAPS) {
+  test(`discarding a copy in which ${what} changes nothing at its other end`, async (t) => {
     const lab = await createLab(t, writeThenFinish("good"));
     const outside = path.join(lab.dir, "outside");
     fs.mkdirSync(outside);
+    fs.chmodSync(outside, 0o755); // whatever the umask: not the mode that a directory is opened up to
     fs.writeFileSync(path.join(outside, "f"), "outside", { mode: 0o400 });
-    fs.mkdirSync(path.join(lab.root, "swapped"));
-    fs.writeFileSync(path.join(lab.root, "swapped/f"), "copied");
+    const swapped = path.join(lab.root, "swapped");
+    fs.mkdirSync(swapped);
+    fs.writeFileSync(path.join(swapped, "f"), "copied");
+    fs.chmodSync(swapped, mode);
     const { open } = fs.promises;
     let swaps = 0;
     const swap = (name: string): void => {
       const real = path.join(fs.realpathSync(path.dirname(name)), path.basename(name));
+      assert.equal(fs.statSync(real).mode & 0o777, mode, "control: the copy has the directory's mode");
       fs.renameSync(real, `${real}-moved`);
-      fs.symlinkSync(outside, real);
+      replacement(outside, real);
       swaps++;
     };
     t.mock.method(fs.promises, "open", async (...args: Parameters<typeof open>) => {
@@ -93,13 +108,66 @@ for (const moment of ["before", "after"]) {
     });
     syncBuiltinESMExports();
     t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
-    const before = state(outside);
-    const run = await judged(lab, "true");
-    assert.equal(swaps, 1, "control: the directory was replaced");
-    assert.equal(state(outside), before, "discarding a copy followed a link");
-    assert.equal(run.state, "done", run.reason);
+    try {
+      const before = state(outside);
+      const run = await judged(lab, "true");
+      assert.equal(swaps, 1, "control: the directory was replaced");
+      assert.equal(state(outside), before, `discarding a copy changed what is outside: ${what}`);
+      assert.equal(run.state, "done", run.reason);
+    } finally {
+      execFileSync("chmod", ["-R", "u+rwx", lab.dir]); // or the lab cannot be removed
+    }
   });
 }
+
+/** Directories of copies that this process has open. */
+function openCopies(lab: Lab): string[] {
+  const target = (fd: string): string => {
+    try { return fs.readlinkSync(`/proc/self/fd/${fd}`); } catch { return ""; } // the one that lists them is closed by now
+  };
+  return fs.readdirSync("/proc/self/fd").map(target).filter((name) => name.startsWith(path.join(lab.stateDir, "frozen")));
+}
+
+test("a copy is discarded without leaving a directory of it open", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  fs.mkdirSync(path.join(lab.root, "a/b"), { recursive: true });
+  const { unlink } = fs.promises;
+  let most = 0;
+  t.mock.method(fs.promises, "unlink", async (...args: Parameters<typeof unlink>) => {
+    most = Math.max(most, openCopies(lab).length);
+    return unlink(...args);
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  const run = await judged(lab, "true");
+  assert.ok(most >= 2, `control: directories were seen open: ${most}`);
+  assert.deepEqual(openCopies(lab), [], "a directory of a discarded copy was left open");
+  assert.equal(run.state, "done", run.reason);
+});
+
+test("discarding a copy stops at the first entry that cannot be removed, and leaves no directory of it open", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  const { unlink } = fs.promises;
+  const names = ["1", "2", "3", "4", "5"];
+  let failures = 0;
+  let seenOpen = 0;
+  t.mock.method(fs.promises, "unlink", async (...args: Parameters<typeof unlink>) => {
+    const name = String(args[0]);
+    if (failures > 0 || !names.includes(path.basename(name))) return unlink(...args);
+    failures++;
+    seenOpen = openCopies(lab).length;
+    throw Object.assign(new Error("EBUSY: made to fail"), { code: "EBUSY" });
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  const run = await judged(lab, "mkdir d && cd d && touch 1 2 3 4 5");
+  assert.equal(failures, 1, "control: an entry could not be removed");
+  assert.ok(seenOpen >= 1, "control: a directory was seen open");
+  const [left = ""] = frozenLeft(lab);
+  assert.deepEqual(fs.readdirSync(path.join(lab.stateDir, "frozen", left, "d")).sort(), names, "discarding went on after it failed");
+  assert.deepEqual(openCopies(lab), [], "a directory of a copy that could not be discarded was left open");
+  assert.equal(run.state, "done", run.reason);
+});
 
 const MOUNTS: [string, string][] = [
   ["a directory of another filesystem", "mount -t tmpfs none outside && mkdir -m 500 outside/d && echo x > outside/d/f && chmod 400 outside/d/f"],

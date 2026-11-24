@@ -43,8 +43,10 @@ export function runInNamespace(t: TestContext, prepare: string, body: string): R
     ${body}
     await supervisor.close();
   `);
+  const able = spawnSync("unshare", ["-rm", "mount", "-t", "tmpfs", "none", path.join(dir, "outside")], { encoding: "utf8" });
+  assert.equal(able.status, 0, `not tested, for want of a user namespace that may mount: ${able.error?.message ?? able.stderr}`);
   const ran = spawnSync("unshare", ["-rm", process.execPath, script], { cwd: dir, encoding: "utf8", timeout: 60_000 });
-  assert.equal(ran.status, 0, `not tested, for want of a user namespace that may mount: ${ran.error?.message ?? ran.stderr}`);
+  assert.equal(ran.status, 0, `the script in the namespace failed: ${ran.error?.message ?? ran.stderr}`);
   const report: unknown = JSON.parse(fs.readFileSync(path.join(dir, "report"), "utf8"));
   if (!Value.Check(Report, report)) throw new Error(`not a report: ${JSON.stringify(report)}`);
   return report;
