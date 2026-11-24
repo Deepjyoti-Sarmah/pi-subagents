@@ -319,28 +319,34 @@ test("a link that leads through a link whose target is not UTF-8 cannot be froze
   assert.match(run.reason ?? "", /odd.*UTF-8/);
 });
 
-test("a file that becomes a pipe after it was listed does not hold up the judging", async (t) => {
-  const lab = await createLab(t, writeThenFinish("good"));
-  const [huge, swapped, marker] = ["b-huge", "z"].map((name) => path.join(lab.root, name)).concat(path.join(lab.dir, "checked"));
-  if (!huge || !swapped || !marker) throw new Error("no names");
-  fs.writeFileSync(huge, "");
-  fs.truncateSync(huge, 6 * 2 ** 30); // sparse; read before z, which takes seconds
-  fs.writeFileSync(swapped, "z");
-  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`touch ${marker}`, 60_000) }));
-  await until(() => fs.existsSync(marker), "check");
-  await until(() => frozenLeft(lab).length === 0, "the end of the check");
-  await new Promise((resolve) => setTimeout(resolve, 500)); // it has listed the root, and reads b-huge
-  fs.rmSync(swapped);
-  execFileSync("mkfifo", [swapped]);
-  try {
-    const [run] = await within(lab.supervisor.wait([id]), "judging a root with a pipe", 50_000);
-    assert.equal(run?.state, "unverified");
-    assert.match(run?.reason ?? "", /z is not a file any more/);
-  } finally {
-    const fd = fs.openSync(swapped, fs.constants.O_RDWR | fs.constants.O_NONBLOCK); // lets a blocked reader go on
-    fs.closeSync(fd);
-  }
-});
+const SWAPS: [string, string, RegExp][] = [
+  ["a pipe", 'mkfifo "$0"', /z is not a file any more/],
+  ["a link to an identical file", 'printf z > "${0%/*}/../twin"; ln -s ../twin "$0"', /ELOOP.*z/],
+];
+for (const [what, swap, reason] of SWAPS) {
+  test(`a file that becomes ${what} after it was listed ends the judging without done`, async (t) => {
+    const lab = await createLab(t, writeThenFinish("good"));
+    const [huge, swapped, marker] = ["b-huge", "z"].map((name) => path.join(lab.root, name)).concat(path.join(lab.dir, "checked"));
+    if (!huge || !swapped || !marker) throw new Error("no names");
+    fs.writeFileSync(huge, "");
+    fs.truncateSync(huge, 6 * 2 ** 30); // sparse; read before z, which takes seconds
+    fs.writeFileSync(swapped, "z");
+    const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`touch ${marker}`, 60_000) }));
+    await until(() => fs.existsSync(marker), "check");
+    await until(() => frozenLeft(lab).length === 0, "the end of the check");
+    await new Promise((resolve) => setTimeout(resolve, 500)); // it has listed the root, and reads b-huge
+    fs.rmSync(swapped);
+    execFileSync("sh", ["-c", swap, swapped]);
+    try {
+      const [run] = await within(lab.supervisor.wait([id]), `judging a root with ${what}`, 50_000);
+      assert.equal(run?.state, "unverified", "a changed root was called done");
+      assert.match(run?.reason ?? "", reason);
+    } finally {
+      const fd = fs.openSync(swapped, fs.constants.O_RDWR | fs.constants.O_NONBLOCK); // lets a blocked reader go on
+      fs.closeSync(fd);
+    }
+  });
+}
 
 test("a git configuration that is a link to a pipe does not hold up the judging", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
