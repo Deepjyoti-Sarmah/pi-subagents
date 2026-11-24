@@ -16,3 +16,5 @@ Raw output in `docs/evidence/ledger`, `docs/evidence/rules`. First mutation pass
 
 ## Comments
 Tests were written in two batches before the implementation, not one slice at a time. This ticket predates the ledger, so its evidence is saved output, not ledger entries.
+
+Correction: commit 33e04ce said every surviving rules mutant was then caught. That was false: `any keyword` survived a second time (mutants-2.txt). Its test was replaced and it is caught in mutants-3.txt.

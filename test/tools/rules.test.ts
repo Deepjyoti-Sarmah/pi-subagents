@@ -46,7 +46,7 @@ function runRules(directory: string): number | null {
 
 const rejected: [string, string, Record<string, string>][] = [
   ["a written any", "no-any", { "src/core/a.ts": "export const f = (x: any): string => String(x);" }],
-  ["an any in a type that is never used", "no-any", { "src/core/a.ts": "export type T = any;" }],
+  ["an any nested in another type", "no-any", { "src/core/a.ts": "export const f = (x: any[]): number => x.length;" }],
   ["an any leaking from JSON.parse", "no-any", { "src/core/a.ts": 'const x = JSON.parse("1");\nexport const y: number = x;' }],
   ["an any returned under a declared type", "no-any", { "src/core/a.ts": 'export function f(): number { return JSON.parse("1"); }' }],
   ["an any passed as an argument", "no-any", { "src/core/a.ts": 'const f = (n: number) => n;\nexport const y = f(JSON.parse("1"));' }],
