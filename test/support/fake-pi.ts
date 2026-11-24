@@ -11,6 +11,7 @@ export function fakePi(t: TestContext, onPrompt: string, onEnd = ""): string[] {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, "pi.mjs");
   fs.writeFileSync(file, `
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 const line = (record) => JSON.stringify(record) + "\\n";
 const send = (record) => fs.writeSync(1, line(record));

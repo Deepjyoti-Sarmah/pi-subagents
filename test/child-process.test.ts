@@ -87,6 +87,15 @@ test("what a child wrote just before it died counts", async (t) => {
   assert.equal((await ended(lab)).claim?.summary, "s");
 });
 
+test("what was written for a child is read even when it arrives just after the child is gone", async (t) => {
+  const lab = await createLab(t, HANG, {
+    pi: fakePi(t, `const records = [finish(claim), stopped, settled].map(line).join("");
+      spawn("/bin/sh", ["-c", 'sleep 0.1; printf "%s" "$1"', "sh", records], { stdio: ["ignore", "inherit", "inherit"] });
+      process.exit(0);`),
+  });
+  assert.equal((await ended(lab)).claim?.summary, "s");
+});
+
 test("a child that sends a record without end is stopped, with a clear reason", async (t) => {
   const lab = await createLab(t, HANG, {
     pi: fakePi(t, 'const part = "x".repeat(1e6); for (let n = 0; n < 40; n++) process.stdout.write(part);'),
