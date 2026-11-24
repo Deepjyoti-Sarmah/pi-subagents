@@ -92,7 +92,7 @@ function writeTree(git: PrivateGit, files: File[]): string {
   return tree;
 }
 
-/** The whole working tree, including uncommitted and untracked files. */
+/** The working tree: every tracked file, and every untracked file that git does not ignore, committed or not. */
 export function hashWorkingTree(git: PrivateGit, top: string, commit: string): string {
   git(["read-tree", commit]); // keeps tracked files that are also ignored
   git(["add", "-A"]);
