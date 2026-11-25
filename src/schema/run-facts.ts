@@ -1,0 +1,60 @@
+// What the journal records. Field meanings are fixed: recovery (ticket 04) reads them back.
+import { Type, type Static } from "typebox";
+import { AgentType, Assignment } from "./assignment.ts";
+import { CheckResult } from "./check-result.ts";
+import { Claim } from "./claim.ts";
+import { RunId } from "./run-id.ts";
+
+const strict = { additionalProperties: false };
+
+/** Enough to tell a process from a later one with the same pid (Linux; null where /proc is missing). */
+export const ProcessIdentity = Type.Object(
+  {
+    pid: Type.Integer(),
+    /** Clock ticks after boot at which the process started. */
+    startTicks: Type.Union([Type.String(), Type.Null()]),
+    bootId: Type.Union([Type.String(), Type.Null()]),
+  },
+  strict,
+);
+export type ProcessIdentity = Static<typeof ProcessIdentity>;
+
+export const Ending = Type.Object(
+  {
+    state: Type.Enum(["done", "unverified", "blocked", "failed", "cancelled", "timed_out", "crashed", "interrupted"]),
+    /** Why, when the state alone does not say. */
+    reason: Type.Optional(Type.String()),
+  },
+  strict,
+);
+export type Ending = Static<typeof Ending>;
+
+/** Why a run's private assignment file is still there: the code of the system's error, which holds no text of the assignment. */
+export const PrivateFileRemovalFailure = Type.Object({ code: Type.String({ pattern: "^[A-Z][A-Z0-9_]{0,63}$" }) }, strict);
+export type PrivateFileRemovalFailure = Static<typeof PrivateFileRemovalFailure>;
+
+const run = RunId;
+export const RunFact = Type.Union([
+  Type.Object({ type: Type.Literal("run_accepted"), run, assignment: Assignment, agent: AgentType }, strict),
+  Type.Object({ type: Type.Literal("child_started"), run, process: ProcessIdentity }, strict),
+  Type.Object({ type: Type.Literal("claimed"), run, claim: Claim }, strict),
+  Type.Object({ type: Type.Literal("checked"), run, check: CheckResult }, strict),
+  Type.Object(
+    {
+      type: Type.Literal("run_ended"),
+      run,
+      ending: Ending,
+      /** Part of this fact, so that no crash can keep the ending and lose it. Absent if the file was removed, or never made. */
+      privateFileRemovalFailure: Type.Optional(PrivateFileRemovalFailure),
+    },
+    strict,
+  ),
+  Type.Object({ type: Type.Literal("event_refused"), run, event: Type.String(), phase: Type.String() }, strict),
+]);
+export type RunFact = Static<typeof RunFact>;
+
+export const SupervisorFact = Type.Union([
+  Type.Object({ type: Type.Literal("supervisor_opened"), format: Type.Literal(1), process: ProcessIdentity }, strict),
+  Type.Object({ type: Type.Literal("supervisor_closed") }, strict),
+]);
+export type SupervisorFact = Static<typeof SupervisorFact>;

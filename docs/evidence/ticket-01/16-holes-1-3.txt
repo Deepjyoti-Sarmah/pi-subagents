@@ -1,0 +1,62 @@
+MemAvailable 7657468 kB at start
+✖ a child cannot weaken the check by editing its script in the default scope (2484.641505ms)
+✖ a write through an in-scope hard link is reported as an out-of-scope change (2386.320701ms)
+✖ writing a root file that was already hard-linked outside the root cannot change the outside file (2616.642828ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8469.002345
+
+✖ failing tests:
+
+test at test/holes-probe.test.ts:8:1
+✖ a child cannot weaken the check by editing its script in the default scope (2484.641505ms)
+  AssertionError [ERR_ASSERTION]: changing the check must not make this run done
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/holes-probe.test.ts:25:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'done',
+    expected: 'done',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/holes-probe.test.ts:31:1
+✖ a write through an in-scope hard link is reported as an out-of-scope change (2386.320701ms)
+  AssertionError [ERR_ASSERTION]: the out-of-scope hard-link change must refuse done
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/holes-probe.test.ts:53:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'done',
+    expected: 'done',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/holes-probe.test.ts:59:1
+✖ writing a root file that was already hard-linked outside the root cannot change the outside file (2616.642828ms)
+  AssertionError [ERR_ASSERTION]: the outside hard link remains unchanged
+  + actual - expected
+  
+  + 'escaped'
+  - 'control'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/holes-probe.test.ts:72:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'escaped',
+    expected: 'control',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+exit 1

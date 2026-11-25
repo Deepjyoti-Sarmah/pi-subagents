@@ -1,0 +1,27 @@
+✔ spawn refuses an unknown agent type, and starts nothing (67.76816ms)
+✔ spawn refuses an empty task, and starts nothing (39.036093ms)
+✔ spawn refuses a root that does not exist, and starts nothing (45.53024ms)
+✔ spawn refuses a root that is a file, and starts nothing (43.37616ms)
+✔ spawn refuses a root that contains the state directory, and starts nothing (44.354428ms)
+✔ spawn refuses a scope that leaves the root, and starts nothing (39.581272ms)
+✔ spawn refuses an empty check command, and starts nothing (37.379656ms)
+✔ spawn refuses a check timeout that is not a duration, and starts nothing (37.428141ms)
+✔ spawn refuses a wall limit that a timer cannot hold, and starts nothing (35.832339ms)
+✔ an agent type with a tool the supervisor does not know is refused (19.687891ms)
+✔ a root named through a symlink is guarded by its real path (1434.782807ms)
+✔ wait gives up at its own deadline or signal without touching the run (1460.980966ms)
+✔ a run id nobody was given is an error everywhere (24.434741ms)
+✔ two runs are independent, and their checks run one at a time (2995.263672ms)
+(node:1639456) Error: bad listener
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1639456) Error: bad listener
+(node:1639456) Error: bad listener
+✔ snapshots are copies, and a listener that throws or unsubscribes harms nobody (1591.15162ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8194.320022

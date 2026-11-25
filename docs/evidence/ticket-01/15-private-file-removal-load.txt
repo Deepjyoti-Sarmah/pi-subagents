@@ -1,0 +1,23 @@
+commit c73c23bc7f81688b10d4bc385f354d8239c0e58c, clean: yes, 12 cores
+node --test --test-timeout=120000 --test-reporter=tap test/{private-file-removal,journal-failure,private-assignment,endings,child-process,close}.test.ts
+run 1 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 110287.181853  MemAvailable 7576240 kB at start, load 13.50
+run 2 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 109149.397861  MemAvailable 7155868 kB at start, load 14.88
+run 3 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 115690.844622  MemAvailable 7015692 kB at start, load 15.61
+run 4 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 113664.195422  MemAvailable 6743756 kB at start, load 16.50
+run 5 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 107423.919044  MemAvailable 6669064 kB at start, load 16.54
+run 6 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 97694.098327  MemAvailable 6857560 kB at start, load 15.44
+run 7 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 94928.804898  MemAvailable 6891768 kB at start, load 15.30
+run 8 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 100804.662588  MemAvailable 6908936 kB at start, load 15.12
+run 9 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 95243.680057  MemAvailable 6878804 kB at start, load 15.54
+run 10 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 96497.141264  MemAvailable 6880516 kB at start, load 15.12
+run 11 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 99194.138422  MemAvailable 6808716 kB at start, load 14.93
+run 12 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 104988.333173  MemAvailable 6804660 kB at start, load 15.11
+run 13 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 98585.623265  MemAvailable 6879452 kB at start, load 15.31
+run 14 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 96010.087065  MemAvailable 6866348 kB at start, load 14.84
+run 15 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 97553.18819  MemAvailable 6833688 kB at start, load 15.21
+run 16 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 95376.520697  MemAvailable 6910412 kB at start, load 14.70
+run 17 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 103006.218716  MemAvailable 6824912 kB at start, load 15.47
+run 18 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 103476.643576  MemAvailable 6713512 kB at start, load 15.87
+run 19 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 94087.670466  MemAvailable 7046596 kB at start, load 16.51
+run 20 exit 0,  tests 80  pass 80  fail 0  cancelled 0  skipped 0  duration_ms 97540.244669  MemAvailable 7112984 kB at start, load 14.90
+finished

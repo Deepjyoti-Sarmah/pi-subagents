@@ -1,0 +1,30 @@
+✖ spawn resolves before the run ends, and the child really edits a file in its root (61.155304ms)
+✖ with no check, a finished run is unverified (35.782123ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 370.771737
+
+✖ failing tests:
+
+test at test/run.test.ts:5:1
+✖ spawn resolves before the run ends, and the child really edits a file in its root (61.155304ms)
+  Error: not implemented
+      at Object.todo (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:5:30)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/run.test.ts:11:54)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at test/run.test.ts:22:1
+✖ with no check, a finished run is unverified (35.782123ms)
+  Error: not implemented
+      at Object.todo (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/supervisor.ts:5:30)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/run.test.ts:24:39)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7)

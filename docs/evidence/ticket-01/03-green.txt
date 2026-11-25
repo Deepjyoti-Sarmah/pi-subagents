@@ -1,0 +1,12 @@
+✔ a passing check makes the run done (1262.965297ms)
+✔ a failing check never gives done, whatever the child claims (1211.918118ms)
+✔ judging leaves the root unchanged, even when the check writes where it runs (1192.051393ms)
+✔ the check judges a frozen copy: a change to the root while it runs is not seen, and is never called done (1161.242468ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5083.669933

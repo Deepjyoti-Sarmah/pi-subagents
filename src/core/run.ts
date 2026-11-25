@@ -1,0 +1,242 @@
+// The life of a run: one pure transition function. Every ending passes through `stopping`, whose only way out
+// is proof that nothing of the run is alive, so `ended` implies there is no process left.
+import type { CheckResult } from "../schema/check-result.ts";
+import type { Claim } from "../schema/claim.ts";
+import type { Ending, PrivateFileRemovalFailure, ProcessIdentity } from "../schema/run-facts.ts";
+import type { RunSnapshot } from "../schema/run-snapshot.ts";
+
+type Passed = Extract<CheckResult, { outcome: "passed" }>;
+
+/** What has been learned so far. */
+type Findings =
+  | { known: "nothing" }
+  | { known: "claim"; claim: Claim }
+  | { known: "check"; claim: Claim; check: CheckResult };
+
+/** Empty if the run's private file is gone. */
+type FileRemoval = { privateFileRemovalFailure?: PrivateFileRemovalFailure };
+
+export type RunState =
+  | { phase: "starting" }
+  | { phase: "running" }
+  | { phase: "judging"; claim: Claim }
+  /** The check passed; the root must still be the tree it judged. */
+  | { phase: "confirming"; claim: Claim; check: Passed }
+  | { phase: "stopping"; from: "starting" | "running" | "judging"; findings: Findings; ending: Ending }
+  | { phase: "ended"; findings: Findings; ending: Ending; removal: FileRemoval };
+
+export type RunEvent =
+  | { type: "child_started"; process: ProcessIdentity }
+  | { type: "child_unstartable"; reason: string }
+  | { type: "child_settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null }
+  | { type: "child_refused"; reason: string }
+  | { type: "child_died"; reason: string }
+  | { type: "judged"; check: CheckResult }
+  /** `problem`: why the root is no longer the judged tree. */
+  | { type: "tree_compared"; problem: string | null }
+  | { type: "stop_requested"; ending: Ending }
+  /** No process of this run is alive, and what could be removed is. */
+  | { type: "released"; privateFileRemovalFailure: PrivateFileRemovalFailure | null };
+
+/** Durable before the new state is visible. The driver adds the run's id. */
+export type Recorded =
+  | { type: "child_started"; process: ProcessIdentity }
+  | { type: "claimed"; claim: Claim }
+  | { type: "checked"; check: CheckResult }
+  | ({ type: "run_ended"; ending: Ending } & FileRemoval);
+
+export type RunEffect =
+  | { type: "start_child" }
+  | { type: "prompt_child" }
+  | { type: "end_wall_limit" }
+  | { type: "judge" }
+  /** Stop the child, so that it cannot change what was judged, then compare the root with `tree`. */
+  | { type: "compare_tree"; tree: string }
+  /** End everything the run started, then remove its private file, then report `released`. */
+  | { type: "release" };
+
+export type Step =
+  | { kind: "moved"; state: RunState; fact: Recorded | null; effects: readonly RunEffect[] }
+  | { kind: "refused" };
+
+const refused: Step = { kind: "refused" };
+
+export const initial: { state: RunState; effects: readonly RunEffect[] } = {
+  state: { phase: "starting" },
+  effects: [{ type: "start_child" }],
+};
+
+export function transition(state: RunState, event: RunEvent, hasCheck: boolean): Step {
+  switch (state.phase) {
+    case "starting":
+      return fromStarting(event);
+    case "running":
+      return fromRunning(event, hasCheck);
+    case "judging":
+      return fromJudging(state.claim, event);
+    case "confirming":
+      return fromConfirming(state.claim, state.check, event);
+    case "stopping":
+      return event.type === "released" ? ended(state, event.privateFileRemovalFailure) : refused;
+    case "ended":
+      return refused;
+    default:
+      return state satisfies never;
+  }
+}
+
+function ended({ findings, ending }: { findings: Findings; ending: Ending }, failure: PrivateFileRemovalFailure | null): Step {
+  const removal = failure ? { privateFileRemovalFailure: failure } : {};
+  return {
+    kind: "moved",
+    state: { phase: "ended", findings, ending, removal },
+    fact: { type: "run_ended", ending, ...removal },
+    effects: [],
+  };
+}
+
+function fromStarting(event: RunEvent): Step {
+  const end = (ending: Ending) => stopping("starting", { known: "nothing" }, ending);
+  switch (event.type) {
+    case "child_started":
+      return {
+        kind: "moved",
+        state: { phase: "running" },
+        fact: { type: "child_started", process: event.process },
+        effects: [{ type: "prompt_child" }],
+      };
+    case "child_unstartable":
+      return end({ state: "failed", reason: `the child could not start: ${event.reason}` });
+    case "stop_requested":
+      return end(event.ending);
+    case "child_settled": case "child_refused": case "child_died": case "judged": case "tree_compared": case "released":
+      return refused;
+    default:
+      return event satisfies never;
+  }
+}
+
+function fromRunning(event: RunEvent, hasCheck: boolean): Step {
+  const end = (ending: Ending) => stopping("running", { known: "nothing" }, ending);
+  switch (event.type) {
+    case "child_settled":
+      return event.claim ? claimed(event.claim, hasCheck) : end({ state: "failed", reason: whyNoClaim(event) });
+    case "child_refused":
+      return end({ state: "failed", reason: event.reason });
+    case "child_died":
+      return end({ state: "crashed", reason: event.reason });
+    case "stop_requested":
+      return end(event.ending);
+    case "child_started": case "child_unstartable": case "judged": case "tree_compared": case "released":
+      return refused;
+    default:
+      return event satisfies never;
+  }
+}
+
+function claimed(claim: Claim, hasCheck: boolean): Step {
+  const fact: Recorded = { type: "claimed", claim };
+  if (claim.status === "done" && hasCheck) {
+    return { kind: "moved", state: { phase: "judging", claim }, fact, effects: [{ type: "end_wall_limit" }, { type: "judge" }] };
+  }
+  const ending: Ending = claim.status === "blocked"
+    ? { state: "blocked", reason: claim.summary }
+    : { state: "unverified", reason: "no check was given" };
+  return stopping("judging", { known: "claim", claim }, ending, fact);
+}
+
+function fromJudging(claim: Claim, event: RunEvent): Step {
+  switch (event.type) {
+    case "judged":
+      return judged(claim, event.check);
+    case "stop_requested":
+      return stopping("judging", { known: "claim", claim }, event.ending);
+    case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died":
+    case "tree_compared": case "released":
+      return refused;
+    default:
+      return event satisfies never;
+  }
+}
+
+function judged(claim: Claim, check: CheckResult): Step {
+  const fact: Recorded = { type: "checked", check };
+  const end = (ending: Ending) => stopping("judging", { known: "check", claim, check }, ending, fact);
+  switch (check.outcome) {
+    case "passed":
+      return {
+        kind: "moved",
+        state: { phase: "confirming", claim, check },
+        fact,
+        effects: [{ type: "compare_tree", tree: check.tree }],
+      };
+    case "failed":
+      return end({ state: "failed", reason: "the check failed" });
+    case "unavailable":
+      return end({ state: "unverified", reason: check.reason });
+    default:
+      return check satisfies never;
+  }
+}
+
+function fromConfirming(claim: Claim, check: Passed, event: RunEvent): Step {
+  const end = (ending: Ending) => stopping("judging", { known: "check", claim, check }, ending);
+  switch (event.type) {
+    case "tree_compared":
+      return end(event.problem === null ? { state: "done" } : { state: "unverified", reason: event.problem });
+    case "stop_requested":
+      return end(event.ending);
+    case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died":
+    case "judged": case "released":
+      return refused;
+    default:
+      return event satisfies never;
+  }
+}
+
+function stopping(
+  from: "starting" | "running" | "judging",
+  findings: Findings,
+  ending: Ending,
+  fact: Recorded | null = null,
+): Step {
+  return { kind: "moved", state: { phase: "stopping", from, findings, ending }, fact, effects: [{ type: "release" }] };
+}
+
+function whyNoClaim({ stopReason, errorMessage }: { stopReason: string | null; errorMessage: string | null }): string {
+  if (stopReason === "error") return `the model request failed: ${errorMessage ?? "no reason given"}`;
+  if (stopReason !== "stop") return `the child's last turn ended with ${stopReason ?? "no answer"}`;
+  return "the child ended without calling finish";
+}
+
+/** The public view of a state. */
+export function describe(state: RunState): Omit<RunSnapshot, "id" | "agent" | "task" | "root"> {
+  switch (state.phase) {
+    case "starting":
+    case "running":
+      return { state: state.phase };
+    case "judging":
+      return { state: "judging", claim: state.claim };
+    case "confirming":
+      return { state: "judging", claim: state.claim, check: state.check };
+    case "stopping":
+      return { state: state.from, ...found(state.findings) };
+    case "ended":
+      return { ...state.ending, ...found(state.findings), ...state.removal };
+    default:
+      return state satisfies never;
+  }
+}
+
+function found(findings: Findings): Pick<RunSnapshot, "claim" | "check"> {
+  switch (findings.known) {
+    case "nothing":
+      return {};
+    case "claim":
+      return { claim: findings.claim };
+    case "check":
+      return { claim: findings.claim, check: findings.check };
+    default:
+      return findings satisfies never;
+  }
+}

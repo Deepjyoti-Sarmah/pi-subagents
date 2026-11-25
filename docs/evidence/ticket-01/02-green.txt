@@ -1,0 +1,10 @@
+✔ a passing check makes the run done (1285.814142ms)
+✔ a failing check never gives done, whatever the child claims (1383.698013ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2919.685929

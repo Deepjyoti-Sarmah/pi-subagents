@@ -1,0 +1,72 @@
+✖ the terminal record is fsynced before subscribe, wait or check can see the state, and written exactly once (1401.125666ms)
+✖ a run is durable before spawn says so, including the directory entries of a new journal (38.095832ms)
+✔ the journal is LF-only JSON lines with contiguous sequence numbers and a checksum on each record (1296.579333ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2996.211821
+
+✖ failing tests:
+
+test at test/journal.test.ts:25:1
+✖ the terminal record is fsynced before subscribe, wait or check can see the state, and written exactly once (1401.125666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        by: 'subscribe',
+        durable: 1,
+        state: 'done'
+  ...
+      },
+  +   {
+  +     by: 'list during fsync',
+  +     durable: 1,
+  +     state: 'done'
+  +   }
+    ]
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:43:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { by: 'subscribe', state: 'done', durable: 1 }, { by: 'wait', state: 'done', durable: 1 }, { by: 'list during fsync', state: 'done', durable: 1 } ],
+    expected: [ { by: 'subscribe', state: 'done', durable: 1 }, { by: 'wait', state: 'done', durable: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/journal.test.ts:50:1
+✖ a run is durable before spawn says so, including the directory entries of a new journal (38.095832ms)
+  AssertionError [ERR_ASSERTION]: processes left behind
+  + actual - expected
+  
+  + [
+  +   {
+  +     command: '/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node /home/deepjyoti/.pi/agent/install/releases/1.6.0/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js --mode rpc --no-session --no-extensions --no-skills --no-prompt-templates --no-context-files --no-approve --no-mcp --model fake/fake --tools read,write,edit,ls,finish --extension /home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/child-extension.ts --append-system-prompt You are a subagent with one assignment. While work remains, every turn must include a tool call. Never end on a plan, a promise or a question. When the work is complete, call finish with status=done. Only if truly blocked (contradictory requirements, missing access), call finish with status=blocked, what you tried and the exact blocker. Do not report done for work you have not verified. ',
+  +     pid: 1634024
+  +   }
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/support/lab.ts:69:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestHook.run (node:internal/test_runner/test:1125:7)
+      at async Test.runHook (node:internal/test_runner/test:1036:9)
+      at async after (node:internal/test_runner/test:1076:9)
+      at async Test.run (node:internal/test_runner/test:1144:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { pid: 1634024, command: '/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node /home/deepjyoti/.pi/agent/install/releases/1.6.0/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js --mode rpc --no-session --no-extensions --no-skills --no-prompt-templates --no-context-files --no-approve --no-mcp --model fake/fake --tools read,write,edit,ls,finish --extension /home/deepjyoti/Documents/Projects/pi-subagents-wt/01/src/child-extension.ts --append-system-prompt You are a subagent with one assignment. While work remains, every turn must include a tool call. Never end on a plan, a promise or a question. When the work is complete, call finish with status=done. Only if truly blocked (contradictory requirements, missing access), call finish with status=blocked, what you tried and the exact blocker. Do not report done for work you have not verified. ' } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,307 @@
+## failed removal only in the journal exit 0
+      at assertTold (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:44:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:102:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { code: 'ERR_FS_EISDIR' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 516 f2832fea3f4178189b0d4e58dff08eba15bedaccbf4822676990b979c99b6498
+MemAvailable 4655596 kB at start
+
+## failed removal only in the result exit 0
+ assertTold (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:46:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:102:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ undefined ],
+    expected: [ { code: 'ERR_FS_EISDIR' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 517 e8c265ac96aaac015aca1310e98c997fc0cadc4646850b461ed5b327820c3c56
+MemAvailable 5212940 kB at start
+
+## ending with a failed removal announced before it is recorded exit 0
+d: {
+          code: 'ENOTDIR'
+        }
+      }
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:85:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { state: 'done', told: [Object], durable: [] } ],
+    expected: [ { state: 'done', told: [Object], durable: [Array] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 518 2508d7ab7398798375f13a0f8f1c1868d16670959050c5fb3480e3e3f16e0465
+MemAvailable 5477552 kB at start
+
+## failed removal turns the verdict into failed exit 0
+and whoever learns of the end learns of that (2089.231368ms)
+  AssertionError [ERR_ASSERTION]: the verdict was altered
+  
+  'failed' !== 'done'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:79:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'done',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+ledger entry 519 ab017bebd452e740e0284a695cbff9c51bf4c7a0cf8162ba2cebb3e48d5d8844
+MemAvailable 5415780 kB at start
+
+## failed removal replaces the reason exit 0
+ the reason was altered
+  + actual - expected
+  
+  + 'the file was not removed'
+  - 'the check failed'
+         ^
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:80:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'the file was not removed',
+    expected: 'the check failed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+ledger entry 520 71b2fa59dfdd2e2ac5a4d5fff26ed049533f4c5fd8634191fb3809bc367e2d4a
+MemAvailable 5427140 kB at start
+
+## private file never removed exit 0
+assignment.test.ts:198:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'done', [Array] ], [ 'cancelled', [Array] ], [ 'failed', [Array] ], [ 'crashed', [Array] ], [ 'timed_out', [Array] ], [ 'cancelled', [Array] ] ],
+    expected: [ [ 'done', [] ], [ 'cancelled', [] ], [ 'failed', [] ], [ 'crashed', [] ], [ 'timed_out', [] ], [ 'cancelled', [] ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 521 5463492675502982c091d21ffeb522cf891f3157ed9a97b2edb75d2143c3a8b6
+MemAvailable 5339596 kB at start
+
+## removed private file told of as not removed exit 0
+emoved, and whoever learns of the end learns of that (1773.031089ms)
+  AssertionError [ERR_ASSERTION]: a removed file is told of
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:88:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+ledger entry 522 b0527ac25ab5f0d2ad9847cc6d1d193c0eb84de993251df0c20dc77c53c69d05
+MemAvailable 5635844 kB at start
+
+## private file already gone counts as not removed exit 0
+AssertionError [ERR_ASSERTION]: a removed file is told of
+  + actual - expected
+  
+  + {
+  +   code: 'ENOENT'
+  + }
+  - undefined
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:173:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { code: 'ENOENT' },
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+ledger entry 523 0545df4ce09e77cb6ceaff3701c7477f5b3e8611ed50ab36ec56a84019200852
+MemAvailable 5775360 kB at start
+
+## code of a failed removal not checked exit 0
+at assertTold (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:44:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:162:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { code: 'hush-hush' },
+    expected: { code: 'UNKNOWN' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 524 41755ec4f1b731196f4d160950a68b437d0a6e6f5ff8f0c50f2eb1aa6e4657eb
+MemAvailable 5451072 kB at start
+
+## text of the error told as the code exit 0
+i/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:102:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { code: 'SystemError [ERR_FS_EISDIR]: Path is a directory: rm returned EISDIR (is a directory) /tmp/pi-subagents-test-1elUN7/state/assignments/e242c835-d4a6-4b60-9993-4c993cb446a9.json' },
+    expected: { code: 'ERR_FS_EISDIR' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 525 b03542c9ec2127e1863ab753b0ef875644b6f77a763fffbf8eb3918e16dc0256
+MemAvailable 5564844 kB at start
+
+## file that was not made by the run removed exit 0
+name is neither used, changed nor removed (60.768066ms)
+  AssertionError [ERR_ASSERTION]: what was planted is gone or changed
+  
+  '' !== 'planted'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-assignment.test.ts:269:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: 'planted',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+ledger entry 526 8e323283548c5eb88c4b28ba7370d7120fa3d31168b1956a7f403956f210cfa5
+MemAvailable 5655292 kB at start
+
+## link that was not made by the run removed exit 0
+name is neither used, changed nor removed (63.834568ms)
+  AssertionError [ERR_ASSERTION]: what was planted is gone or changed
+  
+  '' !== 'planted'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-assignment.test.ts:269:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: 'planted',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+ledger entry 527 3bc17f3fec4e3a64f43d005e719457ae746dc0652dc124beea06fca7eac9b4da
+MemAvailable 5311380 kB at start
+
+## half written private file not counted as made exit 0
+      at assertTold (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:44:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:144:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { code: 'ERR_FS_EISDIR' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 528 c744d2f88b6b0963b95c29494cb8b4e6161bb9fa80973ebb3998b7e46c0aa53a
+MemAvailable 5547864 kB at start
+
+## private file removed before the child is stopped exit 0
+lso while it is stopped (137.231339ms)
+  AssertionError [ERR_ASSERTION]: the private file was removed from a living child
+  
+  'false' !== 'true'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-assignment.test.ts:287:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'false',
+    expected: 'true',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+ledger entry 529 80ca99d394c5cc1ac66e99236fc8d2a45d14bde09fdf7b5762277085a840d7b0
+MemAvailable 5493828 kB at start
+
+## no removal if the child could not start exit 0
+      at assertTold (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:44:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:112:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { code: 'ERR_FS_EISDIR' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 530 c264952599d55b301ef36a539580a3d446b02e8276f9a8b23f7dbf5db10176f2
+MemAvailable 5538752 kB at start
+
+## no removal if the start throws exit 0
+      at assertTold (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:44:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/private-file-removal.test.ts:121:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { code: 'ERR_FS_EISDIR' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 531 3c4757934fb7f880bc477fb32d895eaa131167cf6dfb74ed16a41479917cf57d
+MemAvailable 5564456 kB at start
+
+## no warning of a failed removal if the journal is dead exit 0
+4d3b-bc32-4596b0a41697 was not removed: ENOTDIR'
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal-failure.test.ts:53:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'the private assignment file of run 90de617e-ff82-4d3b-bc32-4596b0a41697 was not removed: ENOTDIR' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 532 f6fd80ad3857b06d89042a2d02f4d3aea6205477ef70555ea2b925434ce2aec6
+MemAvailable 5436940 kB at start
+
+## warning of a failed removal does not name the run exit 0
+ 
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal-failure.test.ts:53:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'the private assignment file was not removed: ENOTDIR' ],
+    expected: [ 'the private assignment file of run b7b16f88-1a4c-4c4a-b6ee-8071411be366 was not removed: ENOTDIR' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ledger entry 533 e2ad1b69abe98c67493cdf1002019c69ee668df31c1328ff7e6d5bee97e4a622
+MemAvailable 5431472 kB at start
+

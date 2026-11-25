@@ -1,0 +1,88 @@
+✖ a check that times out is unverified, never failed, and nothing it started survives (20067.106011ms)
+✖ a check that does not exist is unverified, never failed (1231.023709ms)
+✖ a check that is not executable is unverified, never failed (1258.06595ms)
+✖ a check that is not found by its shell is unverified, never failed (1274.173056ms)
+✖ a check that is killed by a signal is unverified, never failed (1231.26449ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41547.047226
+
+✖ failing tests:
+
+test at test/check.test.ts:101:1
+✖ a check that times out is unverified, never failed, and nothing it started survives (20067.106011ms)
+  Error: deadline: wait took over 20000ms
+      at Timeout.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/support/lab.ts:96:37)
+      at listOnTimeout (node:internal/timers:605:17)
+      at process.processTimers (node:internal/timers:541:7)
+
+test at test/check.test.ts:123:3
+✖ a check that does not exist is unverified, never failed (1231.023709ms)
+  Error: spawn /nonexistent/check ENOENT
+      at ChildProcess._handle.onexit (node:internal/child_process:286:19)
+      at onErrorNT (node:internal/child_process:484:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawn /nonexistent/check',
+    path: '/nonexistent/check',
+    spawnargs: []
+  }
+
+test at test/check.test.ts:123:3
+✖ a check that is not executable is unverified, never failed (1258.06595ms)
+  Error: spawn /etc/hostname EACCES
+      at ChildProcess._handle.onexit (node:internal/child_process:286:19)
+      at onErrorNT (node:internal/child_process:484:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -13,
+    code: 'EACCES',
+    syscall: 'spawn /etc/hostname',
+    path: '/etc/hostname',
+    spawnargs: []
+  }
+
+test at test/check.test.ts:123:3
+✖ a check that is not found by its shell is unverified, never failed (1274.173056ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'failed'
+  - 'unverified'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/check.test.ts:127:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'unverified',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/check.test.ts:123:3
+✖ a check that is killed by a signal is unverified, never failed (1231.26449ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'failed'
+  - 'unverified'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/check.test.ts:127:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'unverified',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -10,6 +10,7 @@
 - [ ] a torn final journal line is dropped and earlier records survive; corruption in the middle is reported, not skipped silently
 - [ ] one live supervisor per state directory; a dead owner never blocks a successor; pid reuse is not mistaken for the owner
 - [ ] leftover processes are ended only when pid AND start time AND boot id match
+- [ ] a private assignment file left by a crash is removed, but only once its owner is proved dead (pid AND start time AND boot id); a live owner's file is left alone
 - [ ] restart re-runs nothing; resume is explicit, replays the original restricted loadout, and links to the old run
 - [ ] resume detects and reports a tree changed since the last durable point
 - [ ] mutants: auto-resume; match by pid only; skip fsync ordering; ignore a torn tail

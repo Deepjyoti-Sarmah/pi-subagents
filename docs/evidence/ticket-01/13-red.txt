@@ -1,0 +1,78 @@
+✔ test/check.test.ts (1531.06377ms)
+✔ test/close.test.ts (1544.543797ms)
+✔ test/endings.test.ts (1403.923073ms)
+✖ finish with an unknown field is rejected, the child is told why, and may retry (1928.44231ms)
+✔ test/guard.test.ts (1407.177097ms)
+✔ test/interface.test.ts (1481.942043ms)
+✔ test/journal-failure.test.ts (1429.180399ms)
+✖ the journal is LF-only JSON lines with contiguous sequence numbers, each carrying its own hash and the previous one's (2026.640367ms)
+✖ the child's assignment is in its system prompt, word for word, not in the user prompt (1979.597937ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 6
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3597.985352
+
+✖ failing tests:
+
+test at test/finish.test.ts:16:3
+✖ finish with an unknown field is rejected, the child is told why, and may retry (1928.44231ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/finish.test.ts:20:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/journal.test.ts:57:1
+✖ the journal is LF-only JSON lines with contiguous sequence numbers, each carrying its own hash and the previous one's (2026.640367ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - '0000000000000000000000000000000000000000000000000000000000000000'
+  
+      at file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:74:12
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/journal.test.ts:69:7)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: '0000000000000000000000000000000000000000000000000000000000000000',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/run.test.ts:30:1
+✖ the child's assignment is in its system prompt, word for word, not in the user prompt (1979.597937ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'user'
+  -   'system'
+    ]
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/01/test/run.test.ts:37:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'user' ],
+    expected: [ 'system' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

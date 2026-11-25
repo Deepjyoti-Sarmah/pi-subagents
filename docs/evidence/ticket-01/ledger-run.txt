@@ -1,0 +1,32 @@
+ℹ duration_ms 68863.557999
+ledger entry 1 0c47511bf253df65d36c3badd46b211b30f9227e1a9d4e645707fe0f928fd8b8
+ℹ duration_ms 14566.512065
+ledger entry 2 3ef88f10485619ce84f090836045b2ff1d64f56f606f6b07331555393a2483ff
+ℹ duration_ms 66959.856301
+ledger entry 3 8798282e2743fdc5840753d26f48a9fdfa3024b7b2806ddecb1b683da67c2edb
+--- T1 skip the check
+ src/features/runs/drive-run.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  }
+ledger entry 4 db38360aca134a7cb976a63bc991b8904d970978dacdc4d3d467194fa402c031
+--- T2 judge the live root
+ src/adapters/frozen-trees/frozen-trees.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  }
+ledger entry 5 e48221464f233dae6fc49923e83d5e5d1ae1b55064e2345ad0753ddf9b07f114
+--- T3 announce before journaling
+ src/features/runs/drive-run.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  }
+ledger entry 6 886be9fec1ab789184ac85b184847bfcfdf3237f6a23d40742991401c8403a8d
+--- T4 verifier timeout -> failed
+ src/features/checks/create-judge.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  }
+ledger entry 7 b94ee5c3cc392e739d1d859f18defe900055c692947b6dd3c72440fc47cf548d
+--- wall limit never lifted
+ src/core/run.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  }
+ledger entry 8 0b1a952bb97caa30c8aaa44eb2227cc7137240f90a7b3aa7d3a5dbb986e3a4be
+ALL DONE

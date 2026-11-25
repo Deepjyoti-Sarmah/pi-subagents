@@ -1,0 +1,171 @@
+// Carries a run through its transitions: fact durable, then state visible, then announced, then acted on.
+import { describe, initial, transition, type Recorded, type RunEffect, type RunEvent, type RunState } from "../../core/run.ts";
+import type { ChildProcess, StartOutcome } from "../../ports/child-process.ts";
+import type { Journal } from "../../ports/journal.ts";
+import type { AgentType, Assignment } from "../../schema/assignment.ts";
+import type { CheckResult } from "../../schema/check-result.ts";
+import type { Ending, PrivateFileRemovalFailure, RunFact } from "../../schema/run-facts.ts";
+import type { RunId } from "../../schema/run-id.ts";
+import type { RunSnapshot } from "../../schema/run-snapshot.ts";
+
+export interface RunNeeds {
+  id: RunId;
+  assignment: Assignment;
+  agent: AgentType;
+  journal: Pick<Journal, "append">;
+  startChild(): Promise<StartOutcome>;
+  /** Removes what `startChild` left on disk for the child. Says why it is still there, or null. */
+  removePrivateFile(): Promise<PrivateFileRemovalFailure | null>;
+  /** Resolves only once nothing of the check is alive, whether it finished or was stopped by `signal`. */
+  judge(signal: AbortSignal): Promise<CheckResult>;
+  /** Says why the root is no longer `tree`, or null if it still is. */
+  compareTree(tree: string, signal: AbortSignal): Promise<string | null>;
+  /** Calls `expire` after the run's wall limit, unless the returned function is called first. */
+  startWallLimit(expire: (ending: Ending) => void): () => void;
+  announce(snapshot: RunSnapshot): void;
+}
+
+export interface DrivenRun {
+  /** Resolves once the run is durably accepted and its work has begun. */
+  readonly accepted: Promise<void>;
+  /** Resolves once the ending is durable and announced; rejects if that became impossible. */
+  readonly ended: Promise<void>;
+  /** Resolves once nothing more will be journaled for what has been asked so far. */
+  idle(): Promise<void>;
+  snapshot(): RunSnapshot;
+  /** Asks the run to end. The first ending to be chosen wins. */
+  requestStop(ending: Ending): void;
+}
+
+const FIRST_PROMPT = "Begin the assignment given in your system prompt.";
+
+export function driveRun(needs: RunNeeds): DrivenRun {
+  const { id, assignment } = needs;
+  const ended = Promise.withResolvers<void>();
+  const abandon = new AbortController();
+  const work = new Set<Promise<void>>();
+  let state: RunState = initial.state;
+  let child: ChildProcess | null = null;
+  let endWallLimit = () => {};
+
+  const snapshot = (): RunSnapshot =>
+    structuredClone({ id, agent: assignment.agent, task: assignment.task, root: assignment.root, ...describe(state) });
+
+  // Events are handled one at a time, in the order they were posted.
+  let tail: Promise<void>;
+  function post(event: RunEvent): void {
+    tail = tail.then(() => handle(event)).catch(giveUp);
+  }
+
+  async function handle(event: RunEvent): Promise<void> {
+    const step = transition(state, event, assignment.check !== undefined);
+    if (step.kind === "refused") {
+      await needs.journal.append({ type: "event_refused", run: id, event: event.type, phase: state.phase });
+      return;
+    }
+    if (step.fact) await needs.journal.append(withRun(id, step.fact));
+    state = step.state;
+    if (step.fact) needs.announce(snapshot());
+    if (state.phase === "ended") ended.resolve();
+    for (const effect of step.effects) perform(effect);
+  }
+
+  /** A fact that cannot be made durable is not announced: the run ends for nobody, but its processes do end. */
+  async function giveUp(error: unknown): Promise<void> {
+    const failure = await releaseEverything();
+    // No record can tell of it any more.
+    if (failure) process.emitWarning(`the private assignment file of run ${id} was not removed: ${failure.code}`);
+    ended.reject(error);
+  }
+
+  /** Runs in the background and posts its result, unless the run was released in the meantime. */
+  function begin(task: () => Promise<RunEvent>): void {
+    const running = task()
+      .then((event) => { if (!abandon.signal.aborted) post(event); })
+      .catch(crash)
+      .finally(() => work.delete(running));
+    work.add(running);
+  }
+
+  /** Work that fails in a way nobody foresaw still ends its run. */
+  function crash(error: unknown): void {
+    if (!abandon.signal.aborted) post({ type: "stop_requested", ending: { state: "crashed", reason: `internal error: ${String(error)}` } });
+  }
+
+  async function releaseEverything(): Promise<PrivateFileRemovalFailure | null> {
+    abandon.abort();
+    // A child that is still starting has to exist before it can be stopped; stopping it ends its prompt.
+    for (;;) {
+      endWallLimit();
+      await child?.stop();
+      const [pending] = work;
+      if (!pending) return needs.removePrivateFile();
+      await (child ? Promise.allSettled(work) : pending);
+    }
+  }
+
+  function perform(effect: RunEffect): void {
+    switch (effect.type) {
+      case "start_child":
+        return begin(startChild);
+      case "prompt_child":
+        return begin(promptChild);
+      case "end_wall_limit":
+        return endWallLimit();
+      case "judge":
+        return begin(async () => ({ type: "judged", check: await needs.judge(abandon.signal) }));
+      case "compare_tree":
+        return begin(async () => ({ type: "tree_compared", problem: await compareTree(effect.tree) }));
+      case "release":
+        void releaseEverything().then((failure) => post({ type: "released", privateFileRemovalFailure: failure }), giveUp);
+        return;
+      default:
+        return effect satisfies never;
+    }
+  }
+
+  async function startChild(): Promise<RunEvent> {
+    const started = await needs.startChild();
+    if (started.kind === "unstartable") return { type: "child_unstartable", reason: started.reason };
+    child = started.child;
+    endWallLimit = needs.startWallLimit((ending) => post({ type: "stop_requested", ending }));
+    return { type: "child_started", process: child.identity };
+  }
+
+  async function promptChild(): Promise<RunEvent> {
+    if (!child) throw new Error("no child to prompt");
+    const outcome = await child.prompt(FIRST_PROMPT);
+    switch (outcome.kind) {
+      case "settled":
+        return { type: "child_settled", claim: outcome.claim, stopReason: outcome.stopReason, errorMessage: outcome.errorMessage };
+      case "refused":
+        return { type: "child_refused", reason: outcome.reason };
+      case "died":
+        return { type: "child_died", reason: outcome.reason };
+      default:
+        return outcome satisfies never;
+    }
+  }
+
+  async function compareTree(tree: string): Promise<string | null> {
+    await child?.stop();
+    return needs.compareTree(tree, abandon.signal);
+  }
+
+  const accepted = needs.journal.append({ type: "run_accepted", run: id, assignment, agent: needs.agent }).then(() => {
+    for (const effect of initial.effects) perform(effect);
+  });
+  tail = accepted;
+  accepted.catch((error: unknown) => ended.reject(error));
+  ended.promise.catch(() => {}); // reported to whoever waits
+
+  return {
+    accepted,
+    ended: ended.promise,
+    idle: () => tail,
+    snapshot,
+    requestStop: (ending) => post({ type: "stop_requested", ending }),
+  };
+}
+
+const withRun = (run: RunId, fact: Recorded): RunFact => ({ run, ...fact });

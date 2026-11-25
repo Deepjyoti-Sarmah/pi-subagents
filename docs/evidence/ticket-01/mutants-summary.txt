@@ -1,0 +1,40 @@
+CAUGHT   T1 skip the check <- a passing check makes the run done | a failing check never gives done, whatever the child claims | the check judges a frozen copy: a change to the root while it runs is not seen, and is never ca (+9)
+CAUGHT   T2 judge the live root <- judging leaves the root unchanged, even when the check writes where it runs | the check judges a frozen copy: a change to the root while it runs is not seen, and is never ca | links in the frozen copy never lead back into the live root, and links out of it still resolve (+1)
+CAUGHT   T3 announce before journaling <- if the journal cannot be written, nobody is told the run ended, and nothing follows the torn re | the terminal record is fsynced before subscribe, wait or list can see the state, and written ex
+CAUGHT   T4 verifier timeout -> failed <- a check that times out is unverified, never failed, and nothing it started survives
+CAUGHT   no fsync <- the terminal record is fsynced before subscribe, wait or list can see the state, and written ex | a run is durable before spawn says so, including the directory entries of a new journal
+CAUGHT   no directory fsync <- a run is durable before spawn says so, including the directory entries of a new journal
+CAUGHT   ending written twice <- cancel ends a run as cancelled, exactly once, and returns it ended | cancelling an ended run changes nothing | the terminal record is fsynced before subscribe, wait or list can see the state, and written ex (+1)
+CAUGHT   no hash chain <- the journal is LF-only JSON lines with contiguous sequence numbers, each carrying its own hash 
+CAUGHT   write after journal failure <- if the journal cannot be written, nobody is told the run ended, and nothing follows the torn re
+CAUGHT   tree drift ignored <- the check judges a frozen copy: a change to the root while it runs is not seen, and is never ca
+CAUGHT   failed check -> done <- a failing check never gives done, whatever the child claims
+CAUGHT   unstartable -> failed <- a check that does not exist is unverified, never failed | a check that is not executable is unverified, never failed
+CAUGHT   killed -> failed <- a check that is killed by a signal is unverified, never failed
+CAUGHT   127 -> failed <- a passing check makes the run done | a failing check never gives done, whatever the child claims | a check that is not found by its shell is unverified, never failed (+15)
+CAUGHT   checks overlap <- the wall limit is the child's: it does not end a check | two runs are independent, and their checks run one at a time
+CAUGHT   kill check only, not its group <- a check that times out is unverified, never failed, and nothing it started survives | close() ends a running check and removes its frozen copy | the wall limit is the child's: it does not end a check
+CAUGHT   freeze fault -> failed <- a tree that cannot be copied faithfully is unverified, not failed
+CAUGHT   links verbatim <- links in the frozen copy never lead back into the live root, and links out of it still resolve | the wall limit is the child's: it does not end a check
+CAUGHT   worktree .git kept <- a check in a linked git worktree cannot reach the real repository | the wall limit is the child's: it does not end a check
+CAUGHT   empty summary accepted <- the wall limit is the child's: it does not end a check | finish with an empty summary is rejected, the child is told why, and may retry | finish with a blank summary is rejected, the child is told why, and may retry (+1)
+CAUGHT   127 -> failed <- a check that is not found by its shell is unverified, never failed | the wall limit is the child's: it does not end a check
+CAUGHT   checks overlap <- the wall limit is the child's: it does not end a check | two runs are independent, and their checks run one at a time
+CAUGHT   kill check only, not its group <- a check that times out is unverified, never failed, and nothing it started survives | close() ends a running check and removes its frozen copy | the wall limit is the child's: it does not end a check
+CAUGHT   links verbatim <- links in the frozen copy never lead back into the live root, and links out of it still resolve | the wall limit is the child's: it does not end a check
+CAUGHT   worktree .git kept <- a check in a linked git worktree cannot reach the real repository | the wall limit is the child's: it does not end a check
+CAUGHT   empty summary accepted <- the wall limit is the child's: it does not end a check | finish with an empty summary is rejected, the child is told why, and may retry | finish with a blank summary is rejected, the child is told why, and may retry (+1)
+CAUGHT   stop without SIGKILL <- close() ends a child that does not react to end of input | the wall limit is the child's: it does not end a check
+CAUGHT   child not stopped at release <- a failing check never gives done, whatever the child claims | a tree that cannot be copied faithfully is unverified, not failed | a check that times out is unverified, never failed, and nothing it started survives (+22)
+CAUGHT   close forgets runs <- close() ends a run whose model is hung and leaves no process behind | close() ends a child that does not react to end of input | close() ends a running check and removes its frozen copy (+4)
+CAUGHT   wall limit never lifted <- the wall limit is the child's: it does not end a check
+CAUGHT   no wall limit <- a run past its wall limit is timed_out and its child is gone | the wall limit is the child's: it does not end a check
+CAUGHT   refused events dropped <- the wall limit is the child's: it does not end a check | cancelling an ended run changes nothing
+CAUGHT   no root guard <- the wall limit is the child's: it does not end a check | a child cannot read or write outside its root
+CAUGHT   guard allows sibling prefix <- the wall limit is the child's: it does not end a check | a child cannot read or write outside its root
+CAUGHT   guard follows dangling link <- the wall limit is the child's: it does not end a check | a child cannot read or write outside its root
+CAUGHT   guard ignores ~ and file: <- the wall limit is the child's: it does not end a check | a child cannot read or write outside its root
+CAUGHT   no scope guard <- the wall limit is the child's: it does not end a check | a child cannot change git metadata, or files outside its scope, but can read them
+CAUGHT   no .git guard <- the wall limit is the child's: it does not end a check | a child cannot change git metadata, or files outside its scope, but can read them
+CAUGHT   root may hold state dir <- a passing check makes the run done | a failing check never gives done, whatever the child claims | judging leaves the root unchanged, even when the check writes where it runs (+23)
+CAUGHT   assignment in user prompt <- the wall limit is the child's: it does not end a check | the child's assignment is in its system prompt, word for word, not in the user prompt

@@ -1,0 +1,10 @@
+✔ spawn resolves before the run ends, and the child really edits a file in its root (1460.095013ms)
+✔ with no check, a finished run is unverified (1434.504834ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3138.457733
