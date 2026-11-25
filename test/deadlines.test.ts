@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
 import test from "node:test";
 import { createLab, until } from "./support/lab.ts";
 
@@ -48,4 +50,18 @@ test("streaming model output refreshes idle time while the reply lasts longer th
   const [run] = await lab.supervisor.wait([id]);
   assert.equal(lab.provider.requests.length, 1, "positive control: the model streamed a response");
   assert.equal(run?.state, "failed", "the child was timed out while it continued streaming");
+});
+
+test("a long tool call gets its own deadline while idle is paused", async (t) => {
+  const lab = await createLab(t, ({ n }) => n === 0
+    ? { calls: [["read", { path: "stall.fifo" }]] }
+    : { hang: true }, {
+      deadlines: { firstResponseMs: 10_000, idleMs: 1000, toolMs: 250, wallMs: 8000 },
+    });
+  execFileSync("mkfifo", [path.join(lab.root, "stall.fifo")]);
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  const [run] = await lab.supervisor.wait([id]);
+  assert.equal(lab.provider.requests.length, 1, "positive control: the model requested the blocking tool");
+  assert.equal(run?.state, "timed_out");
+  assert.match(run?.reason ?? "", /tool limit/i, "idle expired instead of the tool deadline");
 });
