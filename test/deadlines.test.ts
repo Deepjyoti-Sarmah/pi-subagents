@@ -52,6 +52,22 @@ test("a first-response deadline expires independently while the provider is wait
   assert.match(run.reason ?? "", /first-response/i);
 });
 
+test("the total wall deadline expires independently from first response", async (t) => {
+  const clock = fakeClock();
+  const lab = await createLab(t, () => ({ hang: true }), {
+    clock,
+    deadlines: { firstResponseMs: 20_000, idleMs: 20_000, toolMs: 20_000, wallMs: 120 },
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  await lab.provider.arrived(0);
+  clock.advance(120);
+  const run = await until(() => {
+    const snapshot = lab.supervisor.check(id);
+    return snapshot.state === "timed_out" ? snapshot : undefined;
+  }, "wall deadline expiry", 1000);
+  assert.match(run.reason ?? "", /wall limit/i);
+});
+
 test("streaming model output refreshes idle time while the reply lasts longer than idle", async (t) => {
   const lab = await createLab(t, () => ({ chunks: Array.from({ length: 60 }, () => "a"), intervalMs: 100 }), {
     deadlines: { firstResponseMs: 5000, idleMs: 150, toolMs: 1000, wallMs: 10_000 },

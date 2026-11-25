@@ -55,7 +55,7 @@ export async function startChild(options: {
   const decoder = new TextDecoder();
   const command = options.containment.available
     ? [
-        options.containment.path, "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
+        options.containment.path, "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "/", "/",
         ...(options.env.PI_CODING_AGENT_DIR
           ? ["--bind", options.env.PI_CODING_AGENT_DIR, options.env.PI_CODING_AGENT_DIR]
           : []),
@@ -78,7 +78,9 @@ export async function startChild(options: {
   void pi.exited.then(() => { gone = true; });
   // Only once what it wrote was read: it may have settled just before it died.
   void pi.ended.then(({ code, signal }) => {
-    if (options.containment.available && code === 1 && stderr.includes("bwrap: execvp") && stderr.includes("No such file or directory")) {
+    const bwrapCouldNotExecute = code === 1 && stderr.includes("bwrap: execvp") && stderr.includes("No such file or directory");
+    const shellCouldNotExecute = code === 127 && stderr.includes("not found");
+    if (options.containment.available && (bwrapCouldNotExecute || shellCouldNotExecute)) {
       startupFailure = "the child could not start: ENOENT";
       settlePrompt({ kind: "refused", reason: startupFailure });
       return;

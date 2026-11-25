@@ -89,32 +89,30 @@ test("what a check started in the background is ended with it", async (t) => {
 
 test("a check's result does not wait for a process that escaped it and holds its output open", async (t) => {
   const lab = await claiming(t);
-  const pidFile = path.join(lab.dir, "pid");
-  t.after(() => { try { process.kill(Number(read(pidFile)), "SIGKILL"); } catch { /* it has ended */ } });
   const started = Date.now();
-  const run = await judged(lab, `setsid sh -c 'echo $$ > ${pidFile}; exec sleep 20' & while ! test -s ${pidFile}; do sleep 0.1; done`, 15_000);
-  process.kill(Number(read(pidFile)), "SIGKILL");
+  const run = await judged(lab, `setsid sh -c 'exec sleep 20' & child=$!; while ! kill -0 "$child" 2>/dev/null; do :; done; echo child=$child; exit 0`, 15_000);
   assert.equal(run.state, "done");
   assert.ok(Date.now() - started < 10_000, "the result waited for an escaped process");
+  assert.match(run.check?.output ?? "", /child=\d+/, "positive control: the escaped process started");
+  assert.deepEqual(lab.processes(), [], "an escaped check process survived its result");
 });
 
-/** Shell: waits, in a process that escaped, until the one that started it is gone. */
-const UNTIL_GONE = "while kill -0 $0 2>/dev/null; do :; done";
-
-test("what a check wrote is kept when it arrives just after the check is gone", async (t) => {
+test("an escaped check process cannot write or output after its check exits", async (t) => {
   const lab = await claiming(t);
-  const started = path.join(lab.dir, "started");
-  const { check } = await judged(lab, `setsid sh -c 'touch ${started}; ${UNTIL_GONE}; echo late' $$ & while ! test -e ${started}; do :; done; exit 1`);
+  const started = "check-child-started";
+  const { check } = await judged(lab, `setsid sh -c 'touch "$2"; while kill -0 "$1" 2>/dev/null; do :; done; echo late' sh "$$" ${started} & while ! test -e ${started}; do :; done; exit 1`);
   assert.equal(check?.outcome, "failed");
-  assert.match(check?.output ?? "", /late/, "output was lost");
+  assert.doesNotMatch(check?.output ?? "", /late/, "a process of the check ran after the check exited");
+  assert.deepEqual(lab.processes(), [], "an escaped check process survived its result");
 });
 
-test("what a check left in its group is ended at once, not only when it lets go of the output", async (t) => {
+test("a process left by a check cannot write after the check exits", async (t) => {
   const lab = await claiming(t);
-  const [started, marker] = [path.join(lab.dir, "started"), path.join(lab.dir, "marker")];
-  const run = await judged(lab, `sh -c 'touch ${started}; ${UNTIL_GONE}; sleep 0.3; touch ${marker}' $$ & while ! test -e ${started}; do :; done`);
+  const started = "check-child-started";
+  const run = await judged(lab, `sh -c 'touch "$2"; while kill -0 "$1" 2>/dev/null; do :; done; sleep 0.3; echo late' sh "$$" ${started} & while ! test -e ${started}; do :; done`);
   assert.equal(run.state, "done");
-  assert.equal(fs.existsSync(marker), false, "a process of the check went on after it");
+  assert.doesNotMatch(run.check?.output ?? "", /late/, "a process of the check went on after it");
+  assert.deepEqual(lab.processes(), [], "a process of the check survived");
 });
 
 test("a character that arrives in pieces, between words on the other stream, is read as it was written", async (t) => {

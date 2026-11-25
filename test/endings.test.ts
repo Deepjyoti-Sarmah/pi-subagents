@@ -184,6 +184,7 @@ test("SIGKILL of the supervisor kills a child's escaped process descendant", asy
   await until(() => stdout.includes("READY"), "supervisor startup");
   await until(() => fs.existsSync(path.join(root, "grandchild.started")), "grandchild start marker");
   await until(() => descendants().length > 0, "positive control: escaped grandchild is alive", 1000);
+  assert.ok(descendants().length > 0, "positive control: the escaped grandchild is alive");
   if (pid === undefined) throw new Error("the supervisor has no pid");
   const exited = new Promise<void>((resolve) => supervisorProcess.once("exit", () => resolve()));
   process.kill(pid, "SIGKILL");

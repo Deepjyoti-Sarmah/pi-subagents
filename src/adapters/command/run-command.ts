@@ -13,7 +13,7 @@ export function createRunCommand(startProcess: StartProcess, env: Readonly<Recor
     };
     const start = await startProcess({
       command: [
-        "bwrap", "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
+        "bwrap", "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "/", "/",
         "--bind", directory, directory, "--proc", "/proc", "--dev", "/dev",
         "--chdir", directory, "--", ...command,
       ],
