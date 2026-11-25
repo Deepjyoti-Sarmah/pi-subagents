@@ -73,6 +73,18 @@ test("a checked assignment reuses its result while the checked tree is unchanged
   await within(lab.supervisor.wait([changedLimits.id]), "wait after limit change");
 });
 
+test("a failed checked assignment is not reused as a result", async (t) => {
+  const lab = await createLab(t, writeThenFinish());
+  const assignment = lab.assignment({ check: { command: ["false"] } });
+  const first = await lab.supervisor.spawn(assignment);
+  const [failed] = await within(lab.supervisor.wait([first.id]), "first failed check");
+  assert.equal(failed?.state, "failed");
+  const second = await lab.supervisor.spawn(assignment);
+  assert.notEqual(second.id, first.id);
+  assert.equal(second.reused, false);
+  await within(lab.supervisor.wait([second.id]), "second failed check");
+});
+
 test("snapshot liveness advances while repeated tool results add no progress", async (t) => {
   const lab = await createLab(t, (request) => request.n < 2
     ? { calls: [["read", { path: "a.txt" }]] }
