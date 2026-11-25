@@ -59,13 +59,11 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   function onActivity(): void {
     if (state.phase !== "running") return;
     activityCount += 1;
-    needs.announce(snapshot());
   }
 
   function onProgress(): void {
     if (state.phase !== "running") return;
     progressCount += 1;
-    needs.announce(snapshot());
   }
 
   // Events are handled one at a time, in the order they were posted.
