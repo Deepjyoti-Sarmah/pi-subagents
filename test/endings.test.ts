@@ -160,8 +160,19 @@ test("a failing check gives a blocked claim two challenges before ending blocked
   assert.equal(lab.provider.requests.length, 3);
 });
 
+test("a blocked claim with an unavailable check is unverified and retained", async (t) => {
+  const lab = await createLab(t, () => ({ calls: [["finish", { status: "blocked", summary: "no access", evidence: "tried" }]] }));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("/no/such/command") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "unverified");
+  assert.equal(run?.claim?.status, "blocked");
+  assert.equal(run?.check?.outcome, "unavailable");
+});
+
 test("a request budget warns, forces finish tools, then hard stops after three more requests", async (t) => {
-  const lab = await createLab(t, () => ({ calls: [["read", { path: "a.txt" }]] }));
+  const lab = await createLab(t, ({ n }) => n >= 6
+    ? { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] }
+    : { calls: [["read", { path: "a.txt" }]] });
   const { id } = await lab.supervisor.spawn(lab.assignment({ limits: { requests: 2 } }));
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   assert.equal(run?.state, "failed");
@@ -170,6 +181,17 @@ test("a request budget warns, forces finish tools, then hard stops after three m
   const finalMessages = lab.provider.requests[5]?.messages ?? [];
   assert.equal(finalMessages.filter((message) => message.text.includes("soft request budget")).length, 1);
   for (const request of lab.provider.requests.slice(3)) assert.deepEqual(request.tools, ["finish"]);
+});
+
+test("a forced finish rejected by its check gets no repair", async (t) => {
+  const lab = await createLab(t, ({ n }) => n < 3
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("false"), limits: { requests: 2 } }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.equal(run?.check?.outcome, "failed");
+  assert.equal(lab.provider.requests.length, 4);
 });
 
 test("cancel ends a run as cancelled, exactly once, and returns it ended", async (t) => {
