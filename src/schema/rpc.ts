@@ -21,3 +21,12 @@ export const AssistantMessageEnded = Type.Object({
   }),
 });
 export const AgentSettled = Type.Object({ type: Type.Literal("agent_settled") });
+export const AssistantMessageUpdate = Type.Object({ type: Type.Literal("message_update") });
+export const ToolExecutionStarted = Type.Object({
+  type: Type.Literal("tool_execution_start"),
+  toolName: Type.String(),
+});
+export const ToolExecutionEnded = Type.Object({
+  type: Type.Literal("tool_execution_end"),
+  toolName: Type.String(),
+});

@@ -1,6 +1,7 @@
 // Carries a run through its transitions: fact durable, then state visible, then announced, then acted on.
 import { describe, initial, transition, type Recorded, type RunEffect, type RunEvent, type RunState } from "../../core/run.ts";
 import type { ChildProcess, StartOutcome } from "../../ports/child-process.ts";
+import type { RunDeadlines } from "../../ports/deadlines.ts";
 import type { Journal } from "../../ports/journal.ts";
 import type { AgentType, Assignment } from "../../schema/assignment.ts";
 import type { CheckResult } from "../../schema/check-result.ts";
@@ -20,8 +21,8 @@ export interface RunNeeds {
   judge(signal: AbortSignal): Promise<CheckResult>;
   /** Says why the root is no longer `tree`, or null if it still is. */
   compareTree(tree: string, signal: AbortSignal): Promise<string | null>;
-  /** Calls `expire` after the run's wall limit, unless the returned function is called first. */
-  startWallLimit(expire: (ending: Ending) => void): () => void;
+  /** Starts independent child deadlines and returns their event handlers. */
+  startDeadlines(expire: (ending: Ending) => void): RunDeadlines;
   announce(snapshot: RunSnapshot): void;
 }
 
@@ -46,7 +47,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   const work = new Set<Promise<void>>();
   let state: RunState = initial.state;
   let child: ChildProcess | null = null;
-  let endWallLimit = () => {};
+  let deadlines: RunDeadlines | null = null;
 
   const snapshot = (): RunSnapshot =>
     structuredClone({ id, agent: assignment.agent, task: assignment.task, root: assignment.root, ...describe(state) });
@@ -96,7 +97,8 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     abandon.abort();
     // A child that is still starting has to exist before it can be stopped; stopping it ends its prompt.
     for (;;) {
-      endWallLimit();
+      deadlines?.stop();
+      deadlines = null;
       await child?.stop();
       const [pending] = work;
       if (!pending) return needs.removePrivateFile();
@@ -110,8 +112,10 @@ export function driveRun(needs: RunNeeds): DrivenRun {
         return begin(startChild);
       case "prompt_child":
         return begin(promptChild);
-      case "end_wall_limit":
-        return endWallLimit();
+      case "end_deadlines":
+        deadlines?.stop();
+        deadlines = null;
+        return;
       case "judge":
         return begin(async () => ({ type: "judged", check: await needs.judge(abandon.signal) }));
       case "compare_tree":
@@ -128,13 +132,15 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     const started = await needs.startChild();
     if (started.kind === "unstartable") return { type: "child_unstartable", reason: started.reason };
     child = started.child;
-    endWallLimit = needs.startWallLimit((ending) => post({ type: "stop_requested", ending }));
+    deadlines = needs.startDeadlines((ending) => post({ type: "stop_requested", ending }));
     return { type: "child_started", process: child.identity };
   }
 
   async function promptChild(): Promise<RunEvent> {
     if (!child) throw new Error("no child to prompt");
-    const outcome = await child.prompt(FIRST_PROMPT);
+    const outcome = await child.prompt(FIRST_PROMPT, (activity) => deadlines?.activity(activity));
+    deadlines?.stop();
+    deadlines = null;
     switch (outcome.kind) {
       case "settled":
         return { type: "child_settled", claim: outcome.claim, stopReason: outcome.stopReason, errorMessage: outcome.errorMessage };

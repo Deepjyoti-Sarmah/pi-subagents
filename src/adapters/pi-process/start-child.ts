@@ -1,11 +1,15 @@
 // One pi RPC process. Everything it sends is untrusted input; everything about its lifetime lives here.
 import { Value } from "typebox/value";
 import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
+import type { ChildActivity } from "../../ports/child-process.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
 import { Claim } from "../../schema/claim.ts";
 import type { ProcessIdentity } from "../../schema/run-facts.ts";
 import { createRecordReader } from "./read-records.ts";
-import { AgentSettled, AssistantMessageEnded, CommandRefused, FinishAccepted } from "../../schema/rpc.ts";
+import {
+  AgentSettled, AssistantMessageEnded, AssistantMessageUpdate, CommandRefused,
+  FinishAccepted, ToolExecutionEnded, ToolExecutionStarted,
+} from "../../schema/rpc.ts";
 
 type Settled = Extract<PromptOutcome, { kind: "settled" }>;
 
@@ -24,6 +28,7 @@ export async function startChild(options: {
   let kill = () => {};
   let pending: ((outcome: PromptOutcome) => void) | null = null;
   let progress = nothingYet();
+  let onActivity: (activity: ChildActivity) => void = () => {};
   let stderr = "";
   let excess: string | null = null;
   const settlePrompt = (outcome: PromptOutcome) => {
@@ -31,6 +36,9 @@ export async function startChild(options: {
     pending = null;
   };
   const onRecord = (record: unknown) => {
+    if (Value.Check(AssistantMessageUpdate, record)) onActivity("activity");
+    if (Value.Check(ToolExecutionStarted, record)) onActivity("tool_started");
+    if (Value.Check(ToolExecutionEnded, record)) onActivity("tool_finished");
     if (Value.Check(FinishAccepted, record)) {
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
@@ -76,10 +84,11 @@ export async function startChild(options: {
     kind: "started",
     child: {
       identity,
-      prompt(message) {
+      prompt(message, activity) {
         if (gone) return Promise.resolve({ kind: "died", reason: excess ?? `pi exited: ${stderr.trim().slice(-500)}` });
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
+        onActivity = activity;
         pending = resolve;
         pi.write(JSON.stringify({ id: "prompt", type: "prompt", message }) + "\n");
         return promise;

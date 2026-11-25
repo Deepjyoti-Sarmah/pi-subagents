@@ -48,7 +48,7 @@ export type Recorded =
 export type RunEffect =
   | { type: "start_child" }
   | { type: "prompt_child" }
-  | { type: "end_wall_limit" }
+  | { type: "end_deadlines" }
   | { type: "judge" }
   /** Stop the child, so that it cannot change what was judged, then compare the root with `tree`. */
   | { type: "compare_tree"; tree: string }
@@ -137,7 +137,7 @@ function fromRunning(event: RunEvent, hasCheck: boolean): Step {
 function claimed(claim: Claim, hasCheck: boolean): Step {
   const fact: Recorded = { type: "claimed", claim };
   if (claim.status === "done" && hasCheck) {
-    return { kind: "moved", state: { phase: "judging", claim }, fact, effects: [{ type: "end_wall_limit" }, { type: "judge" }] };
+    return { kind: "moved", state: { phase: "judging", claim }, fact, effects: [{ type: "end_deadlines" }, { type: "judge" }] };
   }
   const ending: Ending = claim.status === "blocked"
     ? { state: "blocked", reason: claim.summary }

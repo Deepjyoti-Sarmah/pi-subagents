@@ -41,7 +41,12 @@ export const Assignment = Type.Object(
     /** Root-relative files or directories the child may change, at most MAX_SCOPE_BYTES in all. Default: the whole root. */
     scope: Type.Optional(Type.Array(Type.String({ minLength: 1 }))),
     check: Type.Optional(Check),
-    limits: Type.Optional(Type.Object({ wallMs: Type.Optional(Duration) }, strict)),
+    limits: Type.Optional(Type.Object({
+      firstResponseMs: Type.Optional(Duration),
+      idleMs: Type.Optional(Duration),
+      toolMs: Type.Optional(Duration),
+      wallMs: Type.Optional(Duration),
+    }, strict)),
   },
   strict,
 );

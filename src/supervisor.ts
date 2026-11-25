@@ -12,15 +12,17 @@ import { openJournal } from "./adapters/journal-file/open-journal.ts";
 import { buildPiCommand } from "./adapters/pi-process/pi-command.ts";
 import { startChild } from "./adapters/pi-process/start-child.ts";
 import { probeBwrap } from "./adapters/containment/probe-bwrap.ts";
+import { systemClock } from "./adapters/clock/system-clock.ts";
 import { createPrivateFiles } from "./adapters/private-files/private-files.ts";
 import { identifyProcess } from "./adapters/process-identity/identify-process.ts";
 import { startProcess } from "./adapters/process/start-process.ts";
 import { admitAssignment, problemWithAgents } from "./features/admission/admit-assignment.ts";
 import { createJudge } from "./features/checks/create-judge.ts";
-import { startWallLimit } from "./features/deadlines/wall-limit.ts";
+import { startRunDeadlines, type DeadlineLimits } from "./features/deadlines/run-deadlines.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
 import type { AcceptedRoot } from "./ports/frozen-trees.ts";
+import type { Clock } from "./ports/clock.ts";
 import { WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
@@ -56,6 +58,10 @@ export interface SupervisorOptions {
   env?: Readonly<Record<string, string>>;
   /** PID namespace containment. Uncontained children require an explicit opt-in. */
   containment?: { bwrapPath?: string; allowUncontained?: boolean };
+  /** Defaults are first response 120 s, idle 180 s, tool 15 min and total child time 30 min. */
+  deadlines?: Partial<DeadlineLimits>;
+  /** Injectable timer scheduler. The default uses Node timers. */
+  clock?: Clock;
 }
 
 function checkOf(assignment: Assignment): Check {
@@ -104,6 +110,12 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     const { task, root } = assignment;
     const privateFile = privateFiles.prepare(`${id}.json`);
     const config: ChildConfig = { task, root, tools: agent.tools, scope: assignment.scope ?? ["."] };
+    const limits: DeadlineLimits = {
+      firstResponseMs: assignment.limits?.firstResponseMs ?? options.deadlines?.firstResponseMs ?? 120_000,
+      idleMs: assignment.limits?.idleMs ?? options.deadlines?.idleMs ?? 180_000,
+      toolMs: assignment.limits?.toolMs ?? options.deadlines?.toolMs ?? 15 * 60_000,
+      wallMs: assignment.limits?.wallMs ?? options.deadlines?.wallMs ?? 30 * 60_000,
+    };
     return driveRun({
       id, assignment, agent, journal, announce,
       startChild: () => startWithPrivateFile(privateFile, JSON.stringify(config), (written) => startChild({
@@ -117,7 +129,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       removePrivateFile: privateFile.remove,
       judge: (signal) => judging.judge({ check: checkOf(assignment), root: accepted, name: id, signal }),
       compareTree: (tree, signal) => judging.compare({ check: checkOf(assignment), root: accepted, tree, signal }),
-      startWallLimit: (expire) => startWallLimit(assignment.limits?.wallMs, expire),
+      startDeadlines: (expire) => startRunDeadlines(options.clock ?? systemClock, limits, expire),
     });
   }
 
