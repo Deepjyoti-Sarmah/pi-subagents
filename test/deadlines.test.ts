@@ -65,3 +65,17 @@ test("a long tool call gets its own deadline while idle is paused", async (t) =>
   assert.equal(run?.state, "timed_out");
   assert.match(run?.reason ?? "", /tool limit/i, "idle expired instead of the tool deadline");
 });
+
+test("idle expires after a tool completes and the child stops responding", async (t) => {
+  const lab = await createLab(t, ({ n }) => n === 0
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : { hang: true }, {
+      deadlines: { firstResponseMs: 10_000, idleMs: 250, toolMs: 2000, wallMs: 6000 },
+    });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  await lab.provider.arrived(1);
+  const [run] = await lab.supervisor.wait([id]);
+  assert.equal(lab.provider.requests.length, 2, "positive control: the completed tool led to another model request");
+  assert.equal(run?.state, "timed_out");
+  assert.match(run?.reason ?? "", /idle limit/i, "the wrong deadline ended the stalled child");
+});
