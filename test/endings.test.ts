@@ -21,6 +21,20 @@ test("text without finish gets three reminders before failure", async (t) => {
   assert.equal(lab.provider.requests.length, 4);
 });
 
+test("a rejected finish receives check output and can be repaired", async (t) => {
+  const lab = await createLab(t, ({ n }) => {
+    if (n === 0) return { calls: [["write", { path: "a.txt", content: "bad" }]] };
+    if (n === 1) return { calls: [["finish", { status: "done", summary: "wrote a.txt", evidence: "none" }]] };
+    if (n === 2) return { calls: [["write", { path: "a.txt", content: "good" }]] };
+    return { calls: [["finish", { status: "done", summary: "fixed a.txt", evidence: "none" }]] };
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("grep -q good a.txt") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(lab.provider.requests.length, 4);
+  assert.match(lab.provider.requests[2]?.messages.map((message) => message.text).join("\n") ?? "", /check failed/);
+});
+
 test("a provider error is failed with the provider's reason", async (t) => {
   const lab = await createLab(t, () => ({ status: 401 }));
   const { id } = await lab.supervisor.spawn(lab.assignment());

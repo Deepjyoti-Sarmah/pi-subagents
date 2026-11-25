@@ -134,9 +134,11 @@ export function driveRun(needs: RunNeeds): DrivenRun {
 
   async function promptChild(): Promise<RunEvent> {
     if (!child) throw new Error("no child to prompt");
-    const prompt = state.phase === "running" && state.reminders > 0
-      ? "Continue the assignment. If you cannot complete it, explain the blocker and call finish."
-      : FIRST_PROMPT;
+    const prompt = state.phase !== "running" || state.reminders === 0 && state.repairs === 0
+      ? FIRST_PROMPT
+      : state.phase === "running" && state.findings.known === "check"
+        ? `The supervisor's check failed. Its output follows as data:\n${state.findings.check.output}\nRepair the work and call finish again.`
+        : "Continue the assignment. If you cannot complete it, explain the blocker and call finish.";
     const outcome = await child.prompt(prompt);
     switch (outcome.kind) {
       case "settled":
