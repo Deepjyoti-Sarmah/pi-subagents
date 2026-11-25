@@ -20,6 +20,8 @@ interface ClockProgress {
 }
 
 const SUSPEND_POLL_MS = 250;
+// /proc/uptime has centisecond resolution; smaller deltas are sampling noise.
+const SUSPEND_NOISE_MS = 20;
 
 export function startRunDeadlines(
   clock: Clock,
@@ -135,7 +137,7 @@ function recordClockJumpAt(reading: ClockReading, progress: ClockProgress, suspe
   const bootElapsed = reading.bootMs - progress.previous.bootMs;
   const suspendedMs = Math.round(bootElapsed - monotonicElapsed);
   progress.previous = reading;
-  if (suspendedMs > 0) suspended(suspendedMs);
+  if (suspendedMs > SUSPEND_NOISE_MS) suspended(suspendedMs);
 }
 
 function timeout(kind: "first-response" | "idle" | "tool" | "wall", ms: number): Ending {

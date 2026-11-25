@@ -104,6 +104,17 @@ test("spawn refuses when the bwrap namespace is unavailable", async (t) => {
   assert.match(read(journalFile(lab.stateDir)), /"type":"containment_refused"/, "refusal was not durable");
 });
 
+test("an explicitly allowed uncontained run is recorded", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"), {
+    containment: { bwrapPath: "/missing/bwrap", allowUncontained: true },
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.claim?.summary, "wrote a.txt", "positive control: the explicitly allowed child completed");
+  assert.equal(lab.provider.requests.length, 2, "positive control: the child used the provider");
+  assert.match(read(journalFile(lab.stateDir)), /"type":"uncontained_allowed"/, "the opt-in was not durably recorded");
+});
+
 test("cancelling an ended run changes nothing", async (t) => {
   const lab = await createLab(t, writeThenFinish());
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
