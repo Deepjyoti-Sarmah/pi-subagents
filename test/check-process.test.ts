@@ -53,7 +53,7 @@ const UNTIL_GONE = "while kill -0 $0 2>/dev/null; do :; done";
 test("what a check wrote is kept when it arrives just after the check is gone", async (t) => {
   const lab = await claiming(t);
   const started = path.join(lab.dir, "started");
-  const { check } = await judged(lab, `setsid sh -c 'touch ${started}; ${UNTIL_GONE}; echo late' $$ & while ! test -e ${started}; do :; done; exit 1`);
+  const { check } = await judged(lab, `rm -f ${started}; setsid sh -c 'touch ${started}; ${UNTIL_GONE}; echo late' $$ & while ! test -e ${started}; do :; done; exit 1`);
   assert.equal(check?.outcome, "failed");
   assert.match(check?.output ?? "", /late/, "output was lost");
 });
