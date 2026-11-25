@@ -13,6 +13,8 @@ export interface RunSnapshot {
   reason?: string;
   claim?: Claim;
   check?: CheckResult;
+  /** Child activity and distinct finalized tool observations seen while the run is active. */
+  liveness: { activityCount: number; progressCount: number };
   /** The run's private assignment file is still there. Alters no verdict. */
   privateFileRemovalFailure?: PrivateFileRemovalFailure;
 }

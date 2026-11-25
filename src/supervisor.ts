@@ -116,12 +116,14 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     const config: ChildConfig = { task, root, tools: agent.tools, scope: assignment.scope ?? ["."] };
     return driveRun({
       id, assignment, agent, journal, announce,
-      startChild: () => startWithPrivateFile(privateFile, JSON.stringify(config), (written) => startChild({
+      startChild: (onActivity, onProgress) => startWithPrivateFile(privateFile, JSON.stringify(config), (written) => startChild({
         command: buildPiCommand(options.pi ?? ["pi"], agent),
         directory: root,
         env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
         identify: identifyProcess,
         startProcess,
+        onActivity,
+        onProgress,
       })),
       removePrivateFile: privateFile.remove,
       judge: (signal) => judging.judge({ check: checkOf(assignment), root: accepted, name: id, signal }),

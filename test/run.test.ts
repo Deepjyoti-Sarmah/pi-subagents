@@ -41,7 +41,7 @@ test("with no check, a finished run is unverified", async (t) => {
   const lab = await createLab(t, writeThenFinish());
   const { id } = await lab.supervisor.spawn(lab.assignment());
   const [run] = await within(lab.supervisor.wait([id]), "wait");
-  assert.equal(run?.state, "unverified");
+  assert.equal(run?.state, "unverified", JSON.stringify(run));
   assert.equal(run?.claim?.status, "done");
 });
 
@@ -71,6 +71,19 @@ test("a checked assignment reuses its result while the checked tree is unchanged
   assert.notEqual(changedLimits.id, changedCheck.id);
   assert.equal(changedLimits.reused, false);
   await within(lab.supervisor.wait([changedLimits.id]), "wait after limit change");
+});
+
+test("snapshot liveness advances while repeated tool results add no progress", async (t) => {
+  const lab = await createLab(t, (request) => request.n < 2
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : { hang: true });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  await within(lab.provider.arrived(2), "third provider request");
+  const snapshot = lab.supervisor.check(id);
+  assert.ok("liveness" in snapshot, "snapshot exposes separate liveness and progress counts");
+  assert.ok(snapshot.liveness.activityCount > snapshot.liveness.progressCount);
+  assert.equal(snapshot.liveness.progressCount, 1);
+  await lab.supervisor.cancel([id]);
 });
 
 test("the child's assignment is in its system prompt, word for word, not in the user prompt", async (t) => {

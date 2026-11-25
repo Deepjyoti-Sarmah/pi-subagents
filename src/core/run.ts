@@ -210,7 +210,7 @@ function whyNoClaim({ stopReason, errorMessage }: { stopReason: string | null; e
 }
 
 /** The public view of a state. */
-export function describe(state: RunState): Omit<RunSnapshot, "id" | "agent" | "task" | "root"> {
+export function describe(state: RunState): Omit<RunSnapshot, "id" | "agent" | "task" | "root" | "liveness"> {
   switch (state.phase) {
     case "starting":
     case "running":
