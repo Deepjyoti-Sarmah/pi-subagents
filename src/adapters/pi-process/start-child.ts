@@ -44,7 +44,12 @@ export async function startChild(options: {
   };
   const decoder = new TextDecoder();
   const start = await options.startProcess({
-    command: options.command, directory: options.directory, env: options.env, input: "pipe", group: "ours",
+    command: [
+      "bwrap", "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
+      "--bind", options.directory, options.directory, "--proc", "/proc", "--dev", "/dev",
+      "--chdir", options.directory, "--", ...options.command,
+    ],
+    directory: "/", env: options.env, input: "pipe", group: "ours",
     onOutput: createRecordReader(onRecord, (bytes) => {
       excess = `pi sent a record of over ${bytes} bytes`;
       kill();

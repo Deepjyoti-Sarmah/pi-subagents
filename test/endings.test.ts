@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fakePi } from "./support/fake-pi.ts";
 import { endings, journalFile, parseLines } from "./support/journal.ts";
-import { createLab, read, sh, within, writeThenFinish, type Lab } from "./support/lab.ts";
+import { createLab, read, sh, until, within, writeThenFinish, type Lab } from "./support/lab.ts";
 
 const endingsInJournal = (lab: Lab, id: string): string[] => endings(read(journalFile(lab.stateDir)), id);
 
@@ -68,6 +69,24 @@ test("cancel ends a run as cancelled, exactly once, and returns it ended", async
   assert.deepEqual(lab.processes(), []);
   assert.deepEqual(announced, ["running", "cancelled"]);
   assert.deepEqual(endingsInJournal(lab, id), ["cancelled"]);
+});
+
+test("cancelling a run kills a bash grandchild that left its process group", async (t) => {
+  const lab = await createLab(t, () => ({ hang: true }), {
+    pi: fakePi(t, `
+      const child = spawn("/bin/sh", ["-c", "exec sleep 25"], {
+        detached: true,
+        env: { ...process.env, RUN_MARKER: process.cwd() },
+        stdio: "ignore",
+      });
+      fs.writeFileSync(process.cwd() + "/grandchild.pid", String(child.pid));
+      `),
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  await until(() => lab.processes().find(({ command }) => command.includes("sleep 25")), "bash grandchild");
+  assert.ok(lab.processes().some(({ command }) => command.includes("sleep 25")), "positive control: grandchild exists");
+  await within(lab.supervisor.cancel([id]), "cancel");
+  assert.deepEqual(lab.processes(), [], "a descendant outlived its run");
 });
 
 test("cancelling an ended run changes nothing", async (t) => {
