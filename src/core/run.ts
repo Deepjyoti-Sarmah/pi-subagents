@@ -18,7 +18,7 @@ type FileRemoval = { privateFileRemovalFailure?: PrivateFileRemovalFailure };
 
 export type RunState =
   | { phase: "starting" }
-  | { phase: "running" }
+  | { phase: "running"; reminders: number }
   | { phase: "judging"; claim: Claim }
   /** The check passed; the root must still be the tree it judged. */
   | { phase: "confirming"; claim: Claim; check: Passed }
@@ -71,7 +71,7 @@ export function transition(state: RunState, event: RunEvent, hasCheck: boolean):
     case "starting":
       return fromStarting(event);
     case "running":
-      return fromRunning(event, hasCheck);
+      return fromRunning(event, hasCheck, state.reminders);
     case "judging":
       return fromJudging(state.claim, event);
     case "confirming":
@@ -101,7 +101,7 @@ function fromStarting(event: RunEvent): Step {
     case "child_started":
       return {
         kind: "moved",
-        state: { phase: "running" },
+        state: { phase: "running", reminders: 0 },
         fact: { type: "child_started", process: event.process },
         effects: [{ type: "prompt_child" }],
       };
@@ -116,11 +116,15 @@ function fromStarting(event: RunEvent): Step {
   }
 }
 
-function fromRunning(event: RunEvent, hasCheck: boolean): Step {
+function fromRunning(event: RunEvent, hasCheck: boolean, reminders = 0): Step {
   const end = (ending: Ending) => stopping("running", { known: "nothing" }, ending);
   switch (event.type) {
     case "child_settled":
-      return event.claim ? claimed(event.claim, hasCheck) : end({ state: "failed", reason: whyNoClaim(event) });
+      if (event.claim) return claimed(event.claim, hasCheck);
+      if (event.stopReason !== "error" && reminders < 3) {
+        return { kind: "moved", state: { phase: "running", reminders: reminders + 1 }, fact: null, effects: [{ type: "prompt_child" }] };
+      }
+      return end({ state: "failed", reason: whyNoClaim(event) });
     case "child_refused":
       return end({ state: "failed", reason: event.reason });
     case "child_died":

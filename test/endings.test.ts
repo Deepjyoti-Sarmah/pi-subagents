@@ -13,6 +13,14 @@ test("a child that stops without calling finish is failed", async (t) => {
   assert.match(run?.reason ?? "", /without calling finish/);
 });
 
+test("text without finish gets three reminders before failure", async (t) => {
+  const lab = await createLab(t, () => ({ text: "still working" }));
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.equal(lab.provider.requests.length, 4);
+});
+
 test("a provider error is failed with the provider's reason", async (t) => {
   const lab = await createLab(t, () => ({ status: 401 }));
   const { id } = await lab.supervisor.spawn(lab.assignment());

@@ -134,7 +134,10 @@ export function driveRun(needs: RunNeeds): DrivenRun {
 
   async function promptChild(): Promise<RunEvent> {
     if (!child) throw new Error("no child to prompt");
-    const outcome = await child.prompt(FIRST_PROMPT);
+    const prompt = state.phase === "running" && state.reminders > 0
+      ? "Continue the assignment. If you cannot complete it, explain the blocker and call finish."
+      : FIRST_PROMPT;
+    const outcome = await child.prompt(prompt);
     switch (outcome.kind) {
       case "settled":
         return { type: "child_settled", claim: outcome.claim, stopReason: outcome.stopReason, errorMessage: outcome.errorMessage };
