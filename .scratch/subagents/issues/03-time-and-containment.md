@@ -19,3 +19,9 @@
 ## Evidence
 
 ## Comments
+
+Decided by the user on 2026-11-24:
+
+- Containment is bwrap with `--unshare-pid` and `--die-with-parent`; spawn refuses without it unless explicitly allowed. A systemd scope may only add memory and process limits: in a single probe with `sleep` children, SIGKILL of the parent left 2 of 2 processes under a scope and 0 of 2 under bwrap with both options. Not evidence for this ticket's criteria.
+- Configurable default limits: first response 120 s, idle 180 s, one tool call 15 min, total 30 min. The first three are judgement, not measurements.
+- Time asleep does not count towards the total limit; each sleep is recorded.
