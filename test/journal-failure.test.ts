@@ -33,3 +33,23 @@ test("if the journal cannot be written, nobody is told the run ended, and nothin
   await within(lab.supervisor.close(), "close");
   assert.equal(read(journal).length, before + 10);
 });
+
+test("if the journal cannot be written, a private file that was not removed is warned of, by run and code only", async (t) => {
+  const warned: string[] = [];
+  const onWarning = (warning: Error): void => { if (/was not removed/.test(warning.message)) warned.push(warning.message); };
+  process.on("warning", onWarning);
+  t.after(() => process.off("warning", onWarning));
+  const lab = await createLab(t, () => ({ hang: true }));
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  await within(lab.provider.arrived(0), "first request");
+  const assignments = path.join(lab.stateDir, "assignments");
+  fs.renameSync(assignments, `${assignments}-displaced`);
+  fs.writeFileSync(assignments, "not a directory");
+  t.after(() => limitFileSize("unlimited"));
+  limitFileSize(fs.statSync(path.join(lab.stateDir, "journal", "000001.jsonl")).size + 10);
+  await within(assert.rejects(lab.supervisor.cancel([id]), /journal/), "cancel");
+  limitFileSize("unlimited");
+  await new Promise((resolve) => setImmediate(resolve)); // a warning is told of after what emitted it
+  assert.deepEqual(warned, [`the private assignment file of run ${id} was not removed: ENOTDIR`], "nobody was told that the private file was not removed");
+  assert.deepEqual(lab.processes(), []);
+});

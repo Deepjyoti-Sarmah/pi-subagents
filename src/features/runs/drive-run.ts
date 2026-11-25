@@ -4,7 +4,7 @@ import type { ChildProcess, StartOutcome } from "../../ports/child-process.ts";
 import type { Journal } from "../../ports/journal.ts";
 import type { AgentType, Assignment } from "../../schema/assignment.ts";
 import type { CheckResult } from "../../schema/check-result.ts";
-import type { Ending, RunFact } from "../../schema/run-facts.ts";
+import type { Ending, PrivateFileRemovalFailure, RunFact } from "../../schema/run-facts.ts";
 import type { RunId } from "../../schema/run-id.ts";
 import type { RunSnapshot } from "../../schema/run-snapshot.ts";
 
@@ -14,6 +14,8 @@ export interface RunNeeds {
   agent: AgentType;
   journal: Pick<Journal, "append">;
   startChild(): Promise<StartOutcome>;
+  /** Removes what `startChild` left on disk for the child. Says why it is still there, or null. */
+  removePrivateFile(): Promise<PrivateFileRemovalFailure | null>;
   /** Resolves only once nothing of the check is alive, whether it finished or was stopped by `signal`. */
   judge(signal: AbortSignal): Promise<CheckResult>;
   /** Says why the root is no longer `tree`, or null if it still is. */
@@ -70,7 +72,9 @@ export function driveRun(needs: RunNeeds): DrivenRun {
 
   /** A fact that cannot be made durable is not announced: the run ends for nobody, but its processes do end. */
   async function giveUp(error: unknown): Promise<void> {
-    await releaseEverything();
+    const failure = await releaseEverything();
+    // No record can tell of it any more.
+    if (failure) process.emitWarning(`the private assignment file of run ${id} was not removed: ${failure.code}`);
     ended.reject(error);
   }
 
@@ -88,14 +92,14 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     if (!abandon.signal.aborted) post({ type: "stop_requested", ending: { state: "crashed", reason: `internal error: ${String(error)}` } });
   }
 
-  async function releaseEverything(): Promise<void> {
+  async function releaseEverything(): Promise<PrivateFileRemovalFailure | null> {
     abandon.abort();
     // A child that is still starting has to exist before it can be stopped; stopping it ends its prompt.
     for (;;) {
       endWallLimit();
       await child?.stop();
       const [pending] = work;
-      if (!pending) return;
+      if (!pending) return needs.removePrivateFile();
       await (child ? Promise.allSettled(work) : pending);
     }
   }
@@ -113,7 +117,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
       case "compare_tree":
         return begin(async () => ({ type: "tree_compared", problem: await compareTree(effect.tree) }));
       case "release":
-        void releaseEverything().then(() => post({ type: "released" }), giveUp);
+        void releaseEverything().then((failure) => post({ type: "released", privateFileRemovalFailure: failure }), giveUp);
         return;
       default:
         return effect satisfies never;

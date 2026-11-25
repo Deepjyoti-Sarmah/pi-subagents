@@ -2,7 +2,7 @@
 // is proof that nothing of the run is alive, so `ended` implies there is no process left.
 import type { CheckResult } from "../schema/check-result.ts";
 import type { Claim } from "../schema/claim.ts";
-import type { Ending, ProcessIdentity } from "../schema/run-facts.ts";
+import type { Ending, PrivateFileRemovalFailure, ProcessIdentity } from "../schema/run-facts.ts";
 import type { RunSnapshot } from "../schema/run-snapshot.ts";
 
 type Passed = Extract<CheckResult, { outcome: "passed" }>;
@@ -13,6 +13,9 @@ type Findings =
   | { known: "claim"; claim: Claim }
   | { known: "check"; claim: Claim; check: CheckResult };
 
+/** Empty if the run's private file is gone. */
+type FileRemoval = { privateFileRemovalFailure?: PrivateFileRemovalFailure };
+
 export type RunState =
   | { phase: "starting" }
   | { phase: "running" }
@@ -20,7 +23,7 @@ export type RunState =
   /** The check passed; the root must still be the tree it judged. */
   | { phase: "confirming"; claim: Claim; check: Passed }
   | { phase: "stopping"; from: "starting" | "running" | "judging"; findings: Findings; ending: Ending }
-  | { phase: "ended"; findings: Findings; ending: Ending };
+  | { phase: "ended"; findings: Findings; ending: Ending; removal: FileRemoval };
 
 export type RunEvent =
   | { type: "child_started"; process: ProcessIdentity }
@@ -32,15 +35,15 @@ export type RunEvent =
   /** `problem`: why the root is no longer the judged tree. */
   | { type: "tree_compared"; problem: string | null }
   | { type: "stop_requested"; ending: Ending }
-  /** No process of this run is alive. */
-  | { type: "released" };
+  /** No process of this run is alive, and what could be removed is. */
+  | { type: "released"; privateFileRemovalFailure: PrivateFileRemovalFailure | null };
 
 /** Durable before the new state is visible. The driver adds the run's id. */
 export type Recorded =
   | { type: "child_started"; process: ProcessIdentity }
   | { type: "claimed"; claim: Claim }
   | { type: "checked"; check: CheckResult }
-  | { type: "run_ended"; ending: Ending };
+  | ({ type: "run_ended"; ending: Ending } & FileRemoval);
 
 export type RunEffect =
   | { type: "start_child" }
@@ -49,7 +52,7 @@ export type RunEffect =
   | { type: "judge" }
   /** Stop the child, so that it cannot change what was judged, then compare the root with `tree`. */
   | { type: "compare_tree"; tree: string }
-  /** End everything the run started, then report `released`. */
+  /** End everything the run started, then remove its private file, then report `released`. */
   | { type: "release" };
 
 export type Step =
@@ -74,18 +77,22 @@ export function transition(state: RunState, event: RunEvent, hasCheck: boolean):
     case "confirming":
       return fromConfirming(state.claim, state.check, event);
     case "stopping":
-      if (event.type !== "released") return refused;
-      return {
-        kind: "moved",
-        state: { phase: "ended", findings: state.findings, ending: state.ending },
-        fact: { type: "run_ended", ending: state.ending },
-        effects: [],
-      };
+      return event.type === "released" ? ended(state, event.privateFileRemovalFailure) : refused;
     case "ended":
       return refused;
     default:
       return state satisfies never;
   }
+}
+
+function ended({ findings, ending }: { findings: Findings; ending: Ending }, failure: PrivateFileRemovalFailure | null): Step {
+  const removal = failure ? { privateFileRemovalFailure: failure } : {};
+  return {
+    kind: "moved",
+    state: { phase: "ended", findings, ending, removal },
+    fact: { type: "run_ended", ending, ...removal },
+    effects: [],
+  };
 }
 
 function fromStarting(event: RunEvent): Step {
@@ -215,7 +222,7 @@ export function describe(state: RunState): Omit<RunSnapshot, "id" | "agent" | "t
     case "stopping":
       return { state: state.from, ...found(state.findings) };
     case "ended":
-      return { ...state.ending, ...found(state.findings) };
+      return { ...state.ending, ...found(state.findings), ...state.removal };
     default:
       return state satisfies never;
   }

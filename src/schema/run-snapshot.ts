@@ -1,6 +1,6 @@
 import type { CheckResult } from "./check-result.ts";
 import type { Claim } from "./claim.ts";
-import type { Ending } from "./run-facts.ts";
+import type { Ending, PrivateFileRemovalFailure } from "./run-facts.ts";
 import type { RunId } from "./run-id.ts";
 
 /** A copy of what is durably known about a run. */
@@ -13,4 +13,6 @@ export interface RunSnapshot {
   reason?: string;
   claim?: Claim;
   check?: CheckResult;
+  /** The run's private assignment file is still there. Alters no verdict. */
+  privateFileRemovalFailure?: PrivateFileRemovalFailure;
 }

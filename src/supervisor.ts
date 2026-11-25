@@ -98,16 +98,18 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
 
   function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot): DrivenRun {
     const { task, root } = assignment;
+    const privateFile = privateFiles.prepare(`${id}.json`);
     const config: ChildConfig = { task, root, tools: agent.tools, scope: assignment.scope ?? ["."] };
     return driveRun({
       id, assignment, agent, journal, announce,
-      startChild: () => startWithPrivateFile(privateFiles, `${id}.json`, JSON.stringify(config), (written) => startChild({
+      startChild: () => startWithPrivateFile(privateFile, JSON.stringify(config), (written) => startChild({
         command: buildPiCommand(options.pi ?? ["pi"], agent),
         directory: root,
         env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
         identify: identifyProcess,
         startProcess,
       })),
+      removePrivateFile: privateFile.remove,
       judge: (signal) => judging.judge({ check: checkOf(assignment), root: accepted, name: id, signal }),
       compareTree: (tree, signal) => judging.compare({ check: checkOf(assignment), root: accepted, tree, signal }),
       startWallLimit: (expire) => startWallLimit(assignment.limits?.wallMs, expire),

@@ -9,7 +9,8 @@ const Line = Type.Object({
   prev: Type.Optional(Type.String()),
   type: Type.String(),
   run: Type.Optional(Type.String()),
-  ending: Type.Optional(Type.Object({ state: Type.String() })),
+  ending: Type.Optional(Type.Object({ state: Type.String(), reason: Type.Optional(Type.String()) })),
+  privateFileRemovalFailure: Type.Optional(Type.Object({ code: Type.String() })),
   claim: Type.Optional(Type.Object({ summary: Type.String() })),
   event: Type.Optional(Type.String()),
 });
