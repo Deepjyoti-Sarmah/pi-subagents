@@ -265,7 +265,7 @@ for (const kind of ["a file", "a link"]) {
     assert.equal(run.id, id); // control: the name was the one planted
     assert.equal(run.state, "failed", "a planted file was used");
     assert.match(run.reason ?? "", /private assignment/);
-    assert.equal(fs.readFileSync(file, "utf8"), "planted");
+    assert.equal(tryRead(file), "planted", "what was planted is gone or changed");
   });
 }
 

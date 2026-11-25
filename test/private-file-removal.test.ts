@@ -162,3 +162,13 @@ test("what is told of a removal that failed is a code, never the text of the err
   assertTold(lab, run, "UNKNOWN");
   assert.doesNotMatch(read(journalFile(lab.stateDir)), /hush-hush/, "the journal tells the text of the error");
 });
+
+test("a private file that somebody else removed is gone, and nothing is told of it", async (t) => {
+  const lab = await createLab(t, () => ({ hang: true }));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ task: MARK }));
+  await within(lab.provider.arrived(0), "first request");
+  fs.rmSync(privateFile(lab.stateDir));
+  const [run] = await within(lab.supervisor.cancel([id]), "cancel");
+  assert.equal(run?.state, "cancelled", "the verdict was altered");
+  assert.equal(run.privateFileRemovalFailure, undefined, "a removed file is told of");
+});
