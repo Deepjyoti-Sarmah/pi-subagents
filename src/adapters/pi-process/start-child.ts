@@ -29,6 +29,7 @@ export async function startChild(options: {
   let pending: ((outcome: PromptOutcome) => void) | null = null;
   let progress = nothingYet();
   let onActivity: (activity: ChildActivity) => void = () => {};
+  let startupFailure: string | null = null;
   let stderr = "";
   let excess: string | null = null;
   const settlePrompt = (outcome: PromptOutcome) => {
@@ -76,8 +77,14 @@ export async function startChild(options: {
   kill = () => pi.kill();
   void pi.exited.then(() => { gone = true; });
   // Only once what it wrote was read: it may have settled just before it died.
-  void pi.ended.then(({ code, signal }) =>
-    settlePrompt({ kind: "died", reason: excess ?? `pi exited (code ${code}, signal ${signal}): ${stderr.trim().slice(-500)}` }));
+  void pi.ended.then(({ code, signal }) => {
+    if (options.containment.available && code === 1 && stderr.includes("bwrap: execvp") && stderr.includes("No such file or directory")) {
+      startupFailure = "the child could not start: ENOENT";
+      settlePrompt({ kind: "refused", reason: startupFailure });
+      return;
+    }
+    settlePrompt({ kind: "died", reason: excess ?? `pi exited (code ${code}, signal ${signal}): ${stderr.trim().slice(-500)}` });
+  });
   const identity = await options.identify(pi.pid);
 
   return {
@@ -85,7 +92,9 @@ export async function startChild(options: {
     child: {
       identity,
       prompt(message, activity) {
-        if (gone) return Promise.resolve({ kind: "died", reason: excess ?? `pi exited: ${stderr.trim().slice(-500)}` });
+        if (gone) return Promise.resolve(startupFailure
+          ? { kind: "refused", reason: startupFailure }
+          : { kind: "died", reason: excess ?? `pi exited: ${stderr.trim().slice(-500)}` });
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
         onActivity = activity;

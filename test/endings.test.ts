@@ -208,7 +208,7 @@ test("pi that cannot start is failed with the reason", async (t) => {
   const lab = await createLab(t, () => ({ hang: true }), { pi: ["/nonexistent/pi"] });
   const { id } = await lab.supervisor.spawn(lab.assignment());
   const [run] = await within(lab.supervisor.wait([id]), "wait");
-  assert.equal(run?.state, "failed");
+  assert.equal(run?.state, "failed", run?.reason);
   assert.match(run?.reason ?? "", /could not start.*ENOENT/);
 });
 
