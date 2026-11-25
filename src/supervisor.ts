@@ -60,26 +60,16 @@ function checkOf(assignment: Assignment): Check {
   return assignment.check;
 }
 
-function stable(value: unknown): string {
-  if (value === undefined) return '"$undefined"';
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
-  return `{${Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, item]) => `${JSON.stringify(key)}:${stable(item)}`).join(",")}}`;
-}
-
 function liveKey(assignment: Assignment): string {
-  return stable({
-    agent: assignment.agent,
-    task: assignment.task,
-    root: assignment.root,
-    scope: assignment.scope ?? ["."],
-    check: assignment.check,
-    limits: assignment.limits,
-  });
+  const check = assignment.check;
+  return JSON.stringify([
+    assignment.agent, assignment.task, assignment.root, assignment.scope ?? ["."],
+    check === undefined ? null : [check.command, check.timeoutMs ?? null], assignment.limits?.wallMs ?? null,
+  ]);
 }
 
 function resultKey(assignment: Assignment, agent: AgentType): string {
-  return stable({ assignment, agent });
+  return JSON.stringify([liveKey(assignment), agent.model, [...agent.tools].sort()]);
 }
 
 export async function createSupervisor(options: SupervisorOptions): Promise<Supervisor> {
