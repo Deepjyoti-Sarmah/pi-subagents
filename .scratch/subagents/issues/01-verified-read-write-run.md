@@ -156,6 +156,18 @@ The coordinator ran `npm run verify` on 9250b29: 290 of 290 pass. The reviewer a
 
 Only `discarded-copy`, the types, the rules and the ledger's own check were run after these changes; `npm run verify`, the full set of mutants and the runs under load were not.
 
+### Private file that cannot be removed (round 3)
+`run_ended` in the journal and the snapshot have an optional `privateFileRemovalFailure`, which holds an error code only. It is part of the ending's own record, so that no crash lies between the two; journals without it stay valid. The verdict is the same as without the failure. The file is now removed when the run releases what it holds, for a child that was stopped, could not be started, or whose start threw.
+
+Reds 500-507, greens 508-515, mutants 516-533 in `test/private-file-removal.test.ts`, `test/journal-failure.test.ts` and `test/private-assignment.test.ts`: all 18 are caught by an assertion, none by a timeout or crash. Raw: `docs/evidence/ticket-01/15-private-file-removal-mutants.txt`, and `...-load.txt` for 20 repeats of six files beside twelve busy loops.
+
+- The first greens for the verdicts were refused: the test was wrong (it compared an undefined `reason` and key order with JSON). It was corrected, the product change taken out, and all reds recorded again on the old product; 490-499 are of the earlier form.
+- The tests for the code only and for the warning were written after the product code; their reds are on the product without it. "... somebody else removed is gone ..." has no red (523). The text for what was planted came later too (526, 527).
+- The very first try of the new test, outside the ledger, was started at 3,749,688 kB of available memory, below the floor.
+
+### Holes 1-3 of the draft tests
+Run once on c73c23b in an uncommitted copy, without ledger entries; nothing is fixed here. All three fail as suspected, so the limits are real: `docs/evidence/ticket-01/16-holes-1-3.txt`.
+
 ### Limits
 - Not an OS boundary: the guard can be raced between judging and use; the check runs as the user with the live root and the real git directories reachable by absolute path (ticket 03).
 - Tree identity includes the permissions of the root itself, and setuid, setgid and sticky bits. It leaves out modification times, owners, extended attributes, and the contents of `.git` at any depth. A link to a directory that holds the root gives `unverified`, as do names and link targets that are not UTF-8.
@@ -168,6 +180,10 @@ Only `discarded-copy`, the types, the rules and the ledger's own check were run 
 - The 1 TB sparse file test is not counted as a red.
 - A process of the same user can read the 0600 file, the journal and /proc. Visible in argv or env: model, tool names, the root as cwd, the private file's path, size and sha256. A check's argv is visible while the check runs.
 - The mode of the state directory itself is not checked. A supervisor that crashes leaves the private file behind (ticket 04).
+- A private file that could not be removed stays and is told of; the next start does not try again, and the product does not read the fact back (ticket 04). If the journal cannot be written there is only a process warning. If the directory of private files was moved away, the file counts as removed (ENOENT).
+- A child may change the script its check runs, as the default scope is the whole root: the run was `done` (ticket 06).
+- A file outside the scope that changes is not noticed, as the scope is not compared at the end: a write through a hard link in scope changed one, and the run was `done` (ticket 06).
+- A write to a file in the root that was hard-linked to a file outside the root before changes the file outside (ticket 06).
 
 ## Comments
 Readings taken where the spec was silent:
@@ -178,7 +194,7 @@ Readings taken where the spec was silent:
 - **A root that contains the state directory is refused**, so a child cannot reach the journal. This rules out `.state/` inside the repo being worked on.
 - **A root given through a link** is resolved once, at spawn; afterwards only the resolved path counts, and that link may change.
 - **If the journal cannot be written** the run has no announced ending: processes are ended, `wait` rejects, the last durable state stays visible, spawn refuses.
-- **The assignment (task, scope, check) is in a private file**, 0600 in a 0700 directory, removed once the run is terminal. Each field is bounded at admission; see the limits below.
+- **The assignment (task, scope, check) is in a private file**, 0600 in a 0700 directory, removed once nothing of the run is alive, before its ending is recorded; if that fails, the ending says so. Each field is bounded at admission; see the limits below.
 - Each journal segment starts its own hash chain; a chain across segments needs reading old ones (ticket 04). Session persistence (`--no-session` now) is also for 04.
 - The spec fixes `spawn` to `Promise<{id, reused}>`, so a refused assignment rejects, although CODE_STYLE asks for tagged unions; internally it is one. `wait` at `timeoutMs` resolves with current snapshots.
 - `tsconfig.json` now has `"lib": ["es2024"]` for `Promise.withResolvers` (in Node 22.19).
