@@ -69,12 +69,15 @@ test("the total wall deadline expires independently from first response", async 
 });
 
 test("streaming model output refreshes idle time while the reply lasts longer than idle", async (t) => {
-  const lab = await createLab(t, () => ({ chunks: Array.from({ length: 60 }, () => "a"), intervalMs: 100 }), {
-    deadlines: { firstResponseMs: 5000, idleMs: 150, toolMs: 1000, wallMs: 10_000 },
+  const lab = await createLab(t, ({ n }) => n === 0
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : { chunks: Array.from({ length: 20 }, () => "a"), intervalMs: 100 }, {
+      deadlines: { firstResponseMs: 20_000, idleMs: 500, toolMs: 5000, wallMs: 10_000 },
   });
   const { id } = await lab.supervisor.spawn(lab.assignment());
+  await lab.provider.arrived(1);
   const [run] = await lab.supervisor.wait([id]);
-  assert.equal(lab.provider.requests.length, 1, "positive control: the model streamed a response");
+  assert.equal(lab.provider.requests.length, 2, "positive control: the child streamed its second response");
   assert.equal(run?.state, "failed", "the child was timed out while it continued streaming");
 });
 
