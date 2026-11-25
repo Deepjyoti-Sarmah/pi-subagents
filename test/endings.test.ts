@@ -150,6 +150,16 @@ test("a blocked claim without a check gets two challenges before ending blocked"
   assert.equal(lab.provider.requests.length, 3);
 });
 
+test("a failing check gives a blocked claim two challenges before ending blocked", async (t) => {
+  const lab = await createLab(t, () => ({ calls: [["finish", { status: "blocked", summary: "no access", evidence: "tried" }]] }));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("false") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "blocked");
+  assert.equal(run?.claim?.summary, "no access");
+  assert.equal(run?.check?.outcome, "failed");
+  assert.equal(lab.provider.requests.length, 3);
+});
+
 test("a request budget warns, forces finish tools, then hard stops after three more requests", async (t) => {
   const lab = await createLab(t, () => ({ calls: [["read", { path: "a.txt" }]] }));
   const { id } = await lab.supervisor.spawn(lab.assignment({ limits: { requests: 2 } }));
@@ -157,7 +167,8 @@ test("a request budget warns, forces finish tools, then hard stops after three m
   assert.equal(run?.state, "failed");
   assert.match(run?.reason ?? "", /request budget/);
   assert.equal(lab.provider.requests.length, 6);
-  assert.match(lab.provider.requests[2]?.messages.map((message) => message.text).join("\n") ?? "", /soft request budget/);
+  const finalMessages = lab.provider.requests[5]?.messages ?? [];
+  assert.equal(finalMessages.filter((message) => message.text.includes("soft request budget")).length, 1);
   for (const request of lab.provider.requests.slice(3)) assert.deepEqual(request.tools, ["finish"]);
 });
 
