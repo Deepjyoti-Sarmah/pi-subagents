@@ -185,3 +185,8 @@ Readings taken where the spec was silent:
 - `npm run rules` rejected the `yield` statements of a typed `AsyncGenerator` as `any`. I had no way to type them, so the generator became a function returning an array.
 
 Not proven: descendants that leave the check's process group, and any of pi (ticket 03); power loss itself (fsync is observed at the system call interface, in process). An injectable clock is left to ticket 03, so the wall-limit test takes 17 s of real time.
+
+Decided by the user on 2026-11-24 (round 3):
+
+- This ticket fixes the private-file removal failure, failing test first: the run ends normally and the failure is recorded in the journal and the result. The gate exception does not cover this change. The retry at next start is ticket 04's.
+- Known limits of this ticket, fixed in 06: the default scope lets a child rewrite its check; no final scope comparison; a write through a pre-existing hard link changes a file outside the root.

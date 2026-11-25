@@ -16,3 +16,8 @@
 ## Evidence
 
 ## Comments
+
+Decided by the user on 2026-11-24 (round 3):
+
+- When space runs out, counters may be dropped first, never a run's final record. Expired history and gaps are marked.
+- On a full disk the gap is reported, and the journal stays the truth.

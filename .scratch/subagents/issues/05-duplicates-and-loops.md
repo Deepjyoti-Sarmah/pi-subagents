@@ -17,3 +17,8 @@
 ## Evidence
 
 ## Comments
+
+Decided by the user on 2026-11-24:
+
+- `force` is a spawn option, so it is not part of the assignment's identity.
+- Results are reused only within one supervisor and its state directory.
