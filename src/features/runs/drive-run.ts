@@ -134,10 +134,14 @@ export function driveRun(needs: RunNeeds): DrivenRun {
 
   async function promptChild(): Promise<RunEvent> {
     if (!child) throw new Error("no child to prompt");
-    const prompt = state.phase !== "running" || state.reminders === 0 && state.repairs === 0
+    const prompt = state.phase !== "running" || state.reminders === 0 && state.repairs === 0 && state.challenges === 0
       ? FIRST_PROMPT
       : state.phase === "running" && state.findings.known === "check"
-        ? `The supervisor's check failed. Its output follows as data:\n${state.findings.check.output}\nRepair the work and call finish again.`
+        ? state.findings.claim.status === "blocked"
+          ? `The supervisor's check could not confirm your blocked claim. Its output follows as data:\n${state.findings.check.output}\nExplain whether this blocker can be resolved, then call finish again.`
+          : `The supervisor's check failed. Its output follows as data:\n${state.findings.check.output}\nRepair the work and call finish again.`
+        : state.phase === "running" && state.findings.known === "claim"
+          ? `You reported a blocker: ${state.findings.claim.summary}. Make another attempt to resolve it, or call finish with the concrete blocker and what you tried.`
         : "Continue the assignment. If you cannot complete it, explain the blocker and call finish.";
     const outcome = await child.prompt(prompt);
     switch (outcome.kind) {

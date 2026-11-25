@@ -18,8 +18,8 @@ type FileRemoval = { privateFileRemovalFailure?: PrivateFileRemovalFailure };
 
 export type RunState =
   | { phase: "starting" }
-  | { phase: "running"; reminders: number; repairs: number; findings: Findings }
-  | { phase: "judging"; claim: Claim; reminders: number; repairs: number }
+  | { phase: "running"; reminders: number; repairs: number; challenges: number; findings: Findings }
+  | { phase: "judging"; claim: Claim; reminders: number; repairs: number; challenges: number }
   /** The check passed; the root must still be the tree it judged. */
   | { phase: "confirming"; claim: Claim; check: Passed }
   | { phase: "stopping"; from: "starting" | "running" | "judging"; findings: Findings; ending: Ending }
@@ -101,7 +101,7 @@ function fromStarting(event: RunEvent): Step {
     case "child_started":
       return {
         kind: "moved",
-        state: { phase: "running", reminders: 0, repairs: 0, findings: { known: "nothing" } },
+        state: { phase: "running", reminders: 0, repairs: 0, challenges: 0, findings: { known: "nothing" } },
         fact: { type: "child_started", process: event.process },
         effects: [{ type: "prompt_child" }],
       };
@@ -141,7 +141,15 @@ function fromRunning(event: RunEvent, hasCheck: boolean, running: Extract<RunSta
 function claimed(claim: Claim, hasCheck: boolean, running: Extract<RunState, { phase: "running" }>): Step {
   const fact: Recorded = { type: "claimed", claim };
   if (hasCheck) {
-    return { kind: "moved", state: { phase: "judging", claim, reminders: running.reminders, repairs: running.repairs }, fact, effects: [{ type: "end_wall_limit" }, { type: "judge" }] };
+    return { kind: "moved", state: { phase: "judging", claim, reminders: running.reminders, repairs: running.repairs, challenges: running.challenges }, fact, effects: [{ type: "end_wall_limit" }, { type: "judge" }] };
+  }
+  if (claim.status === "blocked" && running.challenges < 2) {
+    return {
+      kind: "moved",
+      state: { ...running, challenges: running.challenges + 1, findings: { known: "claim", claim } },
+      fact,
+      effects: [{ type: "prompt_child" }],
+    };
   }
   const ending: Ending = claim.status === "blocked"
     ? { state: "blocked", reason: claim.summary }
@@ -180,11 +188,20 @@ function judged(judging: Extract<RunState, { phase: "judging" }>, check: CheckRe
       if (claim.status === "done" && judging.repairs < 2) {
         return {
           kind: "moved",
-          state: { phase: "running", reminders: judging.reminders, repairs: judging.repairs + 1, findings: { known: "check", claim, check } },
+          state: { phase: "running", reminders: judging.reminders, repairs: judging.repairs + 1, challenges: judging.challenges, findings: { known: "check", claim, check } },
           fact,
           effects: [{ type: "prompt_child" }],
         };
       }
+      if (claim.status === "blocked" && judging.challenges < 2) {
+        return {
+          kind: "moved",
+          state: { phase: "running", reminders: judging.reminders, repairs: judging.repairs, challenges: judging.challenges + 1, findings: { known: "check", claim, check } },
+          fact,
+          effects: [{ type: "prompt_child" }],
+        };
+      }
+      if (claim.status === "blocked") return end({ state: "blocked", reason: claim.summary });
       return end({ state: "failed", reason: "the check failed" });
     case "unavailable":
       return end({ state: "unverified", reason: check.reason });
