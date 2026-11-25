@@ -14,7 +14,9 @@ test("a child that stops without calling finish is failed", async (t) => {
 });
 
 test("text without finish gets three reminders before failure", async (t) => {
-  const lab = await createLab(t, () => ({ text: "still working" }));
+  const lab = await createLab(t, ({ n }) => n < 4
+    ? { text: "still working" }
+    : { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] });
   const { id } = await lab.supervisor.spawn(lab.assignment());
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   assert.equal(run?.state, "failed");
@@ -35,12 +37,64 @@ test("a rejected finish receives check output and can be repaired", async (t) =>
   assert.match(lab.provider.requests[2]?.messages.map((message) => message.text).join("\n") ?? "", /check failed/);
 });
 
+test("repair attempts stop after two rejections", async (t) => {
+  const lab = await createLab(t, ({ n }) => n % 2 === 0
+    ? { calls: [["write", { path: "a.txt", content: `bad-${n}` }]] }
+    : { calls: [["finish", { status: "done", summary: "wrote a.txt", evidence: "none" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("grep -q good a.txt") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.equal(run?.check?.outcome, "failed");
+  assert.equal(lab.provider.requests.length, 6);
+});
+
 test("a provider error is failed with the provider's reason", async (t) => {
   const lab = await createLab(t, () => ({ status: 401 }));
   const { id } = await lab.supervisor.spawn(lab.assignment());
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   assert.equal(run?.state, "failed");
   assert.match(run?.reason ?? "", /injected provider error/);
+  assert.equal(lab.provider.requests.length, 1);
+});
+
+test("a provider error after text gets no further reminder", async (t) => {
+  const lab = await createLab(t, ({ n }) => n === 0
+    ? { text: "still working" }
+    : n === 1
+      ? { status: 401 }
+      : { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.match(run?.reason ?? "", /injected provider error/);
+  assert.equal(lab.provider.requests.length, 2);
+});
+
+test("an empty response is bounded by the reminder limit", async (t) => {
+  const lab = await createLab(t, () => ({ text: "" }));
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.equal(lab.provider.requests.length, 4);
+});
+
+test("a malformed tool argument is retried by pi and can reach a valid finish", async (t) => {
+  const lab = await createLab(t, ({ n }) => n === 0
+    ? { rawCall: ["finish", "{"] }
+    : { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(lab.provider.requests.length, 2);
+});
+
+test("a truncated provider stream ends failed after pi's retries", async (t) => {
+  const lab = await createLab(t, () => ({ truncated: true }));
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.match(run?.reason ?? "", /ended without|request failed/i);
+  assert.equal(lab.provider.requests.length, 4);
 });
 
 test("a child that dies is crashed", async (t) => {
