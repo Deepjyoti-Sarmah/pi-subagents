@@ -37,6 +37,7 @@ const run = RunId;
 export const RunFact = Type.Union([
   Type.Object({ type: Type.Literal("run_accepted"), run, assignment: Assignment, agent: AgentType }, strict),
   Type.Object({ type: Type.Literal("child_started"), run, process: ProcessIdentity }, strict),
+  Type.Object({ type: Type.Literal("clock_jump"), run, suspendedMs: Type.Integer({ minimum: 1 }) }, strict),
   Type.Object({ type: Type.Literal("containment_refused"), run, reason: Type.String() }, strict),
   Type.Object({ type: Type.Literal("uncontained_allowed"), run, reason: Type.String() }, strict),
   Type.Object({ type: Type.Literal("claimed"), run, claim: Claim }, strict),

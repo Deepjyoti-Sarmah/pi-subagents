@@ -22,7 +22,7 @@ export interface RunNeeds {
   /** Says why the root is no longer `tree`, or null if it still is. */
   compareTree(tree: string, signal: AbortSignal): Promise<string | null>;
   /** Starts independent child deadlines and returns their event handlers. */
-  startDeadlines(expire: (ending: Ending) => void): RunDeadlines;
+  startDeadlines(expire: (ending: Ending) => void, suspended: (suspendedMs: number) => void): RunDeadlines;
   announce(snapshot: RunSnapshot): void;
 }
 
@@ -132,7 +132,10 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     const started = await needs.startChild();
     if (started.kind === "unstartable") return { type: "child_unstartable", reason: started.reason };
     child = started.child;
-    deadlines = needs.startDeadlines((ending) => post({ type: "stop_requested", ending }));
+    deadlines = needs.startDeadlines(
+      (ending) => post({ type: "stop_requested", ending }),
+      (suspendedMs) => post({ type: "clock_jump", suspendedMs }),
+    );
     return { type: "child_started", process: child.identity };
   }
 

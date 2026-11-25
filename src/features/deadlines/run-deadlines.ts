@@ -10,18 +10,39 @@ export interface DeadlineLimits {
   wallMs: number;
 }
 
+interface ClockReading {
+  monotonicMs: number;
+  bootMs: number;
+}
+
+interface ClockProgress {
+  previous: ClockReading;
+}
+
+const SUSPEND_POLL_MS = 250;
+
 export function startRunDeadlines(
   clock: Clock,
   limits: DeadlineLimits,
   expire: (ending: Ending) => void,
+  suspended: (suspendedMs: number) => void,
 ): RunDeadlines {
+  const progress = { previous: clock.read() };
   let responseSeen = false;
   let toolRunning = false;
-  let responseTimer: CancelableTimer | null = clock.schedule(limits.firstResponseMs, () =>
-    expire(timeout("first-response", limits.firstResponseMs)));
+  let stopped = false;
+  let responseTimer: CancelableTimer | null = startDeadline(clock, progress, suspended, "first-response", limits.firstResponseMs, expire);
   let idleTimer: CancelableTimer | null = null;
   let toolTimer: CancelableTimer | null = null;
-  const wallTimer = clock.schedule(limits.wallMs, () => expire(timeout("wall", limits.wallMs)));
+  const wallTimer = startDeadline(clock, progress, suspended, "wall", limits.wallMs, expire);
+  let suspendTimer: CancelableTimer;
+
+  const pollSuspend = () => {
+    if (stopped) return;
+    recordClockJump(clock, progress, suspended);
+    suspendTimer = clock.schedule(SUSPEND_POLL_MS, pollSuspend);
+  };
+  suspendTimer = clock.schedule(SUSPEND_POLL_MS, pollSuspend);
 
   const clear = (timer: CancelableTimer | null): null => {
     timer?.cancel();
@@ -29,7 +50,7 @@ export function startRunDeadlines(
   };
   const startIdle = () => {
     idleTimer = clear(idleTimer);
-    idleTimer = clock.schedule(limits.idleMs, () => expire(timeout("idle", limits.idleMs)));
+    idleTimer = startDeadline(clock, progress, suspended, "idle", limits.idleMs, expire);
   };
   const markResponse = () => {
     if (responseSeen) return;
@@ -50,7 +71,7 @@ export function startRunDeadlines(
           toolRunning = true;
           idleTimer = clear(idleTimer);
           toolTimer = clear(toolTimer);
-          toolTimer = clock.schedule(limits.toolMs, () => expire(timeout("tool", limits.toolMs)));
+          toolTimer = startDeadline(clock, progress, suspended, "tool", limits.toolMs, expire);
           return;
         case "tool_finished":
           if (!toolRunning) return;
@@ -63,12 +84,58 @@ export function startRunDeadlines(
       }
     },
     stop() {
+      stopped = true;
       responseTimer = clear(responseTimer);
       idleTimer = clear(idleTimer);
       toolTimer = clear(toolTimer);
       wallTimer.cancel();
+      suspendTimer.cancel();
     },
   };
+}
+
+function startDeadline(
+  clock: Clock,
+  progress: ClockProgress,
+  suspended: (suspendedMs: number) => void,
+  kind: "first-response" | "idle" | "tool" | "wall",
+  durationMs: number,
+  expire: (ending: Ending) => void,
+): CancelableTimer {
+  const dueAt = clock.read().monotonicMs + durationMs;
+  let cancelled = false;
+  let timer: CancelableTimer;
+  const check = () => {
+    if (cancelled) return;
+    const reading = clock.read();
+    recordClockJumpAt(reading, progress, suspended);
+    const remaining = dueAt - reading.monotonicMs;
+    if (remaining > 0) {
+      timer = clock.schedule(remaining, check);
+      return;
+    }
+    cancelled = true;
+    expire(timeout(kind, durationMs));
+  };
+  timer = clock.schedule(durationMs, check);
+  return {
+    cancel() {
+      cancelled = true;
+      timer.cancel();
+    },
+  };
+}
+
+function recordClockJump(clock: Clock, progress: ClockProgress, suspended: (suspendedMs: number) => void): void {
+  recordClockJumpAt(clock.read(), progress, suspended);
+}
+
+function recordClockJumpAt(reading: ClockReading, progress: ClockProgress, suspended: (suspendedMs: number) => void): void {
+  const monotonicElapsed = reading.monotonicMs - progress.previous.monotonicMs;
+  const bootElapsed = reading.bootMs - progress.previous.bootMs;
+  const suspendedMs = Math.round(bootElapsed - monotonicElapsed);
+  progress.previous = reading;
+  if (suspendedMs > 0) suspended(suspendedMs);
 }
 
 function timeout(kind: "first-response" | "idle" | "tool" | "wall", ms: number): Ending {

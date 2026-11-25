@@ -129,7 +129,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       removePrivateFile: privateFile.remove,
       judge: (signal) => judging.judge({ check: checkOf(assignment), root: accepted, name: id, signal }),
       compareTree: (tree, signal) => judging.compare({ check: checkOf(assignment), root: accepted, tree, signal }),
-      startDeadlines: (expire) => startRunDeadlines(options.clock ?? systemClock, limits, expire),
+      startDeadlines: (expire, suspended) => startRunDeadlines(options.clock ?? systemClock, limits, expire, suspended),
     });
   }
 

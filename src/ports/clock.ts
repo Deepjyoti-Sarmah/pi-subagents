@@ -3,5 +3,6 @@ export interface CancelableTimer {
 }
 
 export interface Clock {
+  read(): { monotonicMs: number; bootMs: number };
   schedule(delayMs: number, callback: () => void): CancelableTimer;
 }

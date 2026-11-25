@@ -26,6 +26,7 @@ export type RunState =
   | { phase: "ended"; findings: Findings; ending: Ending; removal: FileRemoval };
 
 export type RunEvent =
+  | { type: "clock_jump"; suspendedMs: number }
   | { type: "child_started"; process: ProcessIdentity }
   | { type: "child_unstartable"; reason: string }
   | { type: "child_settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null }
@@ -40,6 +41,7 @@ export type RunEvent =
 
 /** Durable before the new state is visible. The driver adds the run's id. */
 export type Recorded =
+  | { type: "clock_jump"; suspendedMs: number }
   | { type: "child_started"; process: ProcessIdentity }
   | { type: "claimed"; claim: Claim }
   | { type: "checked"; check: CheckResult }
@@ -67,6 +69,16 @@ export const initial: { state: RunState; effects: readonly RunEffect[] } = {
 };
 
 export function transition(state: RunState, event: RunEvent, hasCheck: boolean): Step {
+  if (event.type === "clock_jump") {
+    switch (state.phase) {
+      case "starting": case "running": case "judging": case "confirming":
+        return { kind: "moved", state, fact: event, effects: [] };
+      case "stopping": case "ended":
+        return refused;
+      default:
+        return state satisfies never;
+    }
+  }
   switch (state.phase) {
     case "starting":
       return fromStarting(event);
@@ -95,7 +107,9 @@ function ended({ findings, ending }: { findings: Findings; ending: Ending }, fai
   };
 }
 
-function fromStarting(event: RunEvent): Step {
+type LifecycleEvent = Exclude<RunEvent, { type: "clock_jump" }>;
+
+function fromStarting(event: LifecycleEvent): Step {
   const end = (ending: Ending) => stopping("starting", { known: "nothing" }, ending);
   switch (event.type) {
     case "child_started":
@@ -116,7 +130,7 @@ function fromStarting(event: RunEvent): Step {
   }
 }
 
-function fromRunning(event: RunEvent, hasCheck: boolean): Step {
+function fromRunning(event: LifecycleEvent, hasCheck: boolean): Step {
   const end = (ending: Ending) => stopping("running", { known: "nothing" }, ending);
   switch (event.type) {
     case "child_settled":
@@ -145,7 +159,7 @@ function claimed(claim: Claim, hasCheck: boolean): Step {
   return stopping("judging", { known: "claim", claim }, ending, fact);
 }
 
-function fromJudging(claim: Claim, event: RunEvent): Step {
+function fromJudging(claim: Claim, event: LifecycleEvent): Step {
   switch (event.type) {
     case "judged":
       return judged(claim, event.check);
@@ -179,7 +193,7 @@ function judged(claim: Claim, check: CheckResult): Step {
   }
 }
 
-function fromConfirming(claim: Claim, check: Passed, event: RunEvent): Step {
+function fromConfirming(claim: Claim, check: Passed, event: LifecycleEvent): Step {
   const end = (ending: Ending) => stopping("judging", { known: "check", claim, check }, ending);
   switch (event.type) {
     case "tree_compared":

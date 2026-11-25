@@ -2,26 +2,36 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import test from "node:test";
-import { createLab, until } from "./support/lab.ts";
+import { createLab, read, until } from "./support/lab.ts";
+import { journalFile } from "./support/journal.ts";
 
 function fakeClock() {
-  let now = 0;
+  let monotonic = 0;
+  let boot = 0;
   let nextId = 0;
   const timers = new Map<number, { at: number; run(): void }>();
+  const flush = () => {
+    for (const [id, timer] of [...timers].sort((a, b) => a[1].at - b[1].at)) {
+      if (timer.at > boot) continue;
+      timers.delete(id);
+      timer.run();
+    }
+  };
   return {
-    now: () => now,
+    read: () => ({ monotonicMs: monotonic, bootMs: boot }),
     schedule(delayMs: number, run: () => void) {
       const id = ++nextId;
-      timers.set(id, { at: now + delayMs, run });
+      timers.set(id, { at: boot + delayMs, run });
       return { cancel: () => void timers.delete(id) };
     },
     advance(byMs: number) {
-      now += byMs;
-      for (const [id, timer] of [...timers]) {
-        if (timer.at > now) continue;
-        timers.delete(id);
-        timer.run();
-      }
+      monotonic += byMs;
+      boot += byMs;
+      flush();
+    },
+    suspend(byMs: number) {
+      boot += byMs;
+      flush();
     },
   };
 }
@@ -78,4 +88,27 @@ test("idle expires after a tool completes and the child stops responding", async
   assert.equal(lab.provider.requests.length, 2, "positive control: the completed tool led to another model request");
   assert.equal(run?.state, "timed_out");
   assert.match(run?.reason ?? "", /idle limit/i, "the wrong deadline ended the stalled child");
+});
+
+test("suspend time extends active deadlines and is recorded", async (t) => {
+  const clock = fakeClock();
+  const lab = await createLab(t, () => ({ hang: true }), {
+    clock,
+    deadlines: { firstResponseMs: 20_000, idleMs: 20_000, toolMs: 20_000, wallMs: 1000 },
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  await lab.provider.arrived(0);
+  clock.suspend(5000);
+  await until(
+    () => read(journalFile(lab.stateDir)).includes('"type":"clock_jump"'),
+    "clock jump was not recorded",
+    1000,
+  );
+  assert.equal(lab.supervisor.check(id).state, "running", "suspend time consumed the wall deadline");
+  clock.advance(1000);
+  const run = await until(() => {
+    const snapshot = lab.supervisor.check(id);
+    return snapshot.state === "timed_out" ? snapshot : undefined;
+  }, "active wall deadline expiry", 1000);
+  assert.match(run.reason ?? "", /wall limit/i);
 });
