@@ -16,6 +16,7 @@ const ChatRequest = Type.Object({
 export type ToolCall = readonly [name: string, args: unknown];
 export type Reply =
   | { text: string }
+  | { chunks: readonly string[]; intervalMs: number }
   /** `tokens`: the prompt size to report, as a provider does in its usage. */
   | { calls: readonly ToolCall[]; tokens?: number }
   | { status: number }
@@ -83,7 +84,7 @@ export async function startFakeProvider(
   };
 }
 
-function send(res: http.ServerResponse, n: number, reply: Reply): void {
+async function send(res: http.ServerResponse, n: number, reply: Reply): Promise<void> {
   if ("hang" in reply) return;
   if ("status" in reply) {
     res.writeHead(reply.status, { "content-type": "application/json" });
@@ -96,7 +97,15 @@ function send(res: http.ServerResponse, n: number, reply: Reply): void {
       `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 1, model: "fake", choices: [{ index: 0, delta, finish_reason }] })}\n\n`,
     );
   const calls = "calls" in reply ? reply.calls : [];
-  event({ role: "assistant", content: "text" in reply ? reply.text : "" });
+  if ("chunks" in reply) {
+    event({ role: "assistant", content: "" });
+    for (const chunk of reply.chunks) {
+      event({ content: chunk });
+      await new Promise((resolve) => setTimeout(resolve, reply.intervalMs));
+    }
+  } else {
+    event({ role: "assistant", content: "text" in reply ? reply.text : "" });
+  }
   calls.forEach(([name, args], index) =>
     event({ tool_calls: [{ index, id: `call_${n}_${index}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] }),
   );
