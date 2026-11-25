@@ -1,0 +1,1288 @@
+✖ rejects a written any (175.700333ms)
+✖ rejects an any leaking from JSON.parse (93.788421ms)
+✖ rejects an any returned under a declared type (109.538029ms)
+✖ rejects an any passed as an argument (145.616252ms)
+✖ rejects an any property read (243.61486ms)
+✖ rejects a type assertion (146.529798ms)
+✖ rejects a non-null assertion (166.286946ms)
+✖ rejects a suppression comment (334.612878ms)
+✖ rejects a switch missing a member (273.524537ms)
+✖ rejects a default hiding a missing member (188.596939ms)
+✖ rejects core importing an adapter (316.578661ms)
+✖ rejects one feature importing another (199.186005ms)
+✖ rejects core using node I/O (336.789653ms)
+✖ rejects core reading the clock (194.886202ms)
+✖ rejects an import cycle (126.556967ms)
+✖ rejects a third-party runtime import (139.028714ms)
+✖ rejects a declared runtime dependency (88.178769ms)
+✖ rejects a loose development version (84.608141ms)
+✖ rejects a test without an assertion (102.003288ms)
+✖ rejects assert(true) (94.50413ms)
+✖ rejects comparing a value with itself (93.882889ms)
+✖ rejects comparing two literals (86.077398ms)
+✖ rejects a skipped test (100.476284ms)
+✖ rejects a test skipped by option (94.519418ms)
+✖ rejects a test importing internals (110.469412ms)
+✖ accepts unknown narrowed before use (88.490627ms)
+✖ accepts as const and an any-free generic (126.420822ms)
+✖ accepts an exhaustive switch (107.299411ms)
+✖ accepts a default over an open string (75.659219ms)
+✖ accepts imports in the allowed direction (99.916847ms)
+✖ accepts a test through the entry point (107.245899ms)
+✖ accepts the words any and as in strings and comments (81.382453ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 0
+ℹ fail 32
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5448.82475
+
+✖ failing tests:
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a written any (175.700333ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects an any leaking from JSON.parse (93.788421ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects an any returned under a declared type (109.538029ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects an any passed as an argument (145.616252ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects an any property read (243.61486ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a type assertion (146.529798ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a non-null assertion (166.286946ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a suppression comment (334.612878ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a switch missing a member (273.524537ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a default hiding a missing member (188.596939ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects core importing an adapter (316.578661ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects one feature importing another (199.186005ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects core using node I/O (336.789653ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects core reading the clock (194.886202ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects an import cycle (126.556967ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a third-party runtime import (139.028714ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a declared runtime dependency (88.178769ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a loose development version (84.608141ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a test without an assertion (102.003288ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects assert(true) (94.50413ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects comparing a value with itself (93.882889ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects comparing two literals (86.077398ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a skipped test (100.476284ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a test skipped by option (94.519418ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:57:3
+✖ rejects a test importing internals (110.469412ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:58:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:73:3
+✖ accepts unknown narrowed before use (88.490627ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:74:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:73:3
+✖ accepts as const and an any-free generic (126.420822ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:74:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:73:3
+✖ accepts an exhaustive switch (107.299411ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:74:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:73:3
+✖ accepts a default over an open string (75.659219ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:74:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:73:3
+✖ accepts imports in the allowed direction (99.916847ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:74:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:73:3
+✖ accepts a test through the entry point (107.245899ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:74:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tools/rules.test.ts:73:3
+✖ accepts the words any and as in strings and comments (81.382453ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1459
+    throw err;
+    ^
+  
+  Error: Cannot find module '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+      at Module._load (node:internal/modules/cjs/loader:1242:25)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.14.0
+  
+  
+  1 !== 0
+  
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:23:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:74:22)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

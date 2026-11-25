@@ -1,0 +1,716 @@
+$ node --test --test-timeout=120000 --test-reporter=tap test/tools/rules-types.test.ts
+TAP version 13
+# Subtest: rejects a suppression hidden behind a template literal
+ok 1 - rejects a suppression hidden behind a template literal
+  ---
+  duration_ms: 9.565915
+  type: 'test'
+  ...
+# Subtest: rejects a suppression hidden behind a regex with a backtick
+ok 2 - rejects a suppression hidden behind a regex with a backtick
+  ---
+  duration_ms: 0.620033
+  type: 'test'
+  ...
+# Subtest: rejects a suppression hidden behind a regex with quotes
+ok 3 - rejects a suppression hidden behind a regex with quotes
+  ---
+  duration_ms: 0.609627
+  type: 'test'
+  ...
+# Subtest: rejects a suppression at the end of a line of code
+ok 4 - rejects a suppression at the end of a line of code
+  ---
+  duration_ms: 0.456109
+  type: 'test'
+  ...
+# Subtest: rejects a suppression inside a template substitution
+ok 5 - rejects a suppression inside a template substitution
+  ---
+  duration_ms: 0.496649
+  type: 'test'
+  ...
+# Subtest: rejects a suppression as the last thing in a file
+ok 6 - rejects a suppression as the last thing in a file
+  ---
+  duration_ms: 0.417569
+  type: 'test'
+  ...
+# Subtest: rejects @ts-expect-error
+ok 7 - rejects @ts-expect-error
+  ---
+  duration_ms: 0.450213
+  type: 'test'
+  ...
+# Subtest: rejects @ts-nocheck
+ok 8 - rejects @ts-nocheck
+  ---
+  duration_ms: 0.388887
+  type: 'test'
+  ...
+# Subtest: rejects a suppression in a block comment
+ok 9 - rejects a suppression in a block comment
+  ---
+  duration_ms: 1.339371
+  type: 'test'
+  ...
+# Subtest: rejects a suppression on a later line of a block comment
+ok 10 - rejects a suppression on a later line of a block comment
+  ---
+  duration_ms: 3.704448
+  type: 'test'
+  ...
+# Subtest: rejects @ts-ignore with letters after it
+ok 11 - rejects @ts-ignore with letters after it
+  ---
+  duration_ms: 0.46448
+  type: 'test'
+  ...
+# Subtest: rejects @ts-expect-error with letters after it
+ok 12 - rejects @ts-expect-error with letters after it
+  ---
+  duration_ms: 0.300791
+  type: 'test'
+  ...
+# Subtest: rejects @ts-ignore with an underscore after it
+ok 13 - rejects @ts-ignore with an underscore after it
+  ---
+  duration_ms: 0.216969
+  type: 'test'
+  ...
+# Subtest: rejects @ts-ignore with a digit after it in a block comment
+ok 14 - rejects @ts-ignore with a digit after it in a block comment
+  ---
+  duration_ms: 0.221297
+  type: 'test'
+  ...
+# Subtest: rejects @ts-nocheck with a colon after it
+ok 15 - rejects @ts-nocheck with a colon after it
+  ---
+  duration_ms: 0.215666
+  type: 'test'
+  ...
+# Subtest: rejects @ts-nocheck in capitals
+ok 16 - rejects @ts-nocheck in capitals
+  ---
+  duration_ms: 1.104603
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a lone carriage return in a block comment
+ok 17 - rejects a suppression after a lone carriage return in a block comment
+  ---
+  duration_ms: 0.268303
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a line separator in a block comment
+ok 18 - rejects a suppression after a line separator in a block comment
+  ---
+  duration_ms: 0.184505
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a paragraph separator in a block comment
+ok 19 - rejects a suppression after a paragraph separator in a block comment
+  ---
+  duration_ms: 0.236083
+  type: 'test'
+  ...
+# Subtest: rejects a suppression in a documentation comment at the end of a file
+ok 20 - rejects a suppression in a documentation comment at the end of a file
+  ---
+  duration_ms: 0.191788
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a class member
+ok 21 - rejects a suppression after a class member
+  ---
+  duration_ms: 0.29978
+  type: 'test'
+  ...
+# Subtest: rejects an angle bracket assertion
+ok 22 - rejects an angle bracket assertion
+  ---
+  duration_ms: 0.182762
+  type: 'test'
+  ...
+# Subtest: rejects a definite assignment
+ok 23 - rejects a definite assignment
+  ---
+  duration_ms: 0.182441
+  type: 'test'
+  ...
+# Subtest: rejects a definite property
+ok 24 - rejects a definite property
+  ---
+  duration_ms: 0.161995
+  type: 'test'
+  ...
+# Subtest: rejects as const followed by another assertion
+ok 25 - rejects as const followed by another assertion
+  ---
+  duration_ms: 0.179874
+  type: 'test'
+  ...
+# Subtest: rejects JSON.parse given a typed function type
+ok 26 - rejects JSON.parse given a typed function type
+  ---
+  duration_ms: 0.856142
+  type: 'test'
+  ...
+# Subtest: rejects JSON.parse passed as a typed callback
+ok 27 - rejects JSON.parse passed as a typed callback
+  ---
+  duration_ms: 0.517273
+  type: 'test'
+  ...
+# Subtest: rejects an object holding a function that returns any
+ok 28 - rejects an object holding a function that returns any
+  ---
+  duration_ms: 2.298251
+  type: 'test'
+  ...
+# Subtest: rejects a Map with any type arguments
+ok 29 - rejects a Map with any type arguments
+  ---
+  duration_ms: 0.282832
+  type: 'test'
+  ...
+# Subtest: rejects a Map of any given a typed name
+ok 30 - rejects a Map of any given a typed name
+  ---
+  duration_ms: 0.182852
+  type: 'test'
+  ...
+# Subtest: rejects the any array from Array.isArray
+ok 31 - rejects the any array from Array.isArray
+  ---
+  duration_ms: 0.671682
+  type: 'test'
+  ...
+# Subtest: rejects an any in a promise
+ok 32 - rejects an any in a promise
+  ---
+  duration_ms: 0.226809
+  type: 'test'
+  ...
+# Subtest: rejects an any spread into a typed object
+ok 33 - rejects an any spread into a typed object
+  ---
+  duration_ms: 0.190732
+  type: 'test'
+  ...
+# Subtest: rejects an any in a property of a variable
+ok 34 - rejects an any in a property of a variable
+  ---
+  duration_ms: 0.15686
+  type: 'test'
+  ...
+# Subtest: rejects an any in one member of a union
+ok 35 - rejects an any in one member of a union
+  ---
+  duration_ms: 0.166909
+  type: 'test'
+  ...
+# Subtest: rejects the any a yield gives back
+ok 36 - rejects the any a yield gives back
+  ---
+  duration_ms: 0.19102
+  type: 'test'
+  ...
+# Subtest: rejects an any destructured
+ok 37 - rejects an any destructured
+  ---
+  duration_ms: 1.382991
+  type: 'test'
+  ...
+# Subtest: rejects a typed then callback given an any
+ok 38 - rejects a typed then callback given an any
+  ---
+  duration_ms: 0.22823
+  type: 'test'
+  ...
+# Subtest: rejects a destructured map callback over an any array
+ok 39 - rejects a destructured map callback over an any array
+  ---
+  duration_ms: 0.158918
+  type: 'test'
+  ...
+# Subtest: rejects a forEach callback over an any array
+ok 40 - rejects a forEach callback over an any array
+  ---
+  duration_ms: 0.147928
+  type: 'test'
+  ...
+# Subtest: rejects a named function mapped over an any array
+ok 41 - rejects a named function mapped over an any array
+  ---
+  duration_ms: 0.130439
+  type: 'test'
+  ...
+# Subtest: rejects a typed predicate filtering an any array
+ok 42 - rejects a typed predicate filtering an any array
+  ---
+  duration_ms: 0.128677
+  type: 'test'
+  ...
+# Subtest: rejects a callback with a typed rest parameter over an any array
+ok 43 - rejects a callback with a typed rest parameter over an any array
+  ---
+  duration_ms: 0.535829
+  type: 'test'
+  ...
+# Subtest: rejects a callback that is typed only in its third parameter
+ok 44 - rejects a callback that is typed only in its third parameter
+  ---
+  duration_ms: 0.565487
+  type: 'test'
+  ...
+# Subtest: rejects a typed callback given to a generic function of our own
+not ok 45 - rejects a typed callback given to a generic function of our own
+  ---
+  duration_ms: 4.241196
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a typed callback in an object given an any
+not ok 46 - rejects a typed callback in an object given an any
+  ---
+  duration_ms: 1.599142
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a second overload that returns any
+ok 47 - rejects a second overload that returns any
+  ---
+  duration_ms: 0.28147
+  type: 'test'
+  ...
+# Subtest: rejects an any array given to a readonly array
+not ok 48 - rejects an any array given to a readonly array
+  ---
+  duration_ms: 2.483773
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an any array given to an iterable
+not ok 49 - rejects an any array given to an iterable
+  ---
+  duration_ms: 1.113048
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an any array given to an array-like
+not ok 50 - rejects an any array given to an array-like
+  ---
+  duration_ms: 0.856768
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects any entries given to readonly pairs
+not ok 51 - rejects any entries given to readonly pairs
+  ---
+  duration_ms: 1.581512
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a catch variable typed any
+ok 52 - rejects a catch variable typed any
+  ---
+  duration_ms: 1.257293
+  type: 'test'
+  ...
+# Subtest: rejects a switch missing null
+ok 53 - rejects a switch missing null
+  ---
+  duration_ms: 0.318176
+  type: 'test'
+  ...
+# Subtest: rejects a switch missing undefined
+ok 54 - rejects a switch missing undefined
+  ---
+  duration_ms: 0.162024
+  type: 'test'
+  ...
+# Subtest: rejects a switch over a type parameter
+ok 55 - rejects a switch over a type parameter
+  ---
+  duration_ms: 0.141379
+  type: 'test'
+  ...
+# Subtest: rejects a switch over a discriminant of a type parameter
+ok 56 - rejects a switch over a discriminant of a type parameter
+  ---
+  duration_ms: 0.12596
+  type: 'test'
+  ...
+# Subtest: rejects a switch over number literals
+ok 57 - rejects a switch over number literals
+  ---
+  duration_ms: 0.142471
+  type: 'test'
+  ...
+# Subtest: rejects a switch over a boolean
+ok 58 - rejects a switch over a boolean
+  ---
+  duration_ms: 0.123636
+  type: 'test'
+  ...
+# Subtest: rejects a switch over literals too long to print in full
+ok 59 - rejects a switch over literals too long to print in full
+  ---
+  duration_ms: 0.116653
+  type: 'test'
+  ...
+# Subtest: rejects a switch whose string looks like the missing number
+ok 60 - rejects a switch whose string looks like the missing number
+  ---
+  duration_ms: 0.114635
+  type: 'test'
+  ...
+# Subtest: accepts prose mentioning @ts-ignore
+ok 61 - accepts prose mentioning @ts-ignore
+  ---
+  duration_ms: 0.248573
+  type: 'test'
+  ...
+# Subtest: accepts suppressions inside strings and templates
+ok 62 - accepts suppressions inside strings and templates
+  ---
+  duration_ms: 0.164754
+  type: 'test'
+  ...
+# Subtest: accepts a regex with a backtick and a comment
+ok 63 - accepts a regex with a backtick and a comment
+  ---
+  duration_ms: 0.122603
+  type: 'test'
+  ...
+# Subtest: accepts any given to a parameter that takes any
+ok 64 - accepts any given to a parameter that takes any
+  ---
+  duration_ms: 0.123759
+  type: 'test'
+  ...
+# Subtest: accepts any given to console.log's any rest parameter
+ok 65 - accepts any given to console.log's any rest parameter
+  ---
+  duration_ms: 0.122263
+  type: 'test'
+  ...
+# Subtest: accepts any given to unknown
+ok 66 - accepts any given to unknown
+  ---
+  duration_ms: 0.119313
+  type: 'test'
+  ...
+# Subtest: accepts any returned as unknown
+ok 67 - accepts any returned as unknown
+  ---
+  duration_ms: 0.276518
+  type: 'test'
+  ...
+# Subtest: accepts unknown callback parameters where any would arrive
+ok 68 - accepts unknown callback parameters where any would arrive
+  ---
+  duration_ms: 0.142921
+  type: 'test'
+  ...
+# Subtest: accepts type predicates on unknown over an any array
+ok 69 - accepts type predicates on unknown over an any array
+  ---
+  duration_ms: 0.135099
+  type: 'test'
+  ...
+# Subtest: accepts listeners whose parameters a library declares any
+ok 70 - accepts listeners whose parameters a library declares any
+  ---
+  duration_ms: 0.213648
+  type: 'test'
+  ...
+# Subtest: accepts callbacks over typed arrays
+ok 71 - accepts callbacks over typed arrays
+  ---
+  duration_ms: 0.213898
+  type: 'test'
+  ...
+# Subtest: accepts containers given to wider containers
+not ok 72 - accepts containers given to wider containers
+  ---
+  duration_ms: 0.677378
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-any'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'no-any'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts any in a promise awaited as unknown
+ok 73 - accepts any in a promise awaited as unknown
+  ---
+  duration_ms: 0.225695
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in a typed AsyncGenerator
+ok 74 - accepts yield as a statement in a typed AsyncGenerator
+  ---
+  duration_ms: 0.135428
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in an AsyncIterable
+ok 75 - accepts yield as a statement in an AsyncIterable
+  ---
+  duration_ms: 0.11997
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in a generator with an inferred type
+ok 76 - accepts yield as a statement in a generator with an inferred type
+  ---
+  duration_ms: 0.210654
+  type: 'test'
+  ...
+# Subtest: accepts a typed Map and Set
+ok 77 - accepts a typed Map and Set
+  ---
+  duration_ms: 0.130718
+  type: 'test'
+  ...
+# Subtest: accepts Array.isArray narrowing a known array
+ok 78 - accepts Array.isArray narrowing a known array
+  ---
+  duration_ms: 0.213489
+  type: 'test'
+  ...
+# Subtest: accepts a typed empty array
+ok 79 - accepts a typed empty array
+  ---
+  duration_ms: 0.127319
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch with null and undefined
+ok 80 - accepts an exhaustive switch with null and undefined
+  ---
+  duration_ms: 0.110209
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch over a type parameter
+ok 81 - accepts an exhaustive switch over a type parameter
+  ---
+  duration_ms: 0.10838
+  type: 'test'
+  ...
+# Subtest: accepts a switch over number and null with a default
+ok 82 - accepts a switch over number and null with a default
+  ---
+  duration_ms: 0.110034
+  type: 'test'
+  ...
+# Subtest: accepts a switch over true
+ok 83 - accepts a switch over true
+  ---
+  duration_ms: 0.150892
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch over a boolean
+ok 84 - accepts an exhaustive switch over a boolean
+  ---
+  duration_ms: 0.121258
+  type: 'test'
+  ...
+# Subtest: accepts a library object given to another library type
+ok 85 - accepts a library object given to another library type
+  ---
+  duration_ms: 0.112575
+  type: 'test'
+  ...
+# Subtest: accepts sorting and mapping standard containers
+ok 86 - accepts sorting and mapping standard containers
+  ---
+  duration_ms: 0.138839
+  type: 'test'
+  ...
+# Subtest: accepts reading a caught error
+ok 87 - accepts reading a caught error
+  ---
+  duration_ms: 0.113522
+  type: 'test'
+  ...
+1..87
+# tests 87
+# suites 0
+# pass 80
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16100.597142
+exit 1

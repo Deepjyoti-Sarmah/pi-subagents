@@ -1,0 +1,138 @@
+REPLAY, not test-first: tests of 849db26 against tools/ of 639f401, run after the fix
+TAP version 13
+# Subtest: a repository inside the repository is refused, because the tree does not cover its files
+ok 1 - a repository inside the repository is refused, because the tree does not cover its files
+  ---
+  duration_ms: 4181.201632
+  type: 'test'
+  ...
+# Subtest: a change of file mode counts even where git is told to ignore it
+ok 2 - a change of file mode counts even where git is told to ignore it
+  ---
+  duration_ms: 2914.452359
+  type: 'test'
+  ...
+# Subtest: attributes outside the tree are refused or ignored, because a filter in them can hide a change
+ok 3 - attributes outside the tree are refused or ignored, because a filter in them can hide a change
+  ---
+  duration_ms: 2395.141591
+  type: 'test'
+  ...
+# Subtest: a test removed by git sparse-checkout changes the tree
+ok 4 - a test removed by git sparse-checkout changes the tree
+  ---
+  duration_ms: 2017.168943
+  type: 'test'
+  ...
+# Subtest: a test edited under core.sparseCheckout changes the tree
+ok 5 - a test edited under core.sparseCheckout changes the tree
+  ---
+  duration_ms: 1992.255767
+  type: 'test'
+  ...
+# Subtest: a test edited under a worktree's own core.sparseCheckout changes the tree
+ok 6 - a test edited under a worktree's own core.sparseCheckout changes the tree
+  ---
+  duration_ms: 1969.270621
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: ident
+ok 7 - a file that git rewrites is refused: ident
+  ---
+  duration_ms: 436.454104
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: end of line
+ok 8 - a file that git rewrites is refused: end of line
+  ---
+  duration_ms: 419.353197
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: an encoding
+ok 9 - a file that git rewrites is refused: an encoding
+  ---
+  duration_ms: 477.822144
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: core.autocrlf
+ok 10 - a file that git rewrites is refused: core.autocrlf
+  ---
+  duration_ms: 423.175813
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: a filter from the configuration
+ok 11 - a file that git rewrites is refused: a filter from the configuration
+  ---
+  duration_ms: 444.801978
+  type: 'test'
+  ...
+# Subtest: a tree with links, odd names and unused attributes is hashed as before
+ok 12 - a tree with links, odd names and unused attributes is hashed as before
+  ---
+  duration_ms: 1992.715564
+  type: 'test'
+  ...
+# Subtest: a link replaced by a file that holds its target changes the tree
+ok 13 - a link replaced by a file that holds its target changes the tree
+  ---
+  duration_ms: 1991.101319
+  type: 'test'
+  ...
+# Subtest: a second file whose name differs in case only changes the tree
+ok 14 - a second file whose name differs in case only changes the tree
+  ---
+  duration_ms: 1993.31727
+  type: 'test'
+  ...
+# Subtest: a name changed in case only changes the tree
+ok 15 - a name changed in case only changes the tree
+  ---
+  duration_ms: 2739.967982
+  type: 'test'
+  ...
+# Subtest: a commit that stands in for another changes the tree
+ok 16 - a commit that stands in for another changes the tree
+  ---
+  duration_ms: 2621.072653
+  type: 'test'
+  ...
+# Subtest: a hook in .git/hooks cannot drop a file from the tree
+ok 17 - a hook in .git/hooks cannot drop a file from the tree
+  ---
+  duration_ms: 2421.752037
+  type: 'test'
+  ...
+# Subtest: a hook in .git/elsewhere cannot drop a file from the tree
+ok 18 - a hook in .git/elsewhere cannot drop a file from the tree
+  ---
+  duration_ms: 2466.61025
+  type: 'test'
+  ...
+# Subtest: no hook file and no core.fsmonitor program of the repository runs while the tree is hashed
+ok 19 - no hook file and no core.fsmonitor program of the repository runs while the tree is hashed
+  ---
+  duration_ms: 2442.21608
+  type: 'test'
+  ...
+# Subtest: a run outside the tree that git is told to describe is refused
+ok 20 - a run outside the tree that git is told to describe is refused
+  ---
+  duration_ms: 2682.144847
+  type: 'test'
+  ...
+# Subtest: a repository whose ids are SHA-256 is hashed too
+ok 21 - a repository whose ids are SHA-256 is hashed too
+  ---
+  duration_ms: 2030.212576
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 41209.598362
+exit 0

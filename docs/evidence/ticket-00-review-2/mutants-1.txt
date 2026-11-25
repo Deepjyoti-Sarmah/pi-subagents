@@ -1,0 +1,361 @@
+CAUGHT   | review: first, not latest | tools/ledger/gate.ts | 'reviews.findLastIndex' -> 'reviews.findIndex' | 4/15 fail | the gate reports a test changed between red and green and lets an independent approval accept it
+CAUGHT   | review: none needed | tools/ledger/gate.ts | 'if (latest === undefined) return "no review of this tree"' -> 'if (latest === undefined) return null' | 9/15 fail | the gate reports a test changed between red and green and lets an independent approval accept it
+CAUGHT   | review: a reject counts | tools/ledger/gate.ts | 'if (latest.verdict !== "approve") return' -> 'if (false) return' | 2/15 fail | a rejecting review is recorded whatever its command did, and blocks until another actor approves
+CAUGHT   | review: any tree | tools/ledger/gate.ts | 'review.tree === tree)' -> 'true)' | 3/15 fail | a deleted test is reported, an added test is not
+CAUGHT   | review: implementor approves | tools/ledger/gate.ts | 'if (implementors.has(latest.actor)) return' -> 'if (false) return' | 4/15 fail | the gate reports a test changed between red and green and lets an independent approval accept it
+CAUGHT   | review: red does not mark an implementor | tools/ledger/gate.ts | 'new Set(entries.filter((entry) => entry.kind === "red" || entry.kind === "green")' -> 'new Set(entries.filter((entry) => entry.kind === "green")' | 1/15 fail | a red or a green makes its actor an implementor, even when recorded after the approval
+CAUGHT   | review: green does not mark an implementor | tools/ledger/gate.ts | 'new Set(entries.filter((entry) => entry.kind === "red" || entry.kind === "green")' -> 'new Set(entries.filter((entry) => entry.kind === "red")' | 1/15 fail | a red or a green makes its actor an implementor, even when recorded after the approval
+CAUGHT   | review: mutant marks an implementor | tools/ledger/gate.ts | 'new Set(entries.filter((entry) => entry.kind === "red" || entry.kind === "green")' -> 'new Set(entries.filter((entry) => entry.kind !== "review")' | 1/15 fail | a reviewer's own mutants, reproductions and work on other tickets do not disqualify it
+CAUGHT   | review: reviewing marks an implementor | tools/ledger/gate.ts | 'new Set(entries.filter((entry) => entry.kind === "red" || entry.kind === "green")' -> 'new Set(entries' | 9/15 fail | the gate reports a test changed between red and green and lets an independent approval accept it
+CAUGHT   | review: earlier reject blocks for ever | tools/ledger/gate.ts | 'reviews.slice(position + 1)' -> 'reviews' | 4/15 fail | a rejecting review is recorded whatever its command did, and blocks until another actor approves
+CAUGHT   | review: problem dropped | tools/ledger/gate.ts | 'if (reviewProblem !== null) problems' -> 'if (false) problems' | 13/15 fail | the gate reports a test changed between red and green and lets an independent approval accept it
+CAUGHT   | review: later reject elsewhere ignored | tools/ledger/gate.ts | 'review.verdict === "reject") ?' -> 'false) ?' | 1/15 fail | a rejection outlives the tree it was made on
+CAUGHT   | review: runs taken for reviews | tools/ledger/gate.ts | 'entries.filter(isCurrent).filter((entry) => entry.kind === "review")' -> 'entries.filter(isCurrent)' | 2/15 fail | the gate refuses a ticket that nobody approved
+CAUGHT   | rules: missing file | tools/rules/project.ts | 'if (!fs.existsSync(path.join(root, name))) throw' -> 'if (false) throw' | 1/32 fail | a directory that is not a project is refused, and the other directories are still checked
+CAUGHT   | gate: old red not reported | tools/ledger/gate.ts | 'return ["(test files unknown: red recorded in the old format)"]' -> 'return []' | 1/6 fail | an old-format red needs an independent approval and an old-format green never counts
+CAUGHT   | rules: malformed tsconfig | tools/rules/project.ts | 'if (error !== undefined) throw' -> 'if (false) throw' | 1/32 fail | a directory that is not a project is refused, and the other directories are still checked
+CAUGHT   | rules: malformed package | tools/rules/files.ts | 'throw new Refusal("package.json is malformed")' -> 'return null' | 1/32 fail | a directory that is not a project is refused, and the other directories are still checked
+CAUGHT   | rules: absent directory | tools/rules.ts | 'if (!fs.existsSync(directory)) throw' -> 'if (false) throw' | 1/32 fail | a directory that is not a project is refused, and the other directories are still checked
+CAUGHT   | rules: refusal not caught | tools/rules.ts | 'if (!(error instanceof Refusal)) throw error' -> 'throw error' | 1/32 fail | a directory that is not a project is refused, and the other directories are still checked
+CAUGHT   | rules: refusal exits 0 | tools/rules.ts | '${error.message}`);\n    process.exitCode = 1;' -> '${error.message}`);' | 1/32 fail | a directory that is not a project is refused, and the other directories are still checked
+CAUGHT   | any values | tools/rules/any.ts | 'if (has(type, ts.TypeFlags.Any)) {\n    if (!takesAny' -> 'if (has(type, ts.TypeFlags.Any)) {\n    if (false && !takesAny' | 5/98 fail | rejects an any spread into a typed object
+CAUGHT   | any: yield exception off | tools/rules/any.ts | 'if (ts.isYieldExpression(node) && ts.isExpressionStatement(node.parent)) return true;' -> '' | 2/98 fail | accepts yield as a statement in an AsyncIterable
+CAUGHT   | gate: changed tests not printed | tools/ledger/gate.ts | 'for (const name of changedTests) console' -> 'for (const name of []) console' | 5/15 fail | the gate reports a test changed between red and green and lets an independent approval accept it
+CAUGHT   | any: every yield excused | tools/rules/any.ts | 'ts.isYieldExpression(node) && ts.isExpressionStatement(node.parent)' -> 'ts.isYieldExpression(node)' | 1/98 fail | rejects the any a yield gives back
+CAUGHT   | any: parameter exception off | tools/rules/any.ts | ' || isGivenToAnyParameter(node, checker);' -> ';' | 2/98 fail | accepts any given to a parameter that takes any
+CAUGHT   | review: reviews of every ticket | tools/ledger/gate.ts | 'findReviewProblem(entries, tree);' -> 'findReviewProblem(all, tree);' | 2/15 fail | an approval of another ticket does not count
+CAUGHT   | any: new containers | tools/rules/any.ts | 'ts.isNewExpression(node) && isMadeOfAny(type, checker)' -> 'false' | 2/98 fail | rejects a Map with any type arguments
+CAUGHT   | any keyword | tools/rules/any.ts | 'if (node.kind === ts.SyntaxKind.AnyKeyword)' -> 'if (false)' | 1/40 fail | rejects an any nested in another type
+CAUGHT   | any: leaks | tools/rules/any.ts | 'expected !== undefined && leaks(type' -> 'false && leaks(type' | 23/98 fail | rejects JSON.parse given a typed function type
+CAUGHT   | any: leak in promise | tools/rules/any.ts | 'awaitedLeaks(actual, expected, checker, depth) ||' -> '' | 1/98 fail | rejects an any in a promise
+CAUGHT   | any: leak in property | tools/rules/any.ts | ' || propertyLeaks(actual, expected, checker, depth)' -> '' | 1/98 fail | rejects an any in a property of a variable
+CAUGHT   | any: leak in return | tools/rules/any.ts | 'leaks(given.getReturnType(), wanted.getReturnType(), checker, depth + 1) ||' -> '' | 5/98 fail | rejects JSON.parse given a typed function type
+CAUGHT   | any: leak in type argument | tools/rules/any.ts | 'against !== undefined && leaks(argument, against' -> 'false && leaks(argument, against' | 4/98 fail | rejects the any array from Array.isArray
+CAUGHT   | any: leak from union actual | tools/rules/any.ts | 'if (actual.isUnion())' -> 'if (false)' | 1/98 fail | rejects an any in one member of a union
+CAUGHT   | any: library types compared | tools/rules/any.ts | 'if (isLibraryType(actual, checker) && isLibraryType(expected, checker)) return false;' -> '' | 2/98 fail | accepts containers given to wider containers
+CAUGHT   | any: unknown not excused | tools/rules/any.ts | 'if (expected !== undefined && has(expected, ts.TypeFlags.Unknown)) return;' -> '' | 3/98 fail | accepts any given to unknown
+CAUGHT   | definite assignment | tools/rules/types.ts | 'node.exclamationToken !== undefined' -> 'false' | 2/98 fail | rejects a definite assignment
+CAUGHT   | any: parameter exception for every argument | tools/rules/any.ts | 'return declaration !== undefined && isWrittenAny(declaration);' -> 'return true;' | 1/40 fail | rejects an any passed as an argument
+CAUGHT   | angle assertion | tools/rules/types.ts | 'ts.isTypeAssertionExpression(node) ||' -> '' | 1/98 fail | rejects an angle bracket assertion
+CAUGHT   | as assertion | tools/rules/types.ts | '(ts.isAsExpression(node) && !ts.isConstTypeReference(node.type))' -> 'false' | 1/98 fail | rejects as const followed by another assertion
+CAUGHT   | as const refused | tools/rules/types.ts | ' && !ts.isConstTypeReference(node.type)' -> '' | 1/98 fail | accepts sorting and mapping standard containers
+CAUGHT   | ts-ignore | tools/rules/types.ts | '(ignore|' -> '(' | 15/98 fail | rejects a suppression hidden behind a template literal
+CAUGHT   | ts-expect-error | tools/rules/types.ts | '|expect-error' -> '' | 3/98 fail | rejects @ts-expect-error
+CAUGHT   | ts-nocheck | tools/rules/types.ts | '|nocheck' -> '' | 3/98 fail | rejects @ts-nocheck
+CAUGHT   | prose suppression | tools/rules/types.ts | '/^[\\s/*]*@ts' -> '/@ts' | 1/98 fail | accepts prose mentioning @ts-ignore
+CAUGHT   | trailing comments | tools/rules/types.ts | ', ...(ts.getTrailingCommentRanges(file.text, node.end) ?? [])' -> '' | 1/98 fail | rejects a suppression at the end of a line of code
+CAUGHT   | switch off | tools/rules/types.ts | 'if (missing.length > 0)' -> 'if (false)' | 8/98 fail | rejects a switch missing null
+CAUGHT   | non-null | tools/rules/types.ts | 'if (ts.isNonNullExpression(node))' -> 'if (false)' | 1/40 fail | rejects a non-null assertion
+CAUGHT   | switch type parameter | tools/rules/types.ts | 'checker.getBaseConstraintOfType(declared) ?? declared' -> 'declared' | 1/98 fail | rejects a switch over a type parameter
+CAUGHT   | switch null and undefined | tools/rules/types.ts | '(member.flags & ts.TypeFlags.Unit) !== 0' -> '(member.flags & ts.TypeFlags.Unit & ~ts.TypeFlags.Nullable) !== 0' | 2/98 fail | rejects a switch missing null
+CAUGHT   | switch(true) | tools/rules/types.ts | ' || node.expression.kind === ts.SyntaxKind.TrueKeyword' -> '' | 1/98 fail | accepts a switch over true
+CAUGHT   | export-from ignored | tools/rules/imports.ts | ' || ts.isExportDeclaration(node)) return node.moduleSpecifier' -> ') return node.moduleSpecifier' | 3/159 fail | rejects core re-exporting an adapter
+CAUGHT   | import equals ignored | tools/rules/imports.ts | 'if (ts.isImportEqualsDeclaration(node)' -> 'if (false && ts.isImportEqualsDeclaration(node)' | 1/159 fail | rejects import equals
+CAUGHT   | import types ignored | tools/rules/imports.ts | 'if (ts.isImportTypeNode(node)) return ts' -> 'if (false && ts.isImportTypeNode(node)) return ts' | 1/159 fail | rejects core importing the type of an adapter
+CAUGHT   | dynamic imports ignored | tools/rules/imports.ts | 'node.expression.kind === ts.SyntaxKind.ImportKeyword || isRequire' -> 'isRequire' | 5/243 fail | rejects core importing an adapter dynamically
+SURVIVED | require ignored | tools/rules/imports.ts | ' || isRequire ?' -> ' ?' | 0/159 fail | 
+CAUGHT   | template specifier ignored | tools/rules/imports.ts | 'ts.isStringLiteralLike(literal)' -> 'ts.isStringLiteral(literal)' | 1/159 fail | rejects core importing an adapter with a template literal
+CAUGHT   | type cycles refused | tools/rules/imports.ts | ' && !entry.isTypeOnly' -> '' | 2/159 fail | accepts type-only cycles
+CAUGHT   | node: any name resolves | tools/rules/imports.ts | 'isBuiltin(specifier)' -> 'true' | 1/159 fail | rejects a node module that does not exist
+CAUGHT   | missing local file | tools/rules/imports.ts | 'fs.existsSync(target) && fs.statSync(target).isFile()' -> 'true' | 2/159 fail | rejects a local import of a directory
+CAUGHT   | computed import | tools/rules/layers.ts | 'if (specifier === null) return report' -> 'if (specifier === null) return; if (specifier === null) return report' | 1/159 fail | rejects a dynamic import of a computed name
+CAUGHT   | entry may import child | tools/rules/layers.ts | '"core", "ports", "schema"],\n  features' -> '"core", "ports", "schema", "child"],\n  features' | 2/159 fail | rejects entry importing child (table)
+CAUGHT   | cycles off | tools/rules/imports.ts | 'if (trail.includes(current)) return report' -> 'if (trail.includes(current)) return void 0 && report' | 5/199 fail | rejects a cycle through a re-export
+CAUGHT   | features may import entry | tools/rules/layers.ts | 'features: ["features",' -> 'features: ["entry", "features",' | 2/159 fail | rejects features importing entry (table)
+CAUGHT   | adapters may import features | tools/rules/layers.ts | 'adapters: ["adapters",' -> 'adapters: ["features", "adapters",' | 2/159 fail | rejects adapters importing features (table)
+CAUGHT   | layer table ignored | tools/rules/layers.ts | '!MAY_IMPORT[layer].includes(other) ||' -> '' | 51/199 fail | rejects entry importing child (table)
+CAUGHT   | core may import ports | tools/rules/layers.ts | 'core: ["core",' -> 'core: ["ports", "core",' | 2/159 fail | rejects core importing ports (table)
+CAUGHT   | core may import child | tools/rules/layers.ts | 'core: ["core",' -> 'core: ["child", "core",' | 2/159 fail | rejects core importing child (table)
+CAUGHT   | features may import adapters | tools/rules/layers.ts | 'features: ["features",' -> 'features: ["adapters", "features",' | 2/199 fail | rejects features importing adapters (table)
+CAUGHT   | schema may import core | tools/rules/layers.ts | 'schema: ["schema"]' -> 'schema: ["core", "schema"]' | 2/159 fail | rejects schema importing core (table)
+CAUGHT   | ports may import core | tools/rules/layers.ts | 'ports: ["ports",' -> 'ports: ["core", "ports",' | 2/159 fail | rejects ports importing core (table)
+CAUGHT   | child may import core | tools/rules/layers.ts | 'child: ["child",' -> 'child: ["core", "child",' | 2/159 fail | rejects child importing core (table)
+CAUGHT   | child may import features | tools/rules/layers.ts | 'child: ["child",' -> 'child: ["features", "child",' | 2/159 fail | rejects child importing features (table)
+CAUGHT   | ports not pure | tools/rules/layers.ts | '["core", "ports", "schema"];\nexport' -> '["core", "schema"];\nexport' | 2/159 fail | rejects ports using node I/O
+CAUGHT   | schema not pure | tools/rules/layers.ts | '["core", "ports", "schema"];\nexport' -> '["core", "ports"];\nexport' | 2/159 fail | rejects schema using node I/O
+CAUGHT   | sibling features | tools/rules/layers.ts | '(layer === "features" || layer' -> '(layer' | 1/199 fail | rejects one feature importing another
+CAUGHT   | sibling adapters | tools/rules/layers.ts | ' || layer === "adapters")' -> ')' | 1/199 fail | rejects one adapter importing another
+CAUGHT   | pi anywhere | tools/rules/layers.ts | 'if (specifier.startsWith("@earendil-works/") &&' -> 'if (false &&' | 3/159 fail | rejects an adapter importing pi
+CAUGHT   | node in pure layers | tools/rules/layers.ts | 'specifier.startsWith("node:") &&' -> 'false &&' | 3/199 fail | rejects ports using node I/O
+CAUGHT   | pi not in child | tools/rules/layers.ts | 'layer !== "child" && ' -> '' | 1/159 fail | accepts pi in the extension and the child
+CAUGHT   | unresolved imports | tools/rules/layers.ts | 'else if (!isResolved)' -> 'else if (false)' | 4/159 fail | rejects a node module that does not exist
+CAUGHT   | process allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "process",' | 1/159 fail | rejects core using process
+CAUGHT   | timers allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "setTimeout",' | 1/159 fail | rejects core using setTimeout
+CAUGHT   | globalThis allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "globalThis",' | 5/159 fail | rejects core using globalThis.Date
+CAUGHT   | unprovided imports | tools/rules/layers.ts | 'if (!isProvided)' -> 'if (false)' | 1/199 fail | rejects a third-party runtime import
+CAUGHT   | unknown layer | tools/rules/layers.ts | 'if (layer === null) return report(file, "layers", `${relative} is not in a known layer`)' -> 'if (layer === null) return' | 1/231 fail | rejects a file outside every layer
+CAUGHT   | eval allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "eval",' | 2/159 fail | rejects core using eval
+CAUGHT   | Math in any use | tools/rules/purity.ts | 'ts.isPropertyAccessExpression(node.parent) && node.parent.expression === node && node.parent.name.text !== "random"' -> '!(ts.isPropertyAccessExpression(node.parent) && node.parent.name.text === "random")' | 4/159 fail | rejects core using Math["random"]
+CAUGHT   | constructor allowed | tools/rules/purity.ts | 'if (isConstructorAccess(node, checker))' -> 'if (false)' | 10/159 fail | rejects core using a constructor reached through a value
+CAUGHT   | Date allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "Date",' | 8/199 fail | rejects schema reading the clock
+CAUGHT   | import.meta allowed | tools/rules/purity.ts | 'if (ts.isMetaProperty(node) &&' -> 'if (false &&' | 1/159 fail | rejects core using import.meta
+CAUGHT   | locals are globals | tools/rules/purity.ts | 'return declarations.every' -> 'return true || declarations.every' | 30/159 fail | rejects core importing a package that is not installed
+CAUGHT   | shorthand not resolved | tools/rules/purity.ts | 'ts.isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) :' -> '' | 1/159 fail | rejects core using shorthand Date
+CAUGHT   | types count as values | tools/rules/purity.ts | ' && !isInType(node)' -> '' | 1/159 fail | accepts impure globals as types
+CAUGHT   | Math.random allowed | tools/rules/purity.ts | ' && node.parent.name.text !== "random"' -> '' | 1/199 fail | rejects core using Math.random
+CAUGHT   | skip references | tools/rules/tests.ts | 'if (isSkipReference(node, checker))' -> 'if (false)' | 1/84 fail | rejects test.skip given a plain function type
+CAUGHT   | skip functions | tools/rules/tests.ts | 'if (kind === "skip")' -> 'if (false)' | 15/84 fail | rejects test.only
+CAUGHT   | skip options | tools/rules/tests.ts | 'if (hasSkipOption(call, checker))' -> 'if (false)' | 10/84 fail | rejects the only option
+CAUGHT   | only unlisted | tools/rules/tests.ts | '["skip", "only",' -> '["skip",' | 6/84 fail | rejects test.only
+CAUGHT   | todo unlisted | tools/rules/tests.ts | '"todo", "runOnly"' -> '"runOnly"' | 3/84 fail | rejects test.todo
+CAUGHT   | runOnly unlisted | tools/rules/tests.ts | '"todo", "runOnly"' -> '"todo"' | 1/84 fail | rejects t.runOnly()
+CAUGHT   | context methods ignored | tools/rules/tests.ts | 'if (!ts.isFunctionDeclaration(declaration) && !isContext)' -> 'if (!ts.isFunctionDeclaration(declaration))' | 4/84 fail | rejects t.skip()
+CAUGHT   | suite needs an assertion only in name | tools/rules/tests.ts | 'classifyCall(node, checker) !== null;' -> 'true;' | 1/84 fail | rejects a suite with no test
+CAUGHT   | helpers not followed | tools/rules/tests.ts | 'if (ts.isCallExpression(node)) queue.push' -> 'if (false && ts.isCallExpression(node)) queue.push' | 5/84 fail | accepts an assertion in a helper
+CAUGHT   | callbacks not followed | tools/rules/tests.ts | '[node.expression, ...node.arguments].flatMap' -> '[node.expression].flatMap' | 1/84 fail | accepts an assertion in a callback given by name
+CAUGHT   | tautology literal | tools/rules/tests.ts | 'if (isUnary && isConstant(first))' -> 'if (false)' | 6/84 fail | rejects the tautology assert(true)
+CAUGHT   | snapshot not an assertion | tools/rules/tests.ts | 'return isSnapshot ||' -> 'return' | 1/84 fail | accepts a snapshot
+CAUGHT   | tautology parentheses | tools/rules/tests.ts | 'ts.isParenthesizedExpression(node) ?' -> 'false && ts.isParenthesizedExpression(node) ?' | 2/84 fail | rejects the tautology assert.ok((true))
+CAUGHT   | tautology undefined | tools/rules/tests.ts | 'return node.text === "undefined"' -> 'return false' | 1/84 fail | rejects the tautology assert.notEqual(undefined, 1)
+CAUGHT   | asserts off | tools/rules/tests.ts | 'if (!bodies.some(' -> 'if (false && !bodies.some(' | 14/124 fail | rejects an empty it
+CAUGHT   | tautology strict assert | tools/rules/tests.ts | '"strict", "ok"]' -> '"ok"]' | 2/84 fail | rejects the tautology assert(true)
+CAUGHT   | tautology itself | tools/rules/tests.ts | 'if (unwrap(first).getText() === unwrap(second).getText())' -> 'if (false)' | 3/124 fail | rejects the tautology assert.equal((v), v)
+CAUGHT   | seam: any package | tools/rules/tests.ts | 'specifier !== null && /^(node:' -> 'specifier !== null || /^(node:' | 3/84 fail | rejects a test importing by absolute path
+CAUGHT   | tautology two literals | tools/rules/tests.ts | 'else if (isConstant(first) && isConstant(second))' -> 'else if (false)' | 2/124 fail | rejects the tautology assert.notEqual(undefined, 1)
+CAUGHT   | seam: support refused | tools/rules/tests.ts | ' || target.startsWith("test/support/")' -> '' | 2/84 fail | accepts an assertion in an imported helper
+CAUGHT   | js files | tools/rules/files.ts | '[cm]?[jt]sx?' -> '[cm]?tsx?' | 13/32 fail | rejects a stray src/core/b.js
+CAUGHT   | tsx and mts checked | tools/rules/files.ts | '.filter((name) => !/\\.(tsx|mts|cts)$/.test(name))' -> '' | 3/32 fail | rejects a stray src/core/b.tsx
+SURVIVED | symlinks | tools/rules/files.ts | ' || entry.isSymbolicLink()' -> '' | 0/32 fail | 
+CAUGHT   | unchecked off | tools/rules/files.ts | 'isUnsafe && !checked.has(name) ?' -> 'false ?' | 29/32 fail | rejects a stray src/core/b.js
+CAUGHT   | seam off | tools/rules/tests.ts | 'if (!isSeam)' -> 'if (false)' | 8/124 fail | rejects a test importing a tool's internals
+CAUGHT   | optionalDependencies | tools/rules/files.ts | '...content.dependencies, ...content.optionalDependencies' -> '...content.dependencies' | 1/159 fail | rejects an optional runtime dependency
+CAUGHT   | exit code | tools/rules.ts | 'else process.exitCode = 1' -> 'else process.exitCode = 0' | 3/40 fail | the exit code tells a script whether the rules hold
+CAUGHT   | dependencies | tools/rules/files.ts | '...content.dependencies, ...content.optionalDependencies' -> '...content.optionalDependencies' | 1/72 fail | rejects a declared runtime dependency
+CAUGHT   | default root is the cwd | tools/rules.ts | '[path.dirname(import.meta.dirname)]' -> '["."]' | 1/40 fail | without arguments the tool checks its own repository, whatever the working directory
+CAUGHT   | loose versions | tools/rules/files.ts | '!/^\\d+\\.\\d+\\.\\d+$/.test(version)' -> 'false' | 1/72 fail | rejects a loose development version
+CAUGHT   | optional --expect | tools/ledger/record.ts | 'mustFail ? requireOption(values.expect, "expect") : null' -> 'mustFail ? values.expect ?? "" : null' | 1/7 fail | a red or mutant needs a stated reason, and a missing command is not a reason
+CAUGHT   | blank --expect | tools/ledger/refusal.ts | ' || value.trim() === ""' -> '' | 1/7 fail | a red or mutant needs a stated reason, and a missing command is not a reason
+CAUGHT   | 126 accepted | tools/ledger/record.ts | '[126, 127]' -> '[127]' | 1/7 fail | a red or mutant needs a stated reason, and a missing command is not a reason
+CAUGHT   | expect not matched | tools/ledger/record.ts | 'if (expect === null || !output.includes(expect))' -> 'if (false)' | 1/13 fail | a red run is refused when the command passes or fails for another reason
+CAUGHT   | passing red | tools/ledger/record.ts | 'if (exitCode === 0) throw' -> 'if (false) throw' | 1/13 fail | a red run is refused when the command passes or fails for another reason
+CAUGHT   | 127 accepted | tools/ledger/record.ts | '[126, 127]' -> '[126]' | 1/7 fail | a red or mutant needs a stated reason, and a missing command is not a reason
+CAUGHT   | failing green | tools/ledger/record.ts | 'if (exitCode !== 0) throw new Refusal(`a green' -> 'if (false) throw new Refusal(`a green' | 1/13 fail | a green run is refused when the command fails
+CAUGHT   | mutant needs no green | tools/ledger/record.ts | 'if (greens.length === 0) throw' -> 'if (false) throw' | 1/7 fail | a mutant needs an earlier green, and each ticket is compared with its own greens
+CAUGHT   | mutant of other ticket greens | tools/ledger/record.ts | 'entry.ticket === ticket && entry.kind === "green"' -> 'entry.kind === "green"' | 1/7 fail | a mutant needs an earlier green, and each ticket is compared with its own greens
+CAUGHT   | passing mutant not seen by the gate | tools/ledger/gate.ts | 'filter((entry) => entry.exitCode === 0)' -> 'filter(() => false)' | 2/11 fail | a surviving mutant is recorded and blocks the gate until the same mutant is caught
+CAUGHT   | survivor exits 0 | tools/ledger/record.ts | '    process.exitCode = 1;\n' -> '' | 1/11 fail | a surviving mutant is recorded and blocks the gate until the same mutant is caught
+CAUGHT   | unmutated mutant | tools/ledger/record.ts | 'if (greens.some((entry) => entry.tree === subject.tree))' -> 'if (false)' | 1/13 fail | a mutant is refused when the tree equals the last green tree
+CAUGHT   | tree change during run | tools/ledger/record.ts | 'after.tree !== subject.tree ||' -> '' | 1/13 fail | a run that changes the code it describes is refused
+CAUGHT   | commit change during run | tools/ledger/record.ts | ' || after.commit !== subject.commit' -> '' | 1/7 fail | a run that creates a commit is refused even when the files stay the same
+CAUGHT   | failing approval | tools/ledger/record.ts | 'claim.verdict === "approve" && exitCode !== 0' -> 'false' | 1/15 fail | a review needs a verdict, an approval needs a passing command, and only reviews have verdicts
+CAUGHT   | gate ignores the ticket | tools/ledger/gate.ts | 'all.filter((entry) => entry.ticket === ticket)' -> 'all' | 1/11 fail | the gate reads only the named ticket, and a ticket without evidence is refused
+CAUGHT   | review without verdict | tools/ledger/record.ts | 'if (kind === "review" && !Value.Check(Verdict, verdict)) throw' -> 'if (false) throw' | 1/15 fail | a review needs a verdict, an approval needs a passing command, and only reviews have verdicts
+CAUGHT   | verdict on a green | tools/ledger/record.ts | 'if (kind !== "review" && verdict !== undefined) throw' -> 'if (false) throw' | 1/15 fail | a review needs a verdict, an approval needs a passing command, and only reviews have verdicts
+CAUGHT   | gate accepts an empty ticket | tools/ledger/gate.ts | 'if (runs.length === 0) throw' -> 'if (false) throw' | 1/11 fail | the gate reads only the named ticket, and a ticket without evidence is refused
+CAUGHT   | gate merges labels | tools/ledger/gate.ts | 'runs.filter((run) => run.label === label)' -> 'runs' | 1/11 fail | one label's red cannot stand in for another's
+CAUGHT   | gate dirty tree | tools/ledger/gate.ts | 'if (tree !== readCommittedTree()) throw' -> 'if (false) throw' | 1/11 fail | the gate refuses an uncommitted or untracked change
+CAUGHT   | gate stale green | tools/ledger/gate.ts | 'if (green.tree !== tree) return' -> 'if (false) return' | 1/11 fail | the gate refuses evidence that is only about an earlier tree
+CAUGHT   | gate ignores command | tools/ledger/gate.ts | 'JSON.stringify(a.command) === JSON.stringify(b.command) && ' -> '' | 1/13 fail | the gate needs a red, then a green of the same command on changed code
+CAUGHT   | gate red on the same tree | tools/ledger/gate.ts | ' && run.tree !== green.tree' -> '' | 1/13 fail | the gate refuses a test that turned green without any code change
+CAUGHT   | gate last run may be red | tools/ledger/gate.ts | 'runs.at(-1);\n  if (green === undefined || green.kind !== "green"' -> 'runs.findLast((run) => run.kind === "green");\n  if (green === undefined' | 1/11 fail | the gate refuses a red recorded after the green
+CAUGHT   | gate ignores cwd | tools/ledger/gate.ts | ' && (!isCurrent(b) || a.cwd === b.cwd)' -> '' | 1/11 fail | the gate refuses a red and green from different directories
+CAUGHT   | gate needs no red | tools/ledger/gate.ts | 'return hasRed ? green' -> 'return true ? green' | 3/13 fail | the gate needs a red, then a green of the same command on changed code
+CAUGHT   | gate: old green counts | tools/ledger/gate.ts | ' || !isCurrent(green)) return' -> ') return' | 1/6 fail | an old-format red needs an independent approval and an old-format green never counts
+CAUGHT   | git variables | tools/ledger/repository.ts | '!name.startsWith("GIT_")' -> 'true' | 1/7 fail | git variables in the environment cannot point the run at another tree
+CAUGHT   | per-worktree ledger | tools/ledger/repository.ts | '--git-common-dir' -> '--git-dir' | 1/12 fail | every worktree shares one ledger
+CAUGHT   | gate only last red compared | tools/ledger/gate.ts | 'runs.filter((run) => run.kind === "red").flatMap' -> 'runs.filter((run) => run.kind === "red").slice(-1).flatMap' | 1/15 fail | a second red cannot hide that a test was weakened after the first
+CAUGHT   | missing output | tools/ledger/store.ts | 'return hashes.every(isStored) ? null' -> 'return true ? null' | 2/25 fail | a missing stored output is detected
+CAUGHT   | ignored tracked files | tools/ledger/repository.ts | 'readGit(["-C", top, "read-tree", "HEAD"], index);' -> '' | 1/11 fail | a tracked file that is also ignored still counts
+CAUGHT   | untracked files | tools/ledger/repository.ts | '"add", "-A"' -> '"add", "-u"' | 1/11 fail | the gate refuses an uncommitted or untracked change
+CAUGHT   | altered output | tools/ledger/store.ts | 'fs.existsSync(file) && sha256(fs.readFileSync(file)) === hash' -> 'fs.existsSync(file)' | 1/25 fail | stored command output that was altered is detected
+CAUGHT   | seal not checked | tools/ledger/store.ts | 'if (!isSealIntact(entry)) return' -> 'if (false) return' | 2/25 fail | every recorded field is protected by the hash
+CAUGHT   | chain not checked | tools/ledger/store.ts | 'if (entry.previousHash !== (previous?.hash ?? GENESIS_HASH)) return' -> 'if (false) return' | 2/13 fail | editing, removing or reordering an entry is detected
+CAUGHT   | old after new | tools/ledger/store.ts | 'if (previous !== undefined && isCurrent(previous) && !isCurrent(entry)) return' -> 'if (false) return' | 1/6 fail | an old-format entry after a new one is refused, because the old tool accepted typed-in entries
+CAUGHT   | output written in place | tools/ledger/store.ts | 'const temporary = path.join(outputs, `.${hash}.${process.pid}`)' -> 'const temporary = path.join(outputs, hash)' | 11/12 fail | a long command does not hold up another run
+CAUGHT   | inline type specifiers are type-only | tools/rules/imports.ts | 'node.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword' -> 'node.importClause?.getText().includes("type ") === true' | 1/159 fail | rejects a cycle of inline type imports, which still load the module
+CAUGHT   | no exclusive lock | tools/ledger/store.ts | 'mode === "shared" ? "-s" : "-x", "3"' -> '"-s", "3"' | 2/25 fail | a lock that cannot be taken is refused, for reading and for writing
+CAUGHT   | failed append kept | tools/ledger/store.ts | 'fs.ftruncateSync(descriptor, size);' -> '' | 1/12 fail | a failed ledger append is rolled back
+CAUGHT   | --contains ignored | tools/ledger.ts | 'values.contains !== undefined &&' -> 'false &&' | 1/13 fail | removing the newest entries is detected against a saved head
+CAUGHT   | exitCode not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "exitCode").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | outputHash not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "outputHash").map(' | 1/12 fail | every recorded field is protected by the hash
+SURVIVED | version not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "version").map(' | 0/12 fail | 
+CAUGHT   | cwd not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "cwd").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | testFilesHash not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "testFilesHash").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | verdict not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "verdict").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | actor not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "actor").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | ticket not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "ticket").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | kind not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "kind").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | label not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "label").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | expect not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "expect").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | command not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "command").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | any: typeof not excused | tools/rules/any.ts | 'ts.isTypeOfExpression(node.parent) || ' -> '' | 1/98 fail | accepts typeof on the elements of an any array
+CAUGHT   | any: contextual parameter not excused | tools/rules/any.ts | 'isContextualParameter(node) || ' -> '' | 1/98 fail | accepts typeof on the elements of an any array
+CAUGHT   | commit not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "commit").map(' | 1/12 fail | every recorded field is protected by the hash
+SURVIVED | any: annotated parameter excused | tools/rules/any.ts | ' && node.parent.type === undefined' -> '' | 0/98 fail | 
+CAUGHT   | tree not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "tree").map(' | 1/12 fail | every recorded field is protected by the hash
+CAUGHT   | time not in the hash | tools/ledger/entry.ts | 'Object.keys(currentFormat).map(' -> 'Object.keys(currentFormat).filter((name) => name !== "time").map(' | 1/12 fail | every recorded field is protected by the hash
+SURVIVED | any: initialised parameter excused | tools/rules/any.ts | ' && node.parent.initializer === undefined' -> '' | 0/98 fail | 
+SURVIVED | any: every parameter excused, destructured too | tools/rules/any.ts | ' && node.parent.name === node' -> '' | 0/98 fail | 
+CAUGHT   | any: rest any not a written any | tools/rules/any.ts | 'dotDotDotToken !== undefined && type !== undefined && ts.isArrayTypeNode(type) ? type.elementType : type' -> 'type' | 1/98 fail | accepts listeners whose parameters a library declares any
+SURVIVED | any: past the parameters is the last | tools/rules/any.ts | 'return index < signature.parameters.length || declaration.dotDotDotToken !== undefined ? declaration : undefined' -> 'return declaration' | 0/98 fail | 
+CAUGHT   | any: parameters not compared | tools/rules/any.ts | ' || parameterLeaks(given, wanted, checker, depth)' -> '' | 7/98 fail | rejects a typed then callback given an any
+CAUGHT   | any: library any parameter compared | tools/rules/any.ts | ' || (declaration !== undefined && isWrittenAny(declaration))' -> '' | 1/98 fail | accepts listeners whose parameters a library declares any
+CAUGHT   | any: rest parameters ignored | tools/rules/any.ts | 'return checker.isTupleType(type) ? items[index - last] : items[0]' -> 'return undefined' | 1/98 fail | rejects a callback with a typed rest parameter over an any array
+SURVIVED | any: tuple rest ignored | tools/rules/any.ts | 'checker.isTupleType(type) ? items[index - last] : items[0]' -> 'items[0]' | 0/98 fail | 
+SURVIVED | any: longer side ignored | tools/rules/any.ts | 'Math.max(given.parameters.length, wanted.parameters.length)' -> 'Math.min(given.parameters.length, wanted.parameters.length)' | 0/98 fail | 
+SURVIVED | any: first overload | tools/rules/any.ts | 'given = actual.getCallSignatures().at(-1)' -> 'given = actual.getCallSignatures()[0]' | 0/98 fail | 
+CAUGHT   | any: elements ignored | tools/rules/any.ts | 'elementLeaks(actual, expected, checker, depth) || ' -> '' | 8/98 fail | rejects a typed callback given to a generic function of our own
+CAUGHT   | any: iterators ignored | tools/rules/any.ts | 'return iterator !== undefined && isReference(iterator) ? checker.getTypeArguments(iterator)[0] : undefined' -> 'return undefined' | 3/98 fail | rejects an any array given to an iterable
+CAUGHT   | any: index types ignored | tools/rules/any.ts | 'if (indexed !== undefined) return indexed;' -> '' | 1/98 fail | rejects an any array given to an array-like
+CAUGHT   | any: loop targets ignored | tools/rules/any.ts | 'if (ts.isForOfStatement(node)) checkLoopTarget' -> 'if (false && ts.isForOfStatement(node)) checkLoopTarget' | 3/98 fail | rejects an any assigned by a for loop
+CAUGHT   | any: async loops ignored | tools/rules/any.ts | '/^__@(iterator|asyncIterator)@/' -> '/^__@iterator@/' | 1/98 fail | rejects an any of an async iterable assigned by a for loop
+CAUGHT   | any: loop element not awaited | tools/rules/any.ts | 'checker.getAwaitedType(element) ?? element' -> 'element' | 1/98 fail | rejects an awaited any assigned by a for loop
+CAUGHT   | any: expected union ignored | tools/rules/any.ts | 'if (expected.isUnion())' -> 'if (false)' | 4/98 fail | rejects an any in a promise
+SURVIVED | any: one matching member is enough to leak | tools/rules/any.ts | 'matching.every(' -> 'matching.some(' | 0/98 fail | 
+SURVIVED | any: no depth limit | tools/rules/any.ts | ' || depth > MAX_DEPTH' -> '' | 0/98 fail | 
+SURVIVED | any: depth limit 2 | tools/rules/any.ts | 'MAX_DEPTH = 3' -> 'MAX_DEPTH = 2' | 0/98 fail | 
+SURVIVED | any: type parameter compared | tools/rules/any.ts | ' | ts.TypeFlags.TypeParameter' -> '' | 0/98 fail | 
+SURVIVED | any: void compared | tools/rules/any.ts | ' | ts.TypeFlags.Void' -> '' | 0/98 fail | 
+SURVIVED | any: expected any compared | tools/rules/any.ts | 'has(expected, ts.TypeFlags.Any | ' -> 'has(expected, ' | 0/98 fail | 
+CAUGHT   | any: empty typed new refused | tools/rules/any.ts | 'if (!isEmptyAndTyped(node, expected, checker)) report' -> 'report' | 1/98 fail | accepts an empty Map given its type by its name
+SURVIVED | any: filled new accepted | tools/rules/any.ts | 'node.arguments?.length === 0 && expected' -> 'expected' | 0/98 fail | 
+CAUGHT   | any: empty new of any accepted | tools/rules/any.ts | ' && !isMadeOfAny(expected, checker)' -> '' | 1/98 fail | rejects a Map of any that a generic function passes on
+CAUGHT   | any: tuples are not library types | tools/rules/any.ts | 'if (checker.isTupleType(type)) return true;' -> '' | 1/98 fail | accepts containers given to wider containers
+CAUGHT   | suppression case | tools/rules/types.ts | 'nocheck)/i' -> 'nocheck)/' | 1/98 fail | rejects @ts-nocheck in capitals
+CAUGHT   | suppression boundary | tools/rules/types.ts | 'nocheck)/i' -> 'nocheck)\\b/i' | 4/98 fail | rejects @ts-ignore with letters after it
+CAUGHT   | suppression: only first line | tools/rules/types.ts | '/[\\n\\r\\u2028\\u2029]/' -> '/$^/' | 4/98 fail | rejects a suppression on a later line of a block comment
+CAUGHT   | suppression: LF only | tools/rules/types.ts | '/[\\n\\r\\u2028\\u2029]/' -> '/[\\n]/' | 3/98 fail | rejects a suppression after a lone carriage return in a block comment
+CAUGHT   | suppression: unicode lines | tools/rules/types.ts | '\\n\\r\\u2028\\u2029' -> '\\n\\r' | 2/98 fail | rejects a suppression after a line separator in a block comment
+CAUGHT   | suppression: no stars | tools/rules/types.ts | '^[\\s/*]*@' -> '^[\\s/]*@' | 4/98 fail | rejects a suppression in a block comment
+CAUGHT   | suppression: no slashes | tools/rules/types.ts | '^[\\s/*]*@' -> '^[\\s*]*@' | 17/98 fail | rejects a suppression hidden behind a template literal
+CAUGHT   | suppression: no spaces | tools/rules/types.ts | '^[\\s/*]*@' -> '^[/*]*@' | 18/98 fail | rejects a suppression hidden behind a template literal
+CAUGHT   | suppression: leading comments | tools/rules/types.ts | '...(ts.getLeadingCommentRanges(file.text, node.pos) ?? []), ' -> '' | 20/98 fail | rejects a suppression hidden behind a template literal
+CAUGHT   | suppression: JSDoc children kept | tools/rules/types.ts | '.filter(({ kind }) => kind < ts.SyntaxKind.FirstJSDocNode || kind > ts.SyntaxKind.LastJSDocNode)' -> '' | 1/98 fail | rejects a suppression in a documentation comment at the end of a file
+CAUGHT   | constructor: element access | tools/rules/purity.ts | 'if (ts.isElementAccessExpression(node)) return mayBeConstructor(node.argumentExpression, checker);' -> '' | 2/159 fail | rejects core using a constructor reached by name
+CAUGHT   | constructor: computed name | tools/rules/purity.ts | 'if (ts.isComputedPropertyName(node)) return mayBeConstructor(node.expression, checker);' -> '' | 2/159 fail | rejects core using a constructor destructured through a constant key
+SURVIVED | constructor: union keys | tools/rules/purity.ts | '(type.isUnion() ? type.types : [type])' -> '[type]' | 0/159 fail | 
+SURVIVED | constructor: every key | tools/rules/purity.ts | ' && part.value === "constructor"' -> '' | 0/159 fail | 
+CAUGHT   | constructor: property access | tools/rules/purity.ts | 'ts.isPropertyAccessExpression(parent) || ts.isBindingElement' -> 'ts.isBindingElement' | 1/159 fail | rejects core using a constructor reached through a value
+CAUGHT   | constructor: destructured | tools/rules/purity.ts | 'ts.isBindingElement(parent) || ' -> '' | 3/159 fail | rejects core using a destructured constructor
+CAUGHT   | constructor: shorthand | tools/rules/purity.ts | ' || ts.isShorthandPropertyAssignment(parent);' -> ';' | 1/159 fail | rejects core using a shorthand constructor assigned by destructuring
+CAUGHT   | constructor: property assignment | tools/rules/purity.ts | 'ts.isPropertyAssignment(parent) || ' -> '' | 1/159 fail | rejects core using a constructor assigned by destructuring
+CAUGHT   | constructor: quoted names | tools/rules/purity.ts | ' && !ts.isStringLiteralLike(node) || node.text' -> ' || node.text' | 1/159 fail | rejects core using a quoted destructured constructor
+CAUGHT   | purity: extends is a type | tools/rules/purity.ts | 'return !ts.isHeritageClause(parent.parent) ? false : parent.parent.token === ts.SyntaxKind.ImplementsKeyword || ts.isInterfaceDeclaration(parent.parent.parent)' -> 'return true' | 3/159 fail | rejects core using a base class from the globals
+SURVIVED | purity: implements is a value | tools/rules/purity.ts | 'parent.parent.token === ts.SyntaxKind.ImplementsKeyword || ' -> '' | 0/159 fail | 
+CAUGHT   | purity: interface extends is a value | tools/rules/purity.ts | ' || ts.isInterfaceDeclaration(parent.parent.parent)' -> '' | 1/159 fail | accepts impure globals as types
+CAUGHT   | Reflect allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "Reflect",' | 1/159 fail | rejects core using Reflect
+CAUGHT   | WebAssembly allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "WebAssembly",' | 1/159 fail | rejects core using WebAssembly
+CAUGHT   | Proxy allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "Proxy",' | 1/159 fail | rejects core using Proxy
+CAUGHT   | navigator allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "navigator",' | 1/159 fail | rejects core using navigator
+CAUGHT   | Function allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "Function",' | 1/159 fail | rejects core using new Function
+CAUGHT   | Buffer allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "Buffer",' | 1/159 fail | rejects core using Buffer
+CAUGHT   | performance allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "performance",' | 1/159 fail | rejects core using performance
+CAUGHT   | setInterval allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "setInterval",' | 1/159 fail | rejects core using setInterval
+CAUGHT   | setImmediate allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "setImmediate",' | 1/159 fail | rejects core using setImmediate
+CAUGHT   | queueMicrotask allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "queueMicrotask",' | 1/159 fail | rejects core using queueMicrotask
+CAUGHT   | console allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "console",' | 1/159 fail | rejects core using console
+CAUGHT   | fetch allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "fetch",' | 1/159 fail | rejects core using fetch
+CAUGHT   | crypto allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "crypto",' | 1/159 fail | rejects core using crypto
+CAUGHT   | Intl allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "Intl",' | 1/159 fail | rejects core using Intl
+CAUGHT   | AbortSignal allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "AbortSignal",' | 1/159 fail | rejects core using AbortSignal.timeout
+SURVIVED | Atomics allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "Atomics",' | 0/159 fail | 
+CAUGHT   | FinalizationRegistry allowed | tools/rules/purity.ts | '"structuredClone",' -> '"structuredClone", "FinalizationRegistry",' | 1/159 fail | rejects core using a base class with type arguments
+CAUGHT   | createRequire off | tools/rules/layers.ts | 'checkNoCreateRequire(file, report);\n  if' -> 'if' | 3/159 fail | rejects createRequire behind another type
+CAUGHT   | createRequire identifiers | tools/rules/layers.ts | '(ts.isIdentifier(node) || ts.isStringLiteralLike(node))' -> 'ts.isStringLiteralLike(node)' | 2/159 fail | rejects createRequire behind another type
+CAUGHT   | createRequire strings | tools/rules/layers.ts | '(ts.isIdentifier(node) || ts.isStringLiteralLike(node))' -> 'ts.isIdentifier(node)' | 1/159 fail | rejects createRequire of the whole module
+CAUGHT   | import of a directory | tools/rules/imports.ts | 'fs.existsSync(target) && fs.statSync(target).isFile()' -> 'fs.existsSync(target)' | 1/159 fail | rejects a local import of a directory
+CAUGHT   | import target outside the layers | tools/rules/layers.ts | 'other === null || ' -> 'other !== null && ' | 2/159 fail | rejects core importing a test helper
+CAUGHT   | files: .node | tools/rules/files.ts | '|node|wasm)' -> '|wasm)' | 2/32 fail | rejects a stray src/core/b.node
+CAUGHT   | files: .wasm | tools/rules/files.ts | '|node|wasm)' -> '|node)' | 1/32 fail | rejects a stray src/core/b.wasm
+CAUGHT   | files: extensionless | tools/rules/files.ts | ' || (path.extname(name) === "" && isSource(relative))' -> '' | 3/32 fail | rejects a stray src/core/b
+CAUGHT   | files: extensionless everywhere | tools/rules/files.ts | 'path.extname(name) === "" && isSource(relative)' -> 'path.extname(name) === ""' | 1/32 fail | accepts files that are not source
+CAUGHT   | files: hidden directories in source | tools/rules/files.ts | ' && !isSource(relative);' -> ';' | 4/32 fail | rejects a stray src/core/.hidden/b.js
+CAUGHT   | files: hidden directories at the top | tools/rules/files.ts | 'if (isHiddenDirectory || NOT_SOURCE' -> 'if (NOT_SOURCE' | 1/32 fail | accepts files that are not source
+CAUGHT   | files: excluded names at any depth | tools/rules/files.ts | 'NOT_SOURCE.has(relative)' -> 'NOT_SOURCE.has(entry.name)' | 2/32 fail | rejects a stray src/.hidden/node_modules/b.js
+CAUGHT   | files: excluded names not excluded | tools/rules/files.ts | ' || NOT_SOURCE.has(relative)' -> '' | 3/32 fail | accepts files that are not source
+CAUGHT   | files: src only | tools/rules/files.ts | 'new Set(["src", "test", "tools"])' -> 'new Set(["src"])' | 2/32 fail | rejects a stray test/.b/c.mjs
+CAUGHT   | files: no test | tools/rules/files.ts | 'new Set(["src", "test", "tools"])' -> 'new Set(["src", "tools"])' | 1/32 fail | rejects a stray test/.b/c.mjs
+CAUGHT   | ledger: field order | tools/ledger/entry.ts | '  exitCode: Type.Integer(),\n  commit: Text,' -> '  commit: Text,\n  exitCode: Type.Integer(),' | 6/6 fail | entries in the old format stay readable and can be followed by new ones
+CAUGHT   | files: no tools | tools/rules/files.ts | 'new Set(["src", "test", "tools"])' -> 'new Set(["src", "test"])' | 1/32 fail | rejects a stray tools/b
+CAUGHT   | ledger: canonical line | tools/ledger/entry.ts | ' && serializeEntry(value) === line ?' -> ' ?' | 1/6 fail | a line that is not written exactly as the tool writes it is refused, in both formats
+SURVIVED | ledger: unknown properties in old | tools/ledger/entry.ts | 'FirstEntry = Type.Object({ ...firstFormat, hash: Hash }, { additionalProperties: false })' -> 'FirstEntry = Type.Object({ ...firstFormat, hash: Hash })' | 0/6 fail | 
+SURVIVED | ledger: unknown properties in new | tools/ledger/entry.ts | 'CurrentEntry = Type.Object({ ...currentFormat, hash: Hash }, { additionalProperties: false })' -> 'CurrentEntry = Type.Object({ ...currentFormat, hash: Hash })' | 0/6 fail | 
+CAUGHT   | ledger: genesis not required | tools/ledger/store.ts | 'entry.previousHash !== (previous?.hash ?? GENESIS_HASH)' -> 'previous !== undefined && entry.previousHash !== previous.hash' | 1/12 fail | removing the first entry is detected
+CAUGHT   | ledger: append on a broken ledger | tools/ledger/store.ts | 'const earlier = requireIntactLedger();' -> 'const reading = readLedger(); const earlier = reading.ok ? reading.entries : [];' | 1/12 fail | nothing is appended to a ledger that broke while the command ran, and no command runs on one that is broken
+CAUGHT   | ledger: no early check | tools/ledger/record.ts | 'readEntries(); // a broken' -> '// a broken' | 2/12 fail | nothing is appended to a ledger that broke while the command ran, and no command runs on one that is broken
+CAUGHT   | ledger: lock failure ignored | tools/ledger/store.ts | 'if (taken.status !== 0) throw' -> 'if (false) throw' | 1/12 fail | a lock that cannot be taken is refused, for reading and for writing
+CAUGHT   | ledger: shared lock without a lock file | tools/ledger/store.ts | 'if (mode === "shared" && !fs.existsSync(lock)) return action();' -> '' | 25/25 fail | no subcommand accepts a typed-in entry
+CAUGHT   | ledger: shared lock not taken | tools/ledger/store.ts | 'if (mode === "shared" && !fs.existsSync(lock)) return' -> 'if (mode === "shared") return' | 1/12 fail | a lock that cannot be taken is refused, for reading and for writing
+CAUGHT   | ledger: stderr dropped | tools/ledger/record.ts | 'Buffer.concat([result.stdout, result.stderr])' -> 'result.stdout' | 1/7 fail | what the command wrote to stderr is kept and counts as its output
+CAUGHT   | ledger: stderr first | tools/ledger/record.ts | '[result.stdout, result.stderr]' -> '[result.stderr, result.stdout]' | 1/7 fail | what the command wrote to stderr is kept and counts as its output
+CAUGHT   | ledger: mutant against last green | tools/ledger/record.ts | 'if (greens.some(' -> 'if (greens.slice(-1).some(' | 1/7 fail | a mutant is refused when the tree equals any green tree of the ticket, not only the last
+SURVIVED | ledger: incomplete last entry | tools/ledger/store.ts | 'if (text !== "" && !text.endsWith("\\n")) return' -> 'if (false) return' | 0/12 fail | 
+CAUGHT   | ledger: mutant against first green | tools/ledger/record.ts | 'if (greens.some(' -> 'if (greens.slice(0, 1).some(' | 1/7 fail | a mutant is refused when the tree equals any green tree of the ticket, not only the last
+CAUGHT   | ledger: killed command | tools/ledger/record.ts | 'if (result.status === null) throw' -> 'if (false) throw' | 1/7 fail | a red or mutant needs a stated reason, and a missing command is not a reason
+CAUGHT   | ledger: --contains by prefix | tools/ledger.ts | 'entry.hash === values.contains' -> 'entry.hash.startsWith(values.contains)' | 1/12 fail | a saved head must match in full
+CAUGHT   | gate: old red does not mark an implementor | tools/ledger/gate.ts | 'new Set(entries.filter((entry) => entry.kind === "red" ||' -> 'new Set(entries.filter((entry) => isCurrent(entry) && entry.kind === "red" ||' | 1/6 fail | an old-format red or green makes its actor an implementor
+CAUGHT   | gate: survivor key without command | tools/ledger/gate.ts | '[entry.label, entry.command, isCurrent' -> '[entry.label, isCurrent' | 1/11 fail | a survivor stays until the same command in the same directory catches it
+CAUGHT   | gate: survivor key without cwd | tools/ledger/gate.ts | 'entry.command, isCurrent(entry) ? entry.cwd : ""]' -> 'entry.command]' | 1/11 fail | a survivor stays until the same command in the same directory catches it
+CAUGHT   | gate: survivor key without label | tools/ledger/gate.ts | '[entry.label, entry.command,' -> '[entry.command,' | 1/11 fail | a surviving mutant is recorded and blocks the gate until the same mutant is caught
+CAUGHT   | tree: gitlinks | tools/ledger/repository.ts | 'requireNoInnerRepository(readGit' -> '(() => 0)(); readGit(["version"]); void (readGit' | 1/3 fail | a repository inside the repository is refused, because the tree does not cover its files
+CAUGHT   | tree: gitlink modes | tools/ledger/repository.ts | 'startsWith("160000 ")' -> 'startsWith("xx ")' | 1/3 fail | a repository inside the repository is refused, because the tree does not cover its files
+CAUGHT   | tree: info/attributes | tools/ledger/repository.ts | '  requireNoPrivateAttributes();\n  const' -> '  const' | 1/3 fail | attributes outside the tree are refused or ignored, because a filter in them can hide a change
+CAUGHT   | gate: old green does not mark an implementor | tools/ledger/gate.ts | '|| entry.kind === "green").map((entry) => entry.actor)' -> '|| isCurrent(entry) && entry.kind === "green").map((entry) => entry.actor)' | 1/6 fail | an old-format red or green makes its actor an implementor
+CAUGHT   | tree: fileMode | tools/ledger/repository.ts | '"core.fileMode=true", ' -> '' | 1/3 fail | a change of file mode counts even where git is told to ignore it
+CAUGHT   | tree: attributesFile | tools/ledger/repository.ts | ', "core.attributesFile=/dev/null"' -> '' | 1/3 fail | attributes outside the tree are refused or ignored, because a filter in them can hide a change
+SURVIVED | tree: fsmonitor | tools/ledger/repository.ts | '"core.fsmonitor=false", ' -> '' | 0/3 fail | 
+SURVIVED | tree: gitlinks seen from the current directory | tools/ledger/repository.ts | '["-C", top, "ls-files"' -> '["ls-files"' | 0/3 fail | 
+CAUGHT   | tree: add from the current directory | tools/ledger/repository.ts | '["-C", top, "add", "-A"]' -> '["add", "-A", "."]' | 3/18 fail | a survivor stays until the same command in the same directory catches it
+CAUGHT   | tests: test directory | tools/ledger/repository.ts | 'tests?|__tests__' -> 'tests|__tests__' | 5/15 fail | the gate reports a test changed between red and green and lets an independent approval accept it
+CAUGHT   | tree: first tab | tools/ledger/repository.ts | 'line.indexOf("\\t");' -> 'line.lastIndexOf("\\t");' | 1/15 fail | test files whose names share everything before a tab are told apart
+CAUGHT   | tests: tests directory | tools/ledger/repository.ts | 'tests?|__tests__' -> 'test|__tests__' | 1/15 fail | every kind of test file is watched, at any depth, and a name that only looks like one is not
+CAUGHT   | tests: __tests__ | tools/ledger/repository.ts | 'tests?|__tests__' -> 'tests?' | 1/15 fail | every kind of test file is watched, at any depth, and a name that only looks like one is not
+CAUGHT   | tests: .test. | tools/ledger/repository.ts | '(test|spec)' -> '(spec)' | 2/15 fail | the gate reports a test changed between red and green and lets an independent approval accept it
+CAUGHT   | tests: spec | tools/ledger/repository.ts | '(test|spec)' -> '(test)' | 1/15 fail | every kind of test file is watched, at any depth, and a name that only looks like one is not
+CAUGHT   | tests: nested directories | tools/ledger/repository.ts | '(^|\\/)(tests' -> '^(tests' | 1/15 fail | every kind of test file is watched, at any depth, and a name that only looks like one is not
+CAUGHT   | tests: any directory ending | tools/ledger/repository.ts | '(^|\\/)(tests' -> '(tests' | 1/15 fail | every kind of test file is watched, at any depth, and a name that only looks like one is not
+CAUGHT   | tests: package.json nested | tools/ledger/repository.ts | '(^|\\/)package' -> '^package' | 1/15 fail | every kind of test file is watched, at any depth, and a name that only looks like one is not
+CAUGHT   | tests: package.json ending | tools/ledger/repository.ts | '(^|\\/)package' -> 'package' | 1/15 fail | every kind of test file is watched, at any depth, and a name that only looks like one is not
+CAUGHT   | table: entry may import child | tools/rules/layers.ts | '  entry: ["' -> '  entry: ["child", "' | 2/159 fail | rejects entry importing child (table)
+CAUGHT   | table: features may import entry | tools/rules/layers.ts | '  features: ["' -> '  features: ["entry", "' | 2/159 fail | rejects features importing entry (table)
+CAUGHT   | tests: package.json start | tools/ledger/repository.ts | 'package\\.json$/' -> 'package\\.json/' | 1/15 fail | every kind of test file is watched, at any depth, and a name that only looks like one is not
+CAUGHT   | table: features may import adapters | tools/rules/layers.ts | '  features: ["' -> '  features: ["adapters", "' | 2/159 fail | rejects features importing adapters (table)
+CAUGHT   | table: features may import child | tools/rules/layers.ts | '  features: ["' -> '  features: ["child", "' | 1/159 fail | rejects features importing child (table)
+CAUGHT   | table: adapters may import entry | tools/rules/layers.ts | '  adapters: ["' -> '  adapters: ["entry", "' | 1/159 fail | rejects adapters importing entry (table)
+CAUGHT   | table: adapters may import features | tools/rules/layers.ts | '  adapters: ["' -> '  adapters: ["features", "' | 2/159 fail | rejects adapters importing features (table)
+CAUGHT   | table: adapters may import child | tools/rules/layers.ts | '  adapters: ["' -> '  adapters: ["child", "' | 1/159 fail | rejects adapters importing child (table)
+CAUGHT   | table: core may import entry | tools/rules/layers.ts | '  core: ["' -> '  core: ["entry", "' | 1/159 fail | rejects core importing entry (table)
+CAUGHT   | tests: package.json dropped | tools/ledger/repository.ts | '|(^|\\/)package\\.json$' -> '' | 2/15 fail | the gate reports a test changed between red and green and lets an independent approval accept it
+CAUGHT   | table: core may import features | tools/rules/layers.ts | '  core: ["' -> '  core: ["features", "' | 2/159 fail | rejects core importing features (table)
+CAUGHT   | table: core may import adapters | tools/rules/layers.ts | '  core: ["' -> '  core: ["adapters", "' | 8/159 fail | rejects core importing adapters (table)
+CAUGHT   | table: core may import ports | tools/rules/layers.ts | '  core: ["' -> '  core: ["ports", "' | 2/159 fail | rejects core importing ports (table)
+CAUGHT   | table: core may import child | tools/rules/layers.ts | '  core: ["' -> '  core: ["child", "' | 2/159 fail | rejects core importing child (table)
+CAUGHT   | tests: suffix needs no extension | tools/ledger/repository.ts | '(test|spec)\\.[^' -> '(test|spec)[^' | 1/15 fail | every kind of test file is watched, at any depth, and a name that only looks like one is not
+CAUGHT   | table: ports may import entry | tools/rules/layers.ts | '  ports: ["' -> '  ports: ["entry", "' | 1/159 fail | rejects ports importing entry (table)
+CAUGHT   | table: ports may import features | tools/rules/layers.ts | '  ports: ["' -> '  ports: ["features", "' | 1/159 fail | rejects ports importing features (table)
+CAUGHT   | table: ports may import adapters | tools/rules/layers.ts | '  ports: ["' -> '  ports: ["adapters", "' | 2/159 fail | rejects ports importing adapters (table)
+CAUGHT   | table: ports may import child | tools/rules/layers.ts | '  ports: ["' -> '  ports: ["child", "' | 1/159 fail | rejects ports importing child (table)
+CAUGHT   | table: ports may import core | tools/rules/layers.ts | '  ports: ["' -> '  ports: ["core", "' | 2/159 fail | rejects ports importing core (table)
+CAUGHT   | table: schema may import entry | tools/rules/layers.ts | '  schema: ["' -> '  schema: ["entry", "' | 1/159 fail | rejects schema importing entry (table)
+CAUGHT   | table: schema may import features | tools/rules/layers.ts | '  schema: ["' -> '  schema: ["features", "' | 1/159 fail | rejects schema importing features (table)
+CAUGHT   | table: schema may import adapters | tools/rules/layers.ts | '  schema: ["' -> '  schema: ["adapters", "' | 1/159 fail | rejects schema importing adapters (table)
+CAUGHT   | table: schema may import core | tools/rules/layers.ts | '  schema: ["' -> '  schema: ["core", "' | 2/159 fail | rejects schema importing core (table)
+CAUGHT   | table: schema may import ports | tools/rules/layers.ts | '  schema: ["' -> '  schema: ["ports", "' | 2/159 fail | rejects schema importing ports (table)
+CAUGHT   | table: schema may import child | tools/rules/layers.ts | '  schema: ["' -> '  schema: ["child", "' | 1/159 fail | rejects schema importing child (table)
+CAUGHT   | table: child may import entry | tools/rules/layers.ts | '  child: ["' -> '  child: ["entry", "' | 1/159 fail | rejects child importing entry (table)
+CAUGHT   | table: child may import features | tools/rules/layers.ts | '  child: ["' -> '  child: ["features", "' | 2/159 fail | rejects child importing features (table)
+CAUGHT   | table: child may import adapters | tools/rules/layers.ts | '  child: ["' -> '  child: ["adapters", "' | 2/159 fail | rejects child importing adapters (table)
+CAUGHT   | table: child may import core | tools/rules/layers.ts | '  child: ["' -> '  child: ["core", "' | 2/159 fail | rejects child importing core (table)
+CAUGHT   | table: child may import ports | tools/rules/layers.ts | '  child: ["' -> '  child: ["ports", "' | 2/159 fail | rejects child importing ports (table)
+CAUGHT   | table: entry may not import "entry" | tools/rules/layers.ts | '  entry: ["entry", "features", "adapters", "core", "ports", "schema"]' -> '  entry: ["features", "adapters", "core", "ports", "schema"]' | 2/159 fail | accepts entry importing entry (table)
+CAUGHT   | table: entry may not import "features" | tools/rules/layers.ts | '  entry: ["entry", "features", "adapters", "core", "ports", "schema"]' -> '  entry: ["entry", "adapters", "core", "ports", "schema"]' | 2/159 fail | accepts entry importing features (table)
+CAUGHT   | table: entry may not import "adapters" | tools/rules/layers.ts | '  entry: ["entry", "features", "adapters", "core", "ports", "schema"]' -> '  entry: ["entry", "features", "core", "ports", "schema"]' | 2/159 fail | accepts entry importing adapters (table)
+CAUGHT   | table: entry may not import "core" | tools/rules/layers.ts | '  entry: ["entry", "features", "adapters", "core", "ports", "schema"]' -> '  entry: ["entry", "features", "adapters", "ports", "schema"]' | 2/159 fail | accepts entry importing core (table)
+CAUGHT   | table: entry may not import "ports" | tools/rules/layers.ts | '  entry: ["entry", "features", "adapters", "core", "ports", "schema"]' -> '  entry: ["entry", "features", "adapters", "core", "schema"]' | 2/159 fail | accepts entry importing ports (table)
+CAUGHT   | table: entry may not import "schema" | tools/rules/layers.ts | '  entry: ["entry", "features", "adapters", "core", "ports", "schema"]' -> '  entry: ["entry", "features", "adapters", "core", "ports"]' | 2/159 fail | accepts entry importing schema (table)
+CAUGHT   | table: features may not import "features" | tools/rules/layers.ts | '  features: ["features", "core", "ports", "schema"]' -> '  features: ["core", "ports", "schema"]' | 2/159 fail | accepts features importing features (table)
+CAUGHT   | table: features may not import "core" | tools/rules/layers.ts | '  features: ["features", "core", "ports", "schema"]' -> '  features: ["features", "ports", "schema"]' | 2/159 fail | accepts features importing core (table)
+CAUGHT   | table: features may not import "ports" | tools/rules/layers.ts | '  features: ["features", "core", "ports", "schema"]' -> '  features: ["features", "core", "schema"]' | 2/159 fail | accepts features importing ports (table)
+CAUGHT   | table: features may not import "schema" | tools/rules/layers.ts | '  features: ["features", "core", "ports", "schema"]' -> '  features: ["features", "core", "ports"]' | 2/159 fail | accepts features importing schema (table)
+CAUGHT   | table: adapters may not import "adapters" | tools/rules/layers.ts | '  adapters: ["adapters", "core", "ports", "schema"]' -> '  adapters: ["core", "ports", "schema"]' | 3/159 fail | accepts adapters importing adapters (table)
+CAUGHT   | table: adapters may not import "core" | tools/rules/layers.ts | '  adapters: ["adapters", "core", "ports", "schema"]' -> '  adapters: ["adapters", "ports", "schema"]' | 2/159 fail | accepts adapters importing core (table)
+CAUGHT   | table: adapters may not import "ports" | tools/rules/layers.ts | '  adapters: ["adapters", "core", "ports", "schema"]' -> '  adapters: ["adapters", "core", "schema"]' | 2/159 fail | accepts adapters importing ports (table)
+CAUGHT   | table: adapters may not import "schema" | tools/rules/layers.ts | '  adapters: ["adapters", "core", "ports", "schema"]' -> '  adapters: ["adapters", "core", "ports"]' | 2/159 fail | accepts adapters importing schema (table)
+CAUGHT   | table: core may not import "core" | tools/rules/layers.ts | '  core: ["core", "schema"]' -> '  core: ["schema"]' | 10/159 fail | rejects a local import of a directory
+CAUGHT   | table: core may not import "schema" | tools/rules/layers.ts | '  core: ["core", "schema"]' -> '  core: ["core"]' | 3/159 fail | accepts core importing schema (table)
+CAUGHT   | table: ports may not import "ports" | tools/rules/layers.ts | '  ports: ["ports", "schema"]' -> '  ports: ["schema"]' | 2/159 fail | accepts ports importing ports (table)
+CAUGHT   | table: ports may not import "schema" | tools/rules/layers.ts | '  ports: ["ports", "schema"]' -> '  ports: ["ports"]' | 2/159 fail | accepts ports importing schema (table)
+CAUGHT   | table: schema may not import "schema" | tools/rules/layers.ts | '  schema: ["schema"]' -> '  schema: []' | 2/159 fail | accepts schema importing schema (table)
+CAUGHT   | table: child may not import "child" | tools/rules/layers.ts | '  child: ["child", "schema"]' -> '  child: ["schema"]' | 2/159 fail | accepts child importing child (table)
+CAUGHT   | table: child may not import "schema" | tools/rules/layers.ts | '  child: ["child", "schema"]' -> '  child: ["child"]' | 2/159 fail | accepts child importing schema (table)
+# mutants 360 caught 334 survived 26

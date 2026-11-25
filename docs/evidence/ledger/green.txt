@@ -1,0 +1,21 @@
+✔ a red run is accepted when the command fails for the stated reason (5709.157381ms)
+✔ a red run is refused when the command passes or fails for another reason (8279.406376ms)
+✔ a green run is refused when the command fails (11840.875197ms)
+✔ a mutant is refused when the tree equals the last green tree (20345.293811ms)
+✔ editing, removing or reordering an entry is detected (35112.431447ms)
+✔ removing the newest entries is detected against a saved head (14584.611161ms)
+✔ concurrent writers lose and corrupt nothing (42499.401279ms)
+✔ the gate needs a red, then a green of the same command on changed code (24052.193656ms)
+✔ the gate refuses a green that never had a red (6546.966354ms)
+✔ stored command output that was altered is detected (6004.455859ms)
+✔ an entry spliced in from another valid ledger is detected (18148.656104ms)
+✔ the gate refuses a test that turned green without any code change (10258.499218ms)
+✔ a run that changes the code it describes is refused (4894.665626ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 209135.507593

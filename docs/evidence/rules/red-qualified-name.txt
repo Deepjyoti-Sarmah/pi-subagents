@@ -1,0 +1,69 @@
+✔ rejects a written any (2.891602ms)
+✔ rejects an any leaking from JSON.parse (0.257501ms)
+✔ rejects an any returned under a declared type (0.15579ms)
+✔ rejects an any passed as an argument (0.155502ms)
+✔ rejects an any property read (0.148403ms)
+✔ rejects a type assertion (0.126423ms)
+✔ rejects a non-null assertion (0.173299ms)
+✔ rejects a suppression comment (0.13849ms)
+✔ rejects a switch missing a member (0.169501ms)
+✔ rejects a default hiding a missing member (0.323216ms)
+✔ rejects core importing an adapter (0.211971ms)
+✔ rejects one feature importing another (0.155759ms)
+✔ rejects core using node I/O (0.143567ms)
+✔ rejects core reading the clock (0.095791ms)
+✔ rejects an import cycle (0.100225ms)
+✔ rejects a third-party runtime import (0.072139ms)
+✔ rejects a declared runtime dependency (0.094345ms)
+✔ rejects a loose development version (0.076062ms)
+✔ rejects a test without an assertion (0.077835ms)
+✔ rejects assert(true) (0.065092ms)
+✔ rejects comparing a value with itself (0.067269ms)
+✔ rejects comparing two literals (0.066132ms)
+✔ rejects a skipped test (0.05933ms)
+✔ rejects a test skipped by option (0.057695ms)
+✔ rejects a test importing internals (0.060528ms)
+✔ accepts unknown narrowed before use (0.140358ms)
+✔ accepts as const and an any-free generic (0.073044ms)
+✔ accepts an exhaustive switch (0.062001ms)
+✔ accepts a default over an open string (0.061702ms)
+✔ accepts imports in the allowed direction (0.064851ms)
+✔ accepts a test through the entry point (0.064736ms)
+✖ accepts a qualified type name (2.269777ms)
+✔ accepts the words any and as in strings and comments (0.132542ms)
+✔ the exit code tells a script whether the rules hold (4247.823153ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 33
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8844.379401
+
+✖ failing tests:
+
+test at test/tools/rules.test.ts:95:3
+✖ accepts a qualified type name (2.269777ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'no-any'
+  -   'clean'
+    ]
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules.test.ts:96:12)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'no-any' ],
+    expected: [ 'clean' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

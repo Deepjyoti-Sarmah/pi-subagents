@@ -1,0 +1,26 @@
+SURVIVED any keyword | 
+CAUGHT   any leak | rejects an any leaking from JSON.parse
+CAUGHT   unknown not allowed | accepts unknown narrowed before use
+CAUGHT   non-null | rejects a non-null assertion
+CAUGHT   assertion | rejects a type assertion
+CAUGHT   as const refused | accepts as const and an any-free generic
+CAUGHT   suppression | rejects a suppression comment
+CAUGHT   switch | rejects a switch missing a member
+CAUGHT   siblings | rejects one feature importing another
+CAUGHT   layer direction | rejects core importing an adapter
+CAUGHT   pure layers node | rejects core using node I/O
+CAUGHT   purity | rejects core reading the clock
+CAUGHT   third party | rejects a third-party runtime import
+CAUGHT   cycle | rejects an import cycle
+CAUGHT   literal assert | rejects assert(true)
+CAUGHT   self compare | rejects comparing a value with itself
+SURVIVED two literals | 
+CAUGHT   skip | rejects a skipped test
+CAUGHT   skip option only | rejects a test skipped by option
+CAUGHT   no assert | rejects a test without an assertion
+CAUGHT   seam | rejects a test importing internals
+CAUGHT   runtime dep | rejects a declared runtime dependency
+CAUGHT   loose dep | rejects a loose development version
+CAUGHT   exit code | the exit code tells a script whether the rules hold
+SURVIVED unknown layer | 
+SURVIVED pi layers | 

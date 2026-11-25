@@ -13,7 +13,8 @@
 - [ ] killing a run leaves no descendant, including a bash grandchild (process-group kill is known to fail)
 - [ ] SIGKILL of the supervisor leaves no child or descendant
 - [ ] if containment is unavailable, spawn refuses unless explicitly allowed, and records that
-- [ ] mutants: one shared deadline; no suspend handling; kill only the direct child
+- [ ] when pi compacts a child, the run continues and the assignment stays verbatim; a failed compaction ends with a reason
+- [ ] mutants: assignment in the user prompt; one shared deadline; no suspend handling; kill only the direct child
 
 ## Evidence
 

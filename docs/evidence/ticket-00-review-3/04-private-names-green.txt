@@ -1,0 +1,756 @@
+$ node --test --test-timeout=120000 --test-reporter=tap test/tools/rules-types.test.ts
+TAP version 13
+# Subtest: rejects an any read from a private field
+ok 1 - rejects an any read from a private field
+  ---
+  duration_ms: 5.385551
+  type: 'test'
+  ...
+# Subtest: rejects an any held in a private field
+ok 2 - rejects an any held in a private field
+  ---
+  duration_ms: 0.286987
+  type: 'test'
+  ...
+# Subtest: rejects an any assigned to a private field
+ok 3 - rejects an any assigned to a private field
+  ---
+  duration_ms: 0.273061
+  type: 'test'
+  ...
+# Subtest: rejects an any returned by a private method
+ok 4 - rejects an any returned by a private method
+  ---
+  duration_ms: 0.267752
+  type: 'test'
+  ...
+# Subtest: rejects a private method that gives a number from a private any
+ok 5 - rejects a private method that gives a number from a private any
+  ---
+  duration_ms: 0.185362
+  type: 'test'
+  ...
+# Subtest: rejects an array of any in a private field
+ok 6 - rejects an array of any in a private field
+  ---
+  duration_ms: 0.159761
+  type: 'test'
+  ...
+# Subtest: rejects an any given to a generic callback's plain parameter
+ok 7 - rejects an any given to a generic callback's plain parameter
+  ---
+  duration_ms: 0.143218
+  type: 'test'
+  ...
+# Subtest: rejects a callback for the caller's type given any
+ok 8 - rejects a callback for the caller's type given any
+  ---
+  duration_ms: 0.153604
+  type: 'test'
+  ...
+# Subtest: rejects a generic callback given any where its type is bounded
+ok 9 - rejects a generic callback given any where its type is bounded
+  ---
+  duration_ms: 0.198407
+  type: 'test'
+  ...
+# Subtest: rejects a promise of any made a promise of any type the caller names
+ok 10 - rejects a promise of any made a promise of any type the caller names
+  ---
+  duration_ms: 0.344199
+  type: 'test'
+  ...
+# Subtest: rejects an array of any made an array of any type the caller names
+ok 11 - rejects an array of any made an array of any type the caller names
+  ---
+  duration_ms: 0.162435
+  type: 'test'
+  ...
+# Subtest: rejects a parameter annotated with a name for any
+ok 12 - rejects a parameter annotated with a name for any
+  ---
+  duration_ms: 0.117676
+  type: 'test'
+  ...
+# Subtest: rejects a contextual any with a default
+ok 13 - rejects a contextual any with a default
+  ---
+  duration_ms: 0.270845
+  type: 'test'
+  ...
+# Subtest: rejects an any in a tuple of rest parameters
+ok 14 - rejects an any in a tuple of rest parameters
+  ---
+  duration_ms: 0.142585
+  type: 'test'
+  ...
+# Subtest: rejects an any in rest parameters given to two parameters
+ok 15 - rejects an any in rest parameters given to two parameters
+  ---
+  duration_ms: 0.075615
+  type: 'test'
+  ...
+# Subtest: rejects the last overload returning any
+ok 16 - rejects the last overload returning any
+  ---
+  duration_ms: 0.065563
+  type: 'test'
+  ...
+# Subtest: rejects an any four arrays deep in three type arguments
+ok 17 - rejects an any four arrays deep in three type arguments
+  ---
+  duration_ms: 0.0957
+  type: 'test'
+  ...
+# Subtest: rejects a filled set of any
+ok 18 - rejects a filled set of any
+  ---
+  duration_ms: 0.175513
+  type: 'test'
+  ...
+# Subtest: rejects a suppression hidden behind a template literal
+ok 19 - rejects a suppression hidden behind a template literal
+  ---
+  duration_ms: 0.156199
+  type: 'test'
+  ...
+# Subtest: rejects a suppression hidden behind a regex with a backtick
+ok 20 - rejects a suppression hidden behind a regex with a backtick
+  ---
+  duration_ms: 0.088573
+  type: 'test'
+  ...
+# Subtest: rejects a suppression hidden behind a regex with quotes
+ok 21 - rejects a suppression hidden behind a regex with quotes
+  ---
+  duration_ms: 0.06479
+  type: 'test'
+  ...
+# Subtest: rejects a suppression at the end of a line of code
+ok 22 - rejects a suppression at the end of a line of code
+  ---
+  duration_ms: 0.079283
+  type: 'test'
+  ...
+# Subtest: rejects a suppression inside a template substitution
+ok 23 - rejects a suppression inside a template substitution
+  ---
+  duration_ms: 0.059225
+  type: 'test'
+  ...
+# Subtest: rejects a suppression as the last thing in a file
+ok 24 - rejects a suppression as the last thing in a file
+  ---
+  duration_ms: 0.05759
+  type: 'test'
+  ...
+# Subtest: rejects @ts-expect-error
+ok 25 - rejects @ts-expect-error
+  ---
+  duration_ms: 0.064939
+  type: 'test'
+  ...
+# Subtest: rejects @ts-nocheck
+ok 26 - rejects @ts-nocheck
+  ---
+  duration_ms: 0.066832
+  type: 'test'
+  ...
+# Subtest: rejects a suppression in a block comment
+ok 27 - rejects a suppression in a block comment
+  ---
+  duration_ms: 0.09503
+  type: 'test'
+  ...
+# Subtest: rejects a suppression on a later line of a block comment
+ok 28 - rejects a suppression on a later line of a block comment
+  ---
+  duration_ms: 0.058195
+  type: 'test'
+  ...
+# Subtest: rejects @ts-ignore with letters after it
+ok 29 - rejects @ts-ignore with letters after it
+  ---
+  duration_ms: 1.351038
+  type: 'test'
+  ...
+# Subtest: rejects @ts-expect-error with letters after it
+ok 30 - rejects @ts-expect-error with letters after it
+  ---
+  duration_ms: 0.097621
+  type: 'test'
+  ...
+# Subtest: rejects @ts-ignore with an underscore after it
+ok 31 - rejects @ts-ignore with an underscore after it
+  ---
+  duration_ms: 0.063991
+  type: 'test'
+  ...
+# Subtest: rejects @ts-ignore with a digit after it in a block comment
+ok 32 - rejects @ts-ignore with a digit after it in a block comment
+  ---
+  duration_ms: 0.059541
+  type: 'test'
+  ...
+# Subtest: rejects @ts-nocheck with a colon after it
+ok 33 - rejects @ts-nocheck with a colon after it
+  ---
+  duration_ms: 0.079613
+  type: 'test'
+  ...
+# Subtest: rejects @ts-nocheck in capitals
+ok 34 - rejects @ts-nocheck in capitals
+  ---
+  duration_ms: 0.095195
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a lone carriage return in a block comment
+ok 35 - rejects a suppression after a lone carriage return in a block comment
+  ---
+  duration_ms: 0.056847
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a line separator in a block comment
+ok 36 - rejects a suppression after a line separator in a block comment
+  ---
+  duration_ms: 0.063668
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a paragraph separator in a block comment
+ok 37 - rejects a suppression after a paragraph separator in a block comment
+  ---
+  duration_ms: 0.06442
+  type: 'test'
+  ...
+# Subtest: rejects a suppression in a documentation comment at the end of a file
+ok 38 - rejects a suppression in a documentation comment at the end of a file
+  ---
+  duration_ms: 0.054587
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a class member
+ok 39 - rejects a suppression after a class member
+  ---
+  duration_ms: 0.06201
+  type: 'test'
+  ...
+# Subtest: rejects an angle bracket assertion
+ok 40 - rejects an angle bracket assertion
+  ---
+  duration_ms: 0.05162
+  type: 'test'
+  ...
+# Subtest: rejects a definite assignment
+ok 41 - rejects a definite assignment
+  ---
+  duration_ms: 0.050944
+  type: 'test'
+  ...
+# Subtest: rejects a definite property
+ok 42 - rejects a definite property
+  ---
+  duration_ms: 0.050148
+  type: 'test'
+  ...
+# Subtest: rejects as const followed by another assertion
+ok 43 - rejects as const followed by another assertion
+  ---
+  duration_ms: 0.05039
+  type: 'test'
+  ...
+# Subtest: rejects JSON.parse given a typed function type
+ok 44 - rejects JSON.parse given a typed function type
+  ---
+  duration_ms: 0.062888
+  type: 'test'
+  ...
+# Subtest: rejects JSON.parse passed as a typed callback
+ok 45 - rejects JSON.parse passed as a typed callback
+  ---
+  duration_ms: 0.057086
+  type: 'test'
+  ...
+# Subtest: rejects an object holding a function that returns any
+ok 46 - rejects an object holding a function that returns any
+  ---
+  duration_ms: 0.048796
+  type: 'test'
+  ...
+# Subtest: rejects a Map with any type arguments
+ok 47 - rejects a Map with any type arguments
+  ---
+  duration_ms: 0.048991
+  type: 'test'
+  ...
+# Subtest: rejects a Map of any given a typed name
+ok 48 - rejects a Map of any given a typed name
+  ---
+  duration_ms: 0.048333
+  type: 'test'
+  ...
+# Subtest: rejects the any array from Array.isArray
+ok 49 - rejects the any array from Array.isArray
+  ---
+  duration_ms: 0.04565
+  type: 'test'
+  ...
+# Subtest: rejects an any in a promise
+ok 50 - rejects an any in a promise
+  ---
+  duration_ms: 0.04655
+  type: 'test'
+  ...
+# Subtest: rejects an any spread into a typed object
+ok 51 - rejects an any spread into a typed object
+  ---
+  duration_ms: 0.050094
+  type: 'test'
+  ...
+# Subtest: rejects an any in a property of a variable
+ok 52 - rejects an any in a property of a variable
+  ---
+  duration_ms: 0.045457
+  type: 'test'
+  ...
+# Subtest: rejects an any in one member of a union
+ok 53 - rejects an any in one member of a union
+  ---
+  duration_ms: 0.046713
+  type: 'test'
+  ...
+# Subtest: rejects the any a yield gives back
+ok 54 - rejects the any a yield gives back
+  ---
+  duration_ms: 0.045181
+  type: 'test'
+  ...
+# Subtest: rejects an any destructured
+ok 55 - rejects an any destructured
+  ---
+  duration_ms: 0.046128
+  type: 'test'
+  ...
+# Subtest: rejects a typed then callback given an any
+ok 56 - rejects a typed then callback given an any
+  ---
+  duration_ms: 0.045263
+  type: 'test'
+  ...
+# Subtest: rejects a destructured map callback over an any array
+ok 57 - rejects a destructured map callback over an any array
+  ---
+  duration_ms: 0.047447
+  type: 'test'
+  ...
+# Subtest: rejects a forEach callback over an any array
+ok 58 - rejects a forEach callback over an any array
+  ---
+  duration_ms: 0.047808
+  type: 'test'
+  ...
+# Subtest: rejects a named function mapped over an any array
+ok 59 - rejects a named function mapped over an any array
+  ---
+  duration_ms: 0.050934
+  type: 'test'
+  ...
+# Subtest: rejects a typed predicate filtering an any array
+ok 60 - rejects a typed predicate filtering an any array
+  ---
+  duration_ms: 0.100942
+  type: 'test'
+  ...
+# Subtest: rejects a callback with a typed rest parameter over an any array
+ok 61 - rejects a callback with a typed rest parameter over an any array
+  ---
+  duration_ms: 0.08236
+  type: 'test'
+  ...
+# Subtest: rejects a callback that is typed only in its third parameter
+ok 62 - rejects a callback that is typed only in its third parameter
+  ---
+  duration_ms: 0.049363
+  type: 'test'
+  ...
+# Subtest: rejects a typed callback given to a generic function of our own
+ok 63 - rejects a typed callback given to a generic function of our own
+  ---
+  duration_ms: 0.049952
+  type: 'test'
+  ...
+# Subtest: rejects a typed callback in an object given an any
+ok 64 - rejects a typed callback in an object given an any
+  ---
+  duration_ms: 0.075226
+  type: 'test'
+  ...
+# Subtest: rejects a second overload that returns any
+ok 65 - rejects a second overload that returns any
+  ---
+  duration_ms: 0.052637
+  type: 'test'
+  ...
+# Subtest: rejects an any array given to a readonly array
+ok 66 - rejects an any array given to a readonly array
+  ---
+  duration_ms: 0.053822
+  type: 'test'
+  ...
+# Subtest: rejects an any array given to an iterable
+ok 67 - rejects an any array given to an iterable
+  ---
+  duration_ms: 0.059011
+  type: 'test'
+  ...
+# Subtest: rejects an any array given to an array-like
+ok 68 - rejects an any array given to an array-like
+  ---
+  duration_ms: 0.049852
+  type: 'test'
+  ...
+# Subtest: rejects any entries given to readonly pairs
+ok 69 - rejects any entries given to readonly pairs
+  ---
+  duration_ms: 0.088161
+  type: 'test'
+  ...
+# Subtest: rejects an any assigned by a for loop
+ok 70 - rejects an any assigned by a for loop
+  ---
+  duration_ms: 0.077273
+  type: 'test'
+  ...
+# Subtest: rejects an awaited any assigned by a for loop
+ok 71 - rejects an awaited any assigned by a for loop
+  ---
+  duration_ms: 0.068097
+  type: 'test'
+  ...
+# Subtest: rejects an any of an async iterable assigned by a for loop
+ok 72 - rejects an any of an async iterable assigned by a for loop
+  ---
+  duration_ms: 0.054594
+  type: 'test'
+  ...
+# Subtest: rejects a class whose constructor would be given an any
+ok 73 - rejects a class whose constructor would be given an any
+  ---
+  duration_ms: 0.048185
+  type: 'test'
+  ...
+# Subtest: rejects a Map of any that a generic function passes on
+ok 74 - rejects a Map of any that a generic function passes on
+  ---
+  duration_ms: 0.047993
+  type: 'test'
+  ...
+# Subtest: rejects a Map of any made from its arguments
+ok 75 - rejects a Map of any made from its arguments
+  ---
+  duration_ms: 0.049082
+  type: 'test'
+  ...
+# Subtest: rejects the any element of an any array used as a value
+ok 76 - rejects the any element of an any array used as a value
+  ---
+  duration_ms: 0.044844
+  type: 'test'
+  ...
+# Subtest: rejects a parameter that takes an any as its default
+ok 77 - rejects a parameter that takes an any as its default
+  ---
+  duration_ms: 0.04701
+  type: 'test'
+  ...
+# Subtest: rejects a catch variable typed any
+ok 78 - rejects a catch variable typed any
+  ---
+  duration_ms: 0.046815
+  type: 'test'
+  ...
+# Subtest: rejects a switch missing null
+ok 79 - rejects a switch missing null
+  ---
+  duration_ms: 0.046295
+  type: 'test'
+  ...
+# Subtest: rejects a switch missing undefined
+ok 80 - rejects a switch missing undefined
+  ---
+  duration_ms: 0.051888
+  type: 'test'
+  ...
+# Subtest: rejects a switch over a type parameter
+ok 81 - rejects a switch over a type parameter
+  ---
+  duration_ms: 0.046146
+  type: 'test'
+  ...
+# Subtest: rejects a switch over a discriminant of a type parameter
+ok 82 - rejects a switch over a discriminant of a type parameter
+  ---
+  duration_ms: 0.045906
+  type: 'test'
+  ...
+# Subtest: rejects a switch over number literals
+ok 83 - rejects a switch over number literals
+  ---
+  duration_ms: 0.04995
+  type: 'test'
+  ...
+# Subtest: rejects a switch over a boolean
+ok 84 - rejects a switch over a boolean
+  ---
+  duration_ms: 0.045786
+  type: 'test'
+  ...
+# Subtest: rejects a switch over literals too long to print in full
+ok 85 - rejects a switch over literals too long to print in full
+  ---
+  duration_ms: 0.047536
+  type: 'test'
+  ...
+# Subtest: rejects a switch whose string looks like the missing number
+ok 86 - rejects a switch whose string looks like the missing number
+  ---
+  duration_ms: 0.052317
+  type: 'test'
+  ...
+# Subtest: accepts private names
+ok 87 - accepts private names
+  ---
+  duration_ms: 0.143702
+  type: 'test'
+  ...
+# Subtest: accepts an array of any as one that may hold unknown
+ok 88 - accepts an array of any as one that may hold unknown
+  ---
+  duration_ms: 0.04768
+  type: 'test'
+  ...
+# Subtest: accepts types that refer to themselves
+ok 89 - accepts types that refer to themselves
+  ---
+  duration_ms: 0.048793
+  type: 'test'
+  ...
+# Subtest: accepts a function that returns any where no result is wanted
+ok 90 - accepts a function that returns any where no result is wanted
+  ---
+  duration_ms: 0.042969
+  type: 'test'
+  ...
+# Subtest: accepts any given to a parameter of any type, whose result is unknown
+ok 91 - accepts any given to a parameter of any type, whose result is unknown
+  ---
+  duration_ms: 0.04491
+  type: 'test'
+  ...
+# Subtest: accepts promises of any awaited together as unknown
+ok 92 - accepts promises of any awaited together as unknown
+  ---
+  duration_ms: 0.044458
+  type: 'test'
+  ...
+# Subtest: accepts a promise of any passed to a generic function
+ok 93 - accepts a promise of any passed to a generic function
+  ---
+  duration_ms: 0.046085
+  type: 'test'
+  ...
+# Subtest: accepts a generic function given as a callback
+ok 94 - accepts a generic function given as a callback
+  ---
+  duration_ms: 0.043099
+  type: 'test'
+  ...
+# Subtest: accepts prose mentioning @ts-ignore
+ok 95 - accepts prose mentioning @ts-ignore
+  ---
+  duration_ms: 0.048788
+  type: 'test'
+  ...
+# Subtest: accepts suppressions inside strings and templates
+ok 96 - accepts suppressions inside strings and templates
+  ---
+  duration_ms: 0.058206
+  type: 'test'
+  ...
+# Subtest: accepts a regex with a backtick and a comment
+ok 97 - accepts a regex with a backtick and a comment
+  ---
+  duration_ms: 0.04879
+  type: 'test'
+  ...
+# Subtest: accepts any given to a parameter that takes any
+ok 98 - accepts any given to a parameter that takes any
+  ---
+  duration_ms: 0.122733
+  type: 'test'
+  ...
+# Subtest: accepts any given to console.log's any rest parameter
+ok 99 - accepts any given to console.log's any rest parameter
+  ---
+  duration_ms: 0.08784
+  type: 'test'
+  ...
+# Subtest: accepts any given to unknown
+ok 100 - accepts any given to unknown
+  ---
+  duration_ms: 0.114267
+  type: 'test'
+  ...
+# Subtest: accepts any returned as unknown
+ok 101 - accepts any returned as unknown
+  ---
+  duration_ms: 0.117304
+  type: 'test'
+  ...
+# Subtest: accepts unknown callback parameters where any would arrive
+ok 102 - accepts unknown callback parameters where any would arrive
+  ---
+  duration_ms: 0.102624
+  type: 'test'
+  ...
+# Subtest: accepts type predicates on unknown over an any array
+ok 103 - accepts type predicates on unknown over an any array
+  ---
+  duration_ms: 0.102902
+  type: 'test'
+  ...
+# Subtest: accepts listeners whose parameters a library declares any
+ok 104 - accepts listeners whose parameters a library declares any
+  ---
+  duration_ms: 0.090921
+  type: 'test'
+  ...
+# Subtest: accepts callbacks over typed arrays
+ok 105 - accepts callbacks over typed arrays
+  ---
+  duration_ms: 0.124413
+  type: 'test'
+  ...
+# Subtest: accepts containers given to wider containers
+ok 106 - accepts containers given to wider containers
+  ---
+  duration_ms: 0.05139
+  type: 'test'
+  ...
+# Subtest: accepts a for loop that assigns to a variable
+ok 107 - accepts a for loop that assigns to a variable
+  ---
+  duration_ms: 0.047793
+  type: 'test'
+  ...
+# Subtest: accepts typeof on the elements of an any array
+ok 108 - accepts typeof on the elements of an any array
+  ---
+  duration_ms: 0.090576
+  type: 'test'
+  ...
+# Subtest: accepts an empty Map given its type by its name
+ok 109 - accepts an empty Map given its type by its name
+  ---
+  duration_ms: 0.049857
+  type: 'test'
+  ...
+# Subtest: accepts any in a promise awaited as unknown
+ok 110 - accepts any in a promise awaited as unknown
+  ---
+  duration_ms: 0.043634
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in a typed AsyncGenerator
+ok 111 - accepts yield as a statement in a typed AsyncGenerator
+  ---
+  duration_ms: 0.045804
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in an AsyncIterable
+ok 112 - accepts yield as a statement in an AsyncIterable
+  ---
+  duration_ms: 0.045385
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in a generator with an inferred type
+ok 113 - accepts yield as a statement in a generator with an inferred type
+  ---
+  duration_ms: 0.059131
+  type: 'test'
+  ...
+# Subtest: accepts a typed Map and Set
+ok 114 - accepts a typed Map and Set
+  ---
+  duration_ms: 0.056681
+  type: 'test'
+  ...
+# Subtest: accepts Array.isArray narrowing a known array
+ok 115 - accepts Array.isArray narrowing a known array
+  ---
+  duration_ms: 0.045185
+  type: 'test'
+  ...
+# Subtest: accepts a typed empty array
+ok 116 - accepts a typed empty array
+  ---
+  duration_ms: 0.044618
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch with null and undefined
+ok 117 - accepts an exhaustive switch with null and undefined
+  ---
+  duration_ms: 0.045847
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch over a type parameter
+ok 118 - accepts an exhaustive switch over a type parameter
+  ---
+  duration_ms: 0.044557
+  type: 'test'
+  ...
+# Subtest: accepts a switch over number and null with a default
+ok 119 - accepts a switch over number and null with a default
+  ---
+  duration_ms: 0.04149
+  type: 'test'
+  ...
+# Subtest: accepts a switch over true
+ok 120 - accepts a switch over true
+  ---
+  duration_ms: 0.044394
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch over a boolean
+ok 121 - accepts an exhaustive switch over a boolean
+  ---
+  duration_ms: 0.0454
+  type: 'test'
+  ...
+# Subtest: accepts a library object given to another library type
+ok 122 - accepts a library object given to another library type
+  ---
+  duration_ms: 0.045969
+  type: 'test'
+  ...
+# Subtest: accepts sorting and mapping standard containers
+ok 123 - accepts sorting and mapping standard containers
+  ---
+  duration_ms: 0.112531
+  type: 'test'
+  ...
+# Subtest: accepts reading a caught error
+ok 124 - accepts reading a caught error
+  ---
+  duration_ms: 0.045866
+  type: 'test'
+  ...
+1..124
+# tests 124
+# suites 0
+# pass 124
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7778.744757
+exit 0

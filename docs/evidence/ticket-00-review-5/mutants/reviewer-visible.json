@@ -1,0 +1,734 @@
+[
+[
+"rev survivor",
+"tools/ledger/repository.ts",
+"fs.realpathSync(top)",
+"top"
+],
+[
+"rev survivor",
+"tools/ledger/repository.ts",
+"readGit([\"-C\", top, \"add\"",
+"readGit([\"add\""
+],
+[
+"rev survivor",
+"tools/ledger/repository.ts",
+"files.filter(([name]) => TEST_FILE.test(name))",
+"files"
+],
+[
+"rev survivor",
+"tools/ledger/repository.ts",
+"|(^|\\/)package\\.json$",
+""
+],
+[
+"rev survivor",
+"tools/ledger/repository.ts",
+"\"--full-tree\", ",
+""
+],
+[
+"rev survivor",
+"tools/ledger/repository.ts",
+"!Value.Check(TestFiles, value)",
+"false"
+],
+[
+"rev survivor",
+"tools/ledger/store.ts",
+": [entry.outputHash];",
+": [];"
+],
+[
+"rev survivor",
+"tools/ledger/store.ts",
+"{ flag: \"wx\", ",
+"{ "
+],
+[
+"rev survivor",
+"tools/ledger/store.ts",
+"fs.fsyncSync(descriptor);\n  } catch",
+"\n  } catch"
+],
+[
+"rev survivor",
+"tools/ledger/entry.ts",
+"{ ...firstFormat, hash: Hash }, { additionalProperties: false }",
+"{ ...firstFormat, hash: Hash }"
+],
+[
+"rev survivor",
+"tools/ledger/entry.ts",
+"{ ...currentFormat, hash: Hash }, { additionalProperties: false }",
+"{ ...currentFormat, hash: Hash }"
+],
+[
+"rev survivor",
+"tools/ledger/entry.ts",
+"\"^[0-9a-f]{64}$\"",
+"\"^[0-9a-f]\""
+],
+[
+"rev survivor",
+"tools/ledger/gate.ts",
+"green.kind !== \"green\" || ",
+""
+],
+[
+"rev survivor",
+"tools/rules/any.ts",
+"matching.length > 0 && ",
+""
+],
+[
+"rev survivor",
+"tools/rules/any.ts",
+"actual.target === expected.target",
+"true"
+],
+[
+"rev survivor",
+"tools/rules/any.ts",
+"if (indexed !== undefined) return indexed;",
+""
+],
+[
+"rev survivor",
+"tools/rules/any.ts",
+"given !== actual && wanted !== expected && ",
+""
+],
+[
+"rev survivor",
+"tools/rules/any.ts",
+"index < signature.parameters.length || declaration.dotDotDotToken !== undefined ? declaration : undefined",
+"declaration"
+],
+[
+"rev survivor",
+"tools/rules/any.ts",
+"isLibraryType(actual, checker) && isLibraryType(expected, checker)",
+"isLibraryType(actual, checker) || isLibraryType(expected, checker)"
+],
+[
+"rev survivor",
+"tools/rules/any.ts",
+"!ts.isCallExpression(call) && !ts.isNewExpression(call)",
+"!ts.isCallExpression(call)"
+],
+[
+"rev survivor",
+"tools/rules/any.ts",
+"index < 0 || signature === undefined",
+"signature === undefined"
+],
+[
+"rev survivor",
+"tools/rules/any.ts",
+"ts.isVariableDeclarationList(initializer) ? undefined : ",
+"false ? undefined : "
+],
+[
+"rev survivor",
+"tools/rules/any.ts",
+" && node.kind !== ts.SyntaxKind.ImportKeyword",
+""
+],
+[
+"rev survivor",
+"tools/rules/purity.ts",
+" || ts.isPropertySignature(parent)",
+""
+],
+[
+"rev survivor",
+"tools/rules/purity.ts",
+"parent !== undefined && !ts.isStatement(parent)",
+"parent !== undefined"
+],
+[
+"rev survivor",
+"tools/rules/layers.ts",
+"(layer === \"features\" || layer === \"adapters\")",
+"(layer === \"adapters\")"
+],
+[
+"rev survivor",
+"tools/rules/layers.ts",
+"other === null || ",
+""
+],
+[
+"rev survivor",
+"tools/rules/layers.ts",
+"if (!isProvided) report",
+"if (false) report"
+],
+[
+"rev survivor",
+"tools/rules/tests.ts",
+"if (seen.has(next)) continue;",
+""
+],
+[
+"rev survivor",
+"tools/rules/tests.ts",
+".filter((type) => type.getCallSignatures().length === 0 && (type.flags & ts.TypeFlags.Object) !== 0)",
+""
+],
+[
+"rev survivor",
+"tools/rules/tests.ts",
+"if (ts.isTemplateExpression(node)) return node.templateSpans.every((span) => isConstant(span.expression));",
+""
+],
+[
+"rev survivor",
+"tools/rules/tests.ts",
+"ENTRY_FILES.includes(target) || ",
+""
+],
+[
+"rev survivor",
+"tools/rules/tests.ts",
+"if (!path.relative(root, file.fileName).startsWith(\"test/\")) return;",
+""
+],
+[
+"rev survivor",
+"tools/rules/tests.ts",
+"!ts.isIdentifier(node) && !ts.isStringLiteralLike(node)",
+"!ts.isIdentifier(node)"
+],
+[
+"rev survivor",
+"tools/rules/files.ts",
+", ...content.optionalDependencies",
+""
+],
+[
+"rev survivor",
+"tools/rules/files.ts",
+"/^\\d+\\.\\d+\\.\\d+$/",
+"/^\\d+\\.\\d+\\.\\d+/"
+],
+[
+"rev survivor",
+"tools/rules/files.ts",
+"!Value.Check(PackageFile, content)",
+"false"
+],
+[
+"rev survivor",
+"tools/rules/types.ts",
+"if (ts.isNonNullExpression(node))",
+"if (false)"
+],
+[
+"rev rows",
+"tools/rules/tests.ts",
+"ENTRY_FILES.includes(target) || ",
+""
+],
+[
+"rev rows",
+"tools/rules/tests.ts",
+"if (!path.relative(root, file.fileName).startsWith(\"test/\")) return;",
+""
+],
+[
+"rev rows",
+"tools/rules/tests.ts",
+"!ts.isIdentifier(node) && !ts.isStringLiteralLike(node)",
+"!ts.isIdentifier(node)"
+],
+[
+"rev rows",
+"tools/rules/files.ts",
+", ...content.optionalDependencies",
+""
+],
+[
+"rev rows",
+"tools/rules/files.ts",
+"/^\\d+\\.\\d+\\.\\d+$/",
+"/^\\d+\\.\\d+\\.\\d+/"
+],
+[
+"rev rows",
+"tools/rules/files.ts",
+"!Value.Check(PackageFile, content)",
+"false"
+],
+[
+"rev rows",
+"tools/rules/types.ts",
+"if (ts.isNonNullExpression(node))",
+"if (false)"
+],
+[
+"rev rows",
+"tools/rules.ts",
+", ...checkEveryFileIsChecked(project)",
+""
+],
+[
+"rev rows",
+"tools/rules.ts",
+"fs.realpathSync(path.resolve(directory))",
+"path.resolve(directory)"
+],
+[
+"rev rows",
+"tools/rules/any.ts",
+"matching.length > 0 && ",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"\"core.sparseCheckout=false\", ",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"\"core.fileMode=true\", ",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"\"core.symlinks=true\", ",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"\"core.ignoreCase=false\", ",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"\"core.useReplaceRefs=false\", ",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"\"core.attributesFile=/dev/null\", ",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"\"core.hooksPath=/dev/null\", ",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+", \"core.fsmonitor=false\"",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"!name.startsWith(\"GIT_\")",
+"true"
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"if (result.status !== 0) throw",
+"if (false) throw"
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"  requireNoPrivateAttributes();\n",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"    requireNoInnerRepository(files);\n",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"    requireStoredAsIs(top, files);\n",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"if (hash !== id)",
+"if (false)"
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"here === \"..\" || here.startsWith(\"../\")",
+"here.startsWith(\"../\")"
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"here === \"..\" || here.startsWith(\"../\")",
+"here === \"..\""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"fs.realpathSync(top)",
+"top"
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"mode === \"120000\" ?",
+"false ?"
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"id.length === 64 ? \"sha256\" : \"sha1\"",
+"\"sha1\""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"    readGit([\"-C\", top, \"read-tree\", \"HEAD\"], index); // keeps",
+"    // keeps"
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"readGit([\"-C\", top, \"add\"",
+"readGit([\"add\""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"\"add\", \"-A\"",
+"\"add\", \"-u\""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"files.filter(([name]) => TEST_FILE.test(name))",
+"files"
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"|(^|\\/)package\\.json$",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"\"--git-common-dir\"",
+"\"--git-dir\""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"\"--full-tree\", ",
+""
+],
+[
+"rev ml",
+"tools/ledger/repository.ts",
+"!Value.Check(TestFiles, value)",
+"false"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"if (entry.previousHash !== (previous?.hash ?? GENESIS_HASH))",
+"if (false)"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"previous !== undefined && isCurrent(previous) && !isCurrent(entry)",
+"false"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"if (!isSealIntact(entry))",
+"if (false)"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"hashes.every(isStored)",
+"hashes.some(isStored)"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"hashes.every(isStored) ?",
+"true ?"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"[entry.outputHash, entry.testFilesHash]",
+"[entry.outputHash]"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+": [entry.outputHash];",
+": [];"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"&& sha256(fs.readFileSync(file)) === hash",
+""
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"text !== \"\" && !text.endsWith(\"\\n\")",
+"false"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"if (entry === null) return { ok",
+"if (entry === null) continue; if (false) return { ok"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"if (taken.status !== 0)",
+"if (false)"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"const earlier = requireIntactLedger();",
+"const r0 = readLedger(); const earlier = r0.ok ? r0.entries : [];"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"    fs.ftruncateSync(descriptor, size);\n",
+""
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"    accept(earlier);\n",
+""
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"return holdingLock(\"exclusive\", () => {",
+"return ((_m: string, f: () => { position: number; hash: string }) => f())(\"exclusive\", () => {"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"mode === \"shared\" ? \"-s\" : \"-x\"",
+"\"-s\""
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"{ flag: \"wx\", ",
+"{ "
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"fs.fsyncSync(descriptor);\n  } catch",
+"\n  } catch"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"if (reading.ok === false",
+"x"
+],
+[
+"rev ml",
+"tools/ledger/store.ts",
+"if (!reading.ok) throw",
+"if (false) throw"
+],
+[
+"rev ml",
+"tools/ledger/entry.ts",
+"isEntry && serializeEntry(value) === line",
+"isEntry"
+],
+[
+"rev ml",
+"tools/ledger/entry.ts",
+"{ ...firstFormat, hash: Hash }, { additionalProperties: false }",
+"{ ...firstFormat, hash: Hash }"
+],
+[
+"rev ml",
+"tools/ledger/entry.ts",
+"{ ...currentFormat, hash: Hash }, { additionalProperties: false }",
+"{ ...currentFormat, hash: Hash }"
+],
+[
+"rev ml",
+"tools/ledger/entry.ts",
+"entry.commit, entry.tree,\n",
+"entry.commit,\n"
+],
+[
+"rev ml",
+"tools/ledger/entry.ts",
+"Object.keys(currentFormat).map((name) => [name",
+"Object.keys(firstFormat).map((name) => [name"
+],
+[
+"rev ml",
+"tools/ledger/entry.ts",
+"Object.keys(currentFormat).map((name) => [name",
+"[\"previousHash\"].map((name) => [name"
+],
+[
+"rev ml",
+"tools/ledger/entry.ts",
+" || Value.Check(FirstEntry, value)",
+""
+],
+[
+"rev ml",
+"tools/ledger/entry.ts",
+"entry.hash === (isCurrent",
+"true || entry.hash === (isCurrent"
+],
+[
+"rev ml",
+"tools/ledger/entry.ts",
+"\"^[0-9a-f]{64}$\"",
+"\"^[0-9a-f]\""
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"if (tree !== readCommittedTree())",
+"if (false)"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"all.filter((entry) => entry.ticket === ticket)",
+"all"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"if (runs.length === 0)",
+"if (false)"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"green.kind !== \"green\" || ",
+""
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+" || !isCurrent(green)) return",
+") return"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"if (green.tree !== tree)",
+"if (false)"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+" && run.tree !== green.tree",
+""
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+" && runsSameCommand(green, run)",
+""
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"run.kind === \"red\" && run.tree",
+"run.tree"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+" && (!isCurrent(b) || a.cwd === b.cwd)",
+""
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"(!isCurrent(b) || a.cwd === b.cwd)",
+"(isCurrent(b) && a.cwd === b.cwd)"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"JSON.stringify(a.command) === JSON.stringify(b.command) && ",
+""
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"review.tree === tree",
+"true"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"reviews.findLastIndex",
+"reviews.findIndex"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"if (latest.verdict !== \"approve\")",
+"if (false)"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"if (implementors.has(latest.actor))",
+"if (false)"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"entry.kind === \"red\" || entry.kind === \"green\").map",
+"entry.kind === \"green\").map"
+],
+[
+"rev ml",
+"tools/ledger/gate.ts",
+"entry.kind === \"red\" || entry.kind === \"green\").map",
+"entry.kind === \"red\").map"
+]
+]

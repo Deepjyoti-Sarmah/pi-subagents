@@ -1,0 +1,542 @@
+$ node --test --test-timeout=120000 --test-reporter=tap test/tools/rules-files.test.ts
+TAP version 13
+# Subtest: rejects a stray src/core/b.js
+ok 1 - rejects a stray src/core/b.js
+  ---
+  duration_ms: 3.859695
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.mjs
+ok 2 - rejects a stray src/core/b.mjs
+  ---
+  duration_ms: 0.359661
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.cjs
+ok 3 - rejects a stray src/core/b.cjs
+  ---
+  duration_ms: 0.235773
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.jsx
+ok 4 - rejects a stray src/core/b.jsx
+  ---
+  duration_ms: 0.201554
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.tsx
+ok 5 - rejects a stray src/core/b.tsx
+  ---
+  duration_ms: 0.241459
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.mts
+ok 6 - rejects a stray src/core/b.mts
+  ---
+  duration_ms: 0.188756
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.cts
+ok 7 - rejects a stray src/core/b.cts
+  ---
+  duration_ms: 0.229873
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.d.ts
+ok 8 - rejects a stray src/core/b.d.ts
+  ---
+  duration_ms: 0.178681
+  type: 'test'
+  ...
+# Subtest: rejects a stray src/core/b.node
+not ok 9 - rejects a stray src/core/b.node
+  ---
+  duration_ms: 2.664719
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/b.wasm
+not ok 10 - rejects a stray src/core/b.wasm
+  ---
+  duration_ms: 0.869596
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/b
+not ok 11 - rejects a stray src/core/b
+  ---
+  duration_ms: 0.587999
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/.b
+not ok 12 - rejects a stray src/core/.b
+  ---
+  duration_ms: 0.486905
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/.b.js
+not ok 13 - rejects a stray src/core/.b.js
+  ---
+  duration_ms: 0.412676
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/.b.ts
+not ok 14 - rejects a stray src/core/.b.ts
+  ---
+  duration_ms: 0.32528
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/.hidden/b.js
+not ok 15 - rejects a stray src/core/.hidden/b.js
+  ---
+  duration_ms: 0.305315
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/.hidden/b.ts
+not ok 16 - rejects a stray src/core/.hidden/b.ts
+  ---
+  duration_ms: 0.269154
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/.hidden/node_modules/b.js
+not ok 17 - rejects a stray src/.hidden/node_modules/b.js
+  ---
+  duration_ms: 0.307622
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray test/.b/c.mjs
+not ok 18 - rejects a stray test/.b/c.mjs
+  ---
+  duration_ms: 0.333147
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray tools/b
+not ok 19 - rejects a stray tools/b
+  ---
+  duration_ms: 0.272861
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray b.node
+not ok 20 - rejects a stray b.node
+  ---
+  duration_ms: 0.28098
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray .b.js
+not ok 21 - rejects a stray .b.js
+  ---
+  duration_ms: 0.32085
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray test/b.js
+ok 22 - rejects a stray test/b.js
+  ---
+  duration_ms: 0.14675
+  type: 'test'
+  ...
+# Subtest: rejects a stray tools/b.mjs
+ok 23 - rejects a stray tools/b.mjs
+  ---
+  duration_ms: 0.116959
+  type: 'test'
+  ...
+# Subtest: rejects a stray scripts/b.ts
+ok 24 - rejects a stray scripts/b.ts
+  ---
+  duration_ms: 0.10466
+  type: 'test'
+  ...
+# Subtest: rejects a stray lib/b.js
+ok 25 - rejects a stray lib/b.js
+  ---
+  duration_ms: 0.085348
+  type: 'test'
+  ...
+# Subtest: rejects a stray b.ts
+ok 26 - rejects a stray b.ts
+  ---
+  duration_ms: 0.083027
+  type: 'test'
+  ...
+# Subtest: rejects a stray b.js
+ok 27 - rejects a stray b.js
+  ---
+  duration_ms: 0.088317
+  type: 'test'
+  ...
+# Subtest: rejects source left out by tsconfig's exclude list
+ok 28 - rejects source left out by tsconfig's exclude list
+  ---
+  duration_ms: 0.23101
+  type: 'test'
+  ...
+# Subtest: accepts files that are not source
+ok 29 - accepts files that are not source
+  ---
+  duration_ms: 0.230319
+  type: 'test'
+  ...
+# Subtest: accepts a project with every source folder
+ok 30 - accepts a project with every source folder
+  ---
+  duration_ms: 0.083574
+  type: 'test'
+  ...
+# Subtest: rejects a link, because the code behind it is not read
+ok 31 - rejects a link, because the code behind it is not read
+  ---
+  duration_ms: 2182.560787
+  type: 'test'
+  ...
+# Subtest: a directory that is not a project is refused, and the other directories are still checked
+ok 32 - a directory that is not a project is refused, and the other directories are still checked
+  ---
+  duration_ms: 2282.882209
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 19
+# fail 13
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8030.749939
+exit 1

@@ -1,0 +1,5128 @@
+# raw output: node --test --test-timeout=600000 --test-reporter=tap test/tools/rules*.test.ts (these tests, the tools of c570eeb)
+TAP version 13
+# Subtest: rejects a stray src/core/b.js
+not ok 1 - rejects a stray src/core/b.js
+  ---
+  duration_ms: 7.321504
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.start (node:internal/test_runner/test:1015:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: rejects a stray src/core/b.mjs
+not ok 2 - rejects a stray src/core/b.mjs
+  ---
+  duration_ms: 1.023545
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: rejects a stray src/core/b.cjs
+not ok 3 - rejects a stray src/core/b.cjs
+  ---
+  duration_ms: 0.674623
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/b.jsx
+not ok 4 - rejects a stray src/core/b.jsx
+  ---
+  duration_ms: 0.584681
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/b.tsx
+not ok 5 - rejects a stray src/core/b.tsx
+  ---
+  duration_ms: 0.751285
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/b.mts
+not ok 6 - rejects a stray src/core/b.mts
+  ---
+  duration_ms: 0.642862
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/b.cts
+not ok 7 - rejects a stray src/core/b.cts
+  ---
+  duration_ms: 0.631944
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray src/core/b.d.ts
+not ok 8 - rejects a stray src/core/b.d.ts
+  ---
+  duration_ms: 0.384739
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray test/b.js
+not ok 9 - rejects a stray test/b.js
+  ---
+  duration_ms: 0.678628
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray tools/b.mjs
+not ok 10 - rejects a stray tools/b.mjs
+  ---
+  duration_ms: 1.048153
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray scripts/b.ts
+not ok 11 - rejects a stray scripts/b.ts
+  ---
+  duration_ms: 0.528325
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray lib/b.js
+not ok 12 - rejects a stray lib/b.js
+  ---
+  duration_ms: 0.394851
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray b.ts
+not ok 13 - rejects a stray b.ts
+  ---
+  duration_ms: 0.295219
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a stray b.js
+not ok 14 - rejects a stray b.js
+  ---
+  duration_ms: 0.335422
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects source left out by tsconfig's exclude list
+not ok 15 - rejects source left out by tsconfig's exclude list
+  ---
+  duration_ms: 0.310007
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'unchecked-file'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unchecked-file'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts files that are not source
+ok 16 - accepts files that are not source
+  ---
+  duration_ms: 0.491509
+  type: 'test'
+  ...
+# Subtest: accepts a project with every source folder
+ok 17 - accepts a project with every source folder
+  ---
+  duration_ms: 0.22642
+  type: 'test'
+  ...
+# Subtest: rejects a link, because the code behind it is not read
+not ok 18 - rejects a link, because the code behind it is not read
+  ---
+  duration_ms: 2783.582512
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/tools/rules-files.test.ts:36:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /src\/linked:1 \[unchecked-file\]/. Input:
+    
+    '/tmp/rules-test-VMwlrh: rules ok\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    /tmp/rules-test-VMwlrh: rules ok
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/tools/rules-files.test.ts:42:10)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core re-exporting an adapter
+ok 19 - rejects core re-exporting an adapter
+  ---
+  duration_ms: 5.473581
+  type: 'test'
+  ...
+# Subtest: rejects core re-exporting everything from an adapter
+ok 20 - rejects core re-exporting everything from an adapter
+  ---
+  duration_ms: 0.319646
+  type: 'test'
+  ...
+# Subtest: rejects core importing an adapter dynamically
+not ok 21 - rejects core importing an adapter dynamically
+  ---
+  duration_ms: 2.480655
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'layers',
+    +   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'layers'
+    1: 'no-any'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core importing an adapter with a template literal
+not ok 22 - rejects core importing an adapter with a template literal
+  ---
+  duration_ms: 0.623071
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-any'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'no-any'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a dynamic import of a computed name
+not ok 23 - rejects a dynamic import of a computed name
+  ---
+  duration_ms: 0.550554
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-any'
+    -   'dependencies'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'dependencies'
+  actual:
+    0: 'no-any'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core importing the type of an adapter
+ok 24 - rejects core importing the type of an adapter
+  ---
+  duration_ms: 0.242429
+  type: 'test'
+  ...
+# Subtest: rejects core type-importing an adapter
+ok 25 - rejects core type-importing an adapter
+  ---
+  duration_ms: 0.213214
+  type: 'test'
+  ...
+# Subtest: rejects child importing core
+ok 26 - rejects child importing core
+  ---
+  duration_ms: 0.160607
+  type: 'test'
+  ...
+# Subtest: rejects child importing a feature
+ok 27 - rejects child importing a feature
+  ---
+  duration_ms: 0.218072
+  type: 'test'
+  ...
+# Subtest: rejects child importing an adapter
+ok 28 - rejects child importing an adapter
+  ---
+  duration_ms: 0.400569
+  type: 'test'
+  ...
+# Subtest: rejects child importing ports
+ok 29 - rejects child importing ports
+  ---
+  duration_ms: 0.207455
+  type: 'test'
+  ...
+# Subtest: rejects entry importing child
+ok 30 - rejects entry importing child
+  ---
+  duration_ms: 0.209658
+  type: 'test'
+  ...
+# Subtest: rejects ports importing core
+ok 31 - rejects ports importing core
+  ---
+  duration_ms: 0.152743
+  type: 'test'
+  ...
+# Subtest: rejects ports importing an adapter
+ok 32 - rejects ports importing an adapter
+  ---
+  duration_ms: 0.102246
+  type: 'test'
+  ...
+# Subtest: rejects schema importing core
+ok 33 - rejects schema importing core
+  ---
+  duration_ms: 0.100367
+  type: 'test'
+  ...
+# Subtest: rejects schema importing ports
+ok 34 - rejects schema importing ports
+  ---
+  duration_ms: 0.114664
+  type: 'test'
+  ...
+# Subtest: rejects core importing ports
+ok 35 - rejects core importing ports
+  ---
+  duration_ms: 0.076116
+  type: 'test'
+  ...
+# Subtest: rejects core importing child
+ok 36 - rejects core importing child
+  ---
+  duration_ms: 0.100701
+  type: 'test'
+  ...
+# Subtest: rejects core importing a feature
+ok 37 - rejects core importing a feature
+  ---
+  duration_ms: 0.1078
+  type: 'test'
+  ...
+# Subtest: rejects features importing an adapter
+ok 38 - rejects features importing an adapter
+  ---
+  duration_ms: 0.098969
+  type: 'test'
+  ...
+# Subtest: rejects features importing the entry
+ok 39 - rejects features importing the entry
+  ---
+  duration_ms: 1.492642
+  type: 'test'
+  ...
+# Subtest: rejects adapters importing a feature
+ok 40 - rejects adapters importing a feature
+  ---
+  duration_ms: 0.144701
+  type: 'test'
+  ...
+# Subtest: rejects one adapter importing another
+ok 41 - rejects one adapter importing another
+  ---
+  duration_ms: 0.097217
+  type: 'test'
+  ...
+# Subtest: rejects core importing a test helper
+ok 42 - rejects core importing a test helper
+  ---
+  duration_ms: 0.07922
+  type: 'test'
+  ...
+# Subtest: rejects a layer name outside src
+not ok 43 - rejects a layer name outside src
+  ---
+  duration_ms: 0.575243
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects ports using node I/O
+ok 44 - rejects ports using node I/O
+  ---
+  duration_ms: 0.129682
+  type: 'test'
+  ...
+# Subtest: rejects schema using node I/O
+ok 45 - rejects schema using node I/O
+  ---
+  duration_ms: 0.129994
+  type: 'test'
+  ...
+# Subtest: rejects schema reading the clock
+not ok 46 - rejects schema reading the clock
+  ---
+  duration_ms: 0.632079
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects ports reading the clock
+not ok 47 - rejects ports reading the clock
+  ---
+  duration_ms: 0.371779
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using Math.random
+ok 48 - rejects core using Math.random
+  ---
+  duration_ms: 0.105547
+  type: 'test'
+  ...
+# Subtest: rejects core using Math["random"]
+not ok 49 - rejects core using Math["random"]
+  ---
+  duration_ms: 0.351928
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using a destructured Math.random
+not ok 50 - rejects core using a destructured Math.random
+  ---
+  duration_ms: 0.422767
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using an alias of Math
+not ok 51 - rejects core using an alias of Math
+  ---
+  duration_ms: 0.572986
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using Math passed along
+not ok 52 - rejects core using Math passed along
+  ---
+  duration_ms: 0.535902
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using globalThis.Date
+not ok 53 - rejects core using globalThis.Date
+  ---
+  duration_ms: 0.332435
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using globalThis["Date"]
+not ok 54 - rejects core using globalThis["Date"]
+  ---
+  duration_ms: 0.297518
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using an alias of globalThis
+not ok 55 - rejects core using an alias of globalThis
+  ---
+  duration_ms: 0.397123
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using a destructured Date
+not ok 56 - rejects core using a destructured Date
+  ---
+  duration_ms: 0.23384
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using an alias of Date
+ok 57 - rejects core using an alias of Date
+  ---
+  duration_ms: 0.097845
+  type: 'test'
+  ...
+# Subtest: rejects core using new Date
+ok 58 - rejects core using new Date
+  ---
+  duration_ms: 0.069896
+  type: 'test'
+  ...
+# Subtest: rejects core using a Date default argument
+ok 59 - rejects core using a Date default argument
+  ---
+  duration_ms: 0.06317
+  type: 'test'
+  ...
+# Subtest: rejects core using shorthand Date
+ok 60 - rejects core using shorthand Date
+  ---
+  duration_ms: 0.100951
+  type: 'test'
+  ...
+# Subtest: rejects core using process
+ok 61 - rejects core using process
+  ---
+  duration_ms: 0.115455
+  type: 'test'
+  ...
+# Subtest: rejects core using global.process
+not ok 62 - rejects core using global.process
+  ---
+  duration_ms: 0.273375
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using performance
+ok 63 - rejects core using performance
+  ---
+  duration_ms: 0.09189
+  type: 'test'
+  ...
+# Subtest: rejects core using setTimeout
+ok 64 - rejects core using setTimeout
+  ---
+  duration_ms: 0.142289
+  type: 'test'
+  ...
+# Subtest: rejects core using setInterval
+ok 65 - rejects core using setInterval
+  ---
+  duration_ms: 0.091265
+  type: 'test'
+  ...
+# Subtest: rejects core using setImmediate
+ok 66 - rejects core using setImmediate
+  ---
+  duration_ms: 0.06329
+  type: 'test'
+  ...
+# Subtest: rejects core using queueMicrotask
+ok 67 - rejects core using queueMicrotask
+  ---
+  duration_ms: 0.060158
+  type: 'test'
+  ...
+# Subtest: rejects core using console
+ok 68 - rejects core using console
+  ---
+  duration_ms: 0.073696
+  type: 'test'
+  ...
+# Subtest: rejects core using fetch
+ok 69 - rejects core using fetch
+  ---
+  duration_ms: 0.064686
+  type: 'test'
+  ...
+# Subtest: rejects core using crypto
+ok 70 - rejects core using crypto
+  ---
+  duration_ms: 0.059783
+  type: 'test'
+  ...
+# Subtest: rejects core using eval
+not ok 71 - rejects core using eval
+  ---
+  duration_ms: 0.251673
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using indirect eval
+not ok 72 - rejects core using indirect eval
+  ---
+  duration_ms: 0.198777
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using new Function
+not ok 73 - rejects core using new Function
+  ---
+  duration_ms: 0.184995
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using a constructor reached through a value
+not ok 74 - rejects core using a constructor reached through a value
+  ---
+  duration_ms: 0.230217
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using a constructor reached by name
+not ok 75 - rejects core using a constructor reached by name
+  ---
+  duration_ms: 0.169942
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using import.meta
+not ok 76 - rejects core using import.meta
+  ---
+  duration_ms: 0.393851
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using an ambient declaration
+not ok 77 - rejects core using an ambient declaration
+  ---
+  duration_ms: 0.252353
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using AbortSignal.timeout
+not ok 78 - rejects core using AbortSignal.timeout
+  ---
+  duration_ms: 0.193095
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using Atomics.wait
+not ok 79 - rejects core using Atomics.wait
+  ---
+  duration_ms: 0.175492
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using Intl
+not ok 80 - rejects core using Intl
+  ---
+  duration_ms: 0.167332
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core importing a package that is not installed
+ok 81 - rejects core importing a package that is not installed
+  ---
+  duration_ms: 0.080026
+  type: 'test'
+  ...
+# Subtest: rejects a bare node module name
+ok 82 - rejects a bare node module name
+  ---
+  duration_ms: 0.059294
+  type: 'test'
+  ...
+# Subtest: rejects an absolute import
+ok 83 - rejects an absolute import
+  ---
+  duration_ms: 0.057726
+  type: 'test'
+  ...
+# Subtest: rejects require
+not ok 84 - rejects require
+  ---
+  duration_ms: 0.239754
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'dependencies'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'dependencies'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects import equals
+not ok 85 - rejects import equals
+  ---
+  duration_ms: 0.178095
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a node module that does not exist
+not ok 86 - rejects a node module that does not exist
+  ---
+  duration_ms: 0.170693
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'dependencies'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'dependencies'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a local import of a file that does not exist
+not ok 87 - rejects a local import of a file that does not exist
+  ---
+  duration_ms: 0.167276
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'dependencies'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'dependencies'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a pi import that does not resolve
+not ok 88 - rejects a pi import that does not resolve
+  ---
+  duration_ms: 0.193733
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'dependencies'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'dependencies'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an adapter importing pi
+not ok 89 - rejects an adapter importing pi
+  ---
+  duration_ms: 0.173233
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects the supervisor importing pi
+not ok 90 - rejects the supervisor importing pi
+  ---
+  duration_ms: 0.181959
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a feature importing pi
+ok 91 - rejects a feature importing pi
+  ---
+  duration_ms: 0.075115
+  type: 'test'
+  ...
+# Subtest: rejects a cycle through a re-export
+ok 92 - rejects a cycle through a re-export
+  ---
+  duration_ms: 0.059083
+  type: 'test'
+  ...
+# Subtest: rejects a cycle through a dynamic import
+not ok 93 - rejects a cycle through a dynamic import
+  ---
+  duration_ms: 0.194256
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'cycle',
+    +   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'cycle'
+  actual:
+    0: 'cycle'
+    1: 'no-any'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a cycle of inline type imports, which still load the module
+ok 94 - rejects a cycle of inline type imports, which still load the module
+  ---
+  duration_ms: 0.066923
+  type: 'test'
+  ...
+# Subtest: rejects a cycle of three
+ok 95 - rejects a cycle of three
+  ---
+  duration_ms: 0.060604
+  type: 'test'
+  ...
+# Subtest: rejects an optional runtime dependency
+not ok 96 - rejects an optional runtime dependency
+  ---
+  duration_ms: 0.184476
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'dependencies'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'dependencies'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts every allowed direction
+ok 97 - accepts every allowed direction
+  ---
+  duration_ms: 0.174038
+  type: 'test'
+  ...
+# Subtest: accepts type-only cycles
+not ok 98 - accepts type-only cycles
+  ---
+  duration_ms: 0.203097
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'cycle'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'cycle'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts a cycle that type-only imports break
+not ok 99 - accepts a cycle that type-only imports break
+  ---
+  duration_ms: 0.169953
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'cycle'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'cycle'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts locals and fields named like impure globals
+not ok 100 - accepts locals and fields named like impure globals
+  ---
+  duration_ms: 0.252066
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'layers'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'layers'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts pure globals
+ok 101 - accepts pure globals
+  ---
+  duration_ms: 0.143337
+  type: 'test'
+  ...
+# Subtest: accepts async code in core
+ok 102 - accepts async code in core
+  ---
+  duration_ms: 0.128028
+  type: 'test'
+  ...
+# Subtest: accepts impure globals as types
+not ok 103 - accepts impure globals as types
+  ---
+  duration_ms: 0.549946
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'layers'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'layers'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts the clock and timers outside core
+ok 104 - accepts the clock and timers outside core
+  ---
+  duration_ms: 0.106252
+  type: 'test'
+  ...
+# Subtest: accepts node I/O in features, child and entry
+ok 105 - accepts node I/O in features, child and entry
+  ---
+  duration_ms: 0.070352
+  type: 'test'
+  ...
+# Subtest: accepts pi in the extension and the child
+ok 106 - accepts pi in the extension and the child
+  ---
+  duration_ms: 0.056604
+  type: 'test'
+  ...
+# Subtest: accepts typebox in schema and core
+ok 107 - accepts typebox in schema and core
+  ---
+  duration_ms: 0.053925
+  type: 'test'
+  ...
+# Subtest: accepts a dynamic import of a known module
+not ok 108 - accepts a dynamic import of a known module
+  ---
+  duration_ms: 0.240069
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-any'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'no-any'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects test.only
+ok 109 - rejects test.only
+  ---
+  duration_ms: 5.712769
+  type: 'test'
+  ...
+# Subtest: rejects test.todo
+ok 110 - rejects test.todo
+  ---
+  duration_ms: 0.463624
+  type: 'test'
+  ...
+# Subtest: rejects the only option
+ok 111 - rejects the only option
+  ---
+  duration_ms: 0.378269
+  type: 'test'
+  ...
+# Subtest: rejects the todo option
+ok 112 - rejects the todo option
+  ---
+  duration_ms: 0.318774
+  type: 'test'
+  ...
+# Subtest: rejects a quoted skip key
+not ok 113 - rejects a quoted skip key
+  ---
+  duration_ms: 3.048558
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a computed skip key
+not ok 114 - rejects a computed skip key
+  ---
+  duration_ms: 0.879392
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects options in a variable
+not ok 115 - rejects options in a variable
+  ---
+  duration_ms: 0.87764
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects options spread from a variable
+not ok 116 - rejects options spread from a variable
+  ---
+  duration_ms: 0.656747
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects shorthand skip
+ok 117 - rejects shorthand skip
+  ---
+  duration_ms: 0.42127
+  type: 'test'
+  ...
+# Subtest: rejects it.skip
+ok 118 - rejects it.skip
+  ---
+  duration_ms: 0.595851
+  type: 'test'
+  ...
+# Subtest: rejects it.only
+ok 119 - rejects it.only
+  ---
+  duration_ms: 0.430067
+  type: 'test'
+  ...
+# Subtest: rejects describe.skip
+not ok 120 - rejects describe.skip
+  ---
+  duration_ms: 0.742659
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects describe.only
+not ok 121 - rejects describe.only
+  ---
+  duration_ms: 1.523011
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects describe with a skip option
+not ok 122 - rejects describe with a skip option
+  ---
+  duration_ms: 0.360545
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects suite.skip
+not ok 123 - rejects suite.skip
+  ---
+  duration_ms: 0.291956
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects t.skip()
+not ok 124 - rejects t.skip()
+  ---
+  duration_ms: 0.266059
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects t.runOnly()
+not ok 125 - rejects t.runOnly()
+  ---
+  duration_ms: 0.331306
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects test.skip given a plain function type
+not ok 126 - rejects test.skip given a plain function type
+  ---
+  duration_ms: 0.264343
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects t.todo()
+not ok 127 - rejects t.todo()
+  ---
+  duration_ms: 0.226579
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects t.skip under another name
+not ok 128 - rejects t.skip under another name
+  ---
+  duration_ms: 0.206734
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a subtest with a skip option
+not ok 129 - rejects a subtest with a skip option
+  ---
+  duration_ms: 0.251055
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a subtest with a quoted only option
+not ok 130 - rejects a subtest with a quoted only option
+  ---
+  duration_ms: 0.201713
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an aliased import
+not ok 131 - rejects an aliased import
+  ---
+  duration_ms: 0.186956
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a directly imported skip
+not ok 132 - rejects a directly imported skip
+  ---
+  duration_ms: 0.273843
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a namespace import
+not ok 133 - rejects a namespace import
+  ---
+  duration_ms: 0.227283
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a default import
+not ok 134 - rejects a default import
+  ---
+  duration_ms: 0.219679
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a skip stored in a variable
+not ok 135 - rejects a skip stored in a variable
+  ---
+  duration_ms: 0.192736
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a destructured skip
+not ok 136 - rejects a destructured skip
+  ---
+  duration_ms: 0.24478
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a skip by element access
+not ok 137 - rejects a skip by element access
+  ---
+  duration_ms: 0.211257
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-skip'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-skip'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an empty it
+ok 138 - rejects an empty it
+  ---
+  duration_ms: 0.105196
+  type: 'test'
+  ...
+# Subtest: rejects an empty aliased test
+not ok 139 - rejects an empty aliased test
+  ---
+  duration_ms: 0.185843
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-asserts'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-asserts'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an empty test from a namespace
+not ok 140 - rejects an empty test from a namespace
+  ---
+  duration_ms: 0.189155
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-asserts'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-asserts'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an empty test from a default import
+not ok 141 - rejects an empty test from a default import
+  ---
+  duration_ms: 0.205212
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-asserts'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-asserts'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a test with no body
+ok 142 - rejects a test with no body
+  ---
+  duration_ms: 0.101436
+  type: 'test'
+  ...
+# Subtest: rejects a suite with no test
+not ok 143 - rejects a suite with no test
+  ---
+  duration_ms: 0.219323
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-asserts'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-asserts'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an empty test in a suite
+ok 144 - rejects an empty test in a suite
+  ---
+  duration_ms: 0.148293
+  type: 'test'
+  ...
+# Subtest: rejects an empty subtest
+not ok 145 - rejects an empty subtest
+  ---
+  duration_ms: 0.213373
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-asserts'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-asserts'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a named body that asserts nothing
+ok 146 - rejects a named body that asserts nothing
+  ---
+  duration_ms: 0.157945
+  type: 'test'
+  ...
+# Subtest: rejects a helper that asserts nothing
+ok 147 - rejects a helper that asserts nothing
+  ---
+  duration_ms: 0.084424
+  type: 'test'
+  ...
+# Subtest: rejects a function merely named assert
+not ok 148 - rejects a function merely named assert
+  ---
+  duration_ms: 0.247883
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-asserts'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-asserts'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a regex test instead of an assertion
+ok 149 - rejects a regex test instead of an assertion
+  ---
+  duration_ms: 0.086414
+  type: 'test'
+  ...
+# Subtest: rejects an assertion that is not called
+ok 150 - rejects an assertion that is not called
+  ---
+  duration_ms: 0.069781
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert(true)
+ok 151 - rejects the tautology assert(true)
+  ---
+  duration_ms: 0.198352
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert("x")
+ok 152 - rejects the tautology assert("x")
+  ---
+  duration_ms: 0.132632
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.ok(1)
+ok 153 - rejects the tautology assert.ok(1)
+  ---
+  duration_ms: 0.127395
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.ok((true))
+not ok 154 - rejects the tautology assert.ok((true))
+  ---
+  duration_ms: 0.308868
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'tautology'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'tautology'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects the tautology assert.ok(!false)
+not ok 155 - rejects the tautology assert.ok(!false)
+  ---
+  duration_ms: 0.256439
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'tautology'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'tautology'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects the tautology assert.equal(-1, -1)
+ok 156 - rejects the tautology assert.equal(-1, -1)
+  ---
+  duration_ms: 0.124329
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.equal(undefined, undefined)
+ok 157 - rejects the tautology assert.equal(undefined, undefined)
+  ---
+  duration_ms: 0.079502
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.equal((v), v)
+not ok 158 - rejects the tautology assert.equal((v), v)
+  ---
+  duration_ms: 0.256965
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'tautology'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'tautology'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects the tautology assert.deepEqual(v, v)
+ok 159 - rejects the tautology assert.deepEqual(v, v)
+  ---
+  duration_ms: 0.107714
+  type: 'test'
+  ...
+# Subtest: rejects the tautology assert.notEqual(undefined, 1)
+not ok 160 - rejects the tautology assert.notEqual(undefined, 1)
+  ---
+  duration_ms: 0.191421
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'tautology'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'tautology'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects the tautology assert.strictEqual(null, null)
+ok 161 - rejects the tautology assert.strictEqual(null, null)
+  ---
+  duration_ms: 0.070022
+  type: 'test'
+  ...
+# Subtest: rejects a tautology through an aliased assert
+not ok 162 - rejects a tautology through an aliased assert
+  ---
+  duration_ms: 0.279163
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'tautology'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'tautology'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a tautology through a named assert
+not ok 163 - rejects a tautology through a named assert
+  ---
+  duration_ms: 0.218663
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'tautology'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'tautology'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a tautology through t.assert
+not ok 164 - rejects a tautology through t.assert
+  ---
+  duration_ms: 0.177377
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'tautology'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'tautology'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a test importing a tool's internals
+ok 165 - rejects a test importing a tool's internals
+  ---
+  duration_ms: 0.073435
+  type: 'test'
+  ...
+# Subtest: rejects a test helper importing internals
+ok 166 - rejects a test helper importing internals
+  ---
+  duration_ms: 0.060243
+  type: 'test'
+  ...
+# Subtest: rejects a test importing internals dynamically
+not ok 167 - rejects a test importing internals dynamically
+  ---
+  duration_ms: 0.223899
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-any',
+        'test-seam'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-seam'
+  actual:
+    0: 'no-any'
+    1: 'test-seam'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a test importing an internal type
+ok 168 - rejects a test importing an internal type
+  ---
+  duration_ms: 0.06793
+  type: 'test'
+  ...
+# Subtest: rejects a test importing by absolute path
+not ok 169 - rejects a test importing by absolute path
+  ---
+  duration_ms: 0.198265
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-seam'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-seam'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a test importing through a subpath import
+not ok 170 - rejects a test importing through a subpath import
+  ---
+  duration_ms: 0.173263
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-seam'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-seam'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a test importing another package
+not ok 171 - rejects a test importing another package
+  ---
+  duration_ms: 0.166323
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'test-seam'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'test-seam'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts an assertion in a helper
+not ok 172 - accepts an assertion in a helper
+  ---
+  duration_ms: 0.319007
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts an assertion two helpers deep
+not ok 173 - accepts an assertion two helpers deep
+  ---
+  duration_ms: 0.184665
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts an assertion in an imported helper
+not ok 174 - accepts an assertion in an imported helper
+  ---
+  duration_ms: 0.160532
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts a recursive helper
+not ok 175 - accepts a recursive helper
+  ---
+  duration_ms: 0.160878
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts a named test body
+not ok 176 - accepts a named test body
+  ---
+  duration_ms: 0.219882
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts a named arrow body
+not ok 177 - accepts a named arrow body
+  ---
+  duration_ms: 0.190562
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts a snapshot
+not ok 178 - accepts a snapshot
+  ---
+  duration_ms: 0.162156
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts t.assert.ok
+not ok 179 - accepts t.assert.ok
+  ---
+  duration_ms: 0.160964
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts assert called directly
+ok 180 - accepts assert called directly
+  ---
+  duration_ms: 0.070599
+  type: 'test'
+  ...
+# Subtest: accepts a named assert import
+not ok 181 - accepts a named assert import
+  ---
+  duration_ms: 0.161501
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts a regex's own test method
+ok 182 - accepts a regex's own test method
+  ---
+  duration_ms: 0.091682
+  type: 'test'
+  ...
+# Subtest: accepts an object's own skip and test methods
+ok 183 - accepts an object's own skip and test methods
+  ---
+  duration_ms: 0.061502
+  type: 'test'
+  ...
+# Subtest: accepts options without skip, only or todo
+ok 184 - accepts options without skip, only or todo
+  ---
+  duration_ms: 0.057432
+  type: 'test'
+  ...
+# Subtest: accepts subtests
+ok 185 - accepts subtests
+  ---
+  duration_ms: 0.056669
+  type: 'test'
+  ...
+# Subtest: accepts a suite with tests
+ok 186 - accepts a suite with tests
+  ---
+  duration_ms: 0.056839
+  type: 'test'
+  ...
+# Subtest: accepts tests made in a loop
+ok 187 - accepts tests made in a loop
+  ---
+  duration_ms: 0.067013
+  type: 'test'
+  ...
+# Subtest: accepts rejects and throws
+ok 188 - accepts rejects and throws
+  ---
+  duration_ms: 0.058686
+  type: 'test'
+  ...
+# Subtest: accepts a value compared with a literal
+ok 189 - accepts a value compared with a literal
+  ---
+  duration_ms: 0.058947
+  type: 'test'
+  ...
+# Subtest: accepts typebox and pi in a test
+ok 190 - accepts typebox and pi in a test
+  ---
+  duration_ms: 0.073018
+  type: 'test'
+  ...
+# Subtest: accepts an assertion in a callback given by name
+not ok 191 - accepts an assertion in a callback given by name
+  ---
+  duration_ms: 0.201366
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'test-asserts'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'test-asserts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts test helpers importing each other
+ok 192 - accepts test helpers importing each other
+  ---
+  duration_ms: 0.096016
+  type: 'test'
+  ...
+# Subtest: rejects a suppression hidden behind a template literal
+not ok 193 - rejects a suppression hidden behind a template literal
+  ---
+  duration_ms: 5.9235
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-suppression'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-suppression'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.start (node:internal/test_runner/test:1015:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: rejects a suppression hidden behind a regex with a backtick
+not ok 194 - rejects a suppression hidden behind a regex with a backtick
+  ---
+  duration_ms: 0.686265
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-suppression'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-suppression'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: rejects a suppression hidden behind a regex with quotes
+ok 195 - rejects a suppression hidden behind a regex with quotes
+  ---
+  duration_ms: 0.400139
+  type: 'test'
+  ...
+# Subtest: rejects a suppression at the end of a line of code
+ok 196 - rejects a suppression at the end of a line of code
+  ---
+  duration_ms: 0.256941
+  type: 'test'
+  ...
+# Subtest: rejects a suppression inside a template substitution
+ok 197 - rejects a suppression inside a template substitution
+  ---
+  duration_ms: 0.180523
+  type: 'test'
+  ...
+# Subtest: rejects a suppression as the last thing in a file
+ok 198 - rejects a suppression as the last thing in a file
+  ---
+  duration_ms: 0.158759
+  type: 'test'
+  ...
+# Subtest: rejects @ts-expect-error
+ok 199 - rejects @ts-expect-error
+  ---
+  duration_ms: 0.219101
+  type: 'test'
+  ...
+# Subtest: rejects @ts-nocheck
+ok 200 - rejects @ts-nocheck
+  ---
+  duration_ms: 0.186747
+  type: 'test'
+  ...
+# Subtest: rejects a suppression in a block comment
+ok 201 - rejects a suppression in a block comment
+  ---
+  duration_ms: 0.419191
+  type: 'test'
+  ...
+# Subtest: rejects a suppression on a later line of a block comment
+ok 202 - rejects a suppression on a later line of a block comment
+  ---
+  duration_ms: 0.419072
+  type: 'test'
+  ...
+# Subtest: rejects a suppression after a class member
+ok 203 - rejects a suppression after a class member
+  ---
+  duration_ms: 0.192541
+  type: 'test'
+  ...
+# Subtest: rejects an angle bracket assertion
+ok 204 - rejects an angle bracket assertion
+  ---
+  duration_ms: 0.274316
+  type: 'test'
+  ...
+# Subtest: rejects a definite assignment
+not ok 205 - rejects a definite assignment
+  ---
+  duration_ms: 0.778037
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-assertion'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-assertion'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a definite property
+not ok 206 - rejects a definite property
+  ---
+  duration_ms: 0.544671
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-assertion'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-assertion'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects as const followed by another assertion
+ok 207 - rejects as const followed by another assertion
+  ---
+  duration_ms: 0.183135
+  type: 'test'
+  ...
+# Subtest: rejects JSON.parse given a typed function type
+not ok 208 - rejects JSON.parse given a typed function type
+  ---
+  duration_ms: 0.677218
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects JSON.parse passed as a typed callback
+not ok 209 - rejects JSON.parse passed as a typed callback
+  ---
+  duration_ms: 0.577244
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an object holding a function that returns any
+not ok 210 - rejects an object holding a function that returns any
+  ---
+  duration_ms: 0.51232
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a Map with any type arguments
+not ok 211 - rejects a Map with any type arguments
+  ---
+  duration_ms: 0.492259
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a Map of any given a typed name
+not ok 212 - rejects a Map of any given a typed name
+  ---
+  duration_ms: 0.546769
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects the any array from Array.isArray
+not ok 213 - rejects the any array from Array.isArray
+  ---
+  duration_ms: 0.527144
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an any in a promise
+not ok 214 - rejects an any in a promise
+  ---
+  duration_ms: 0.520125
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an any spread into a typed object
+ok 215 - rejects an any spread into a typed object
+  ---
+  duration_ms: 0.195795
+  type: 'test'
+  ...
+# Subtest: rejects an any in a property of a variable
+not ok 216 - rejects an any in a property of a variable
+  ---
+  duration_ms: 0.461389
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects an any in one member of a union
+not ok 217 - rejects an any in one member of a union
+  ---
+  duration_ms: 0.439945
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'no-any'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'no-any'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects the any a yield gives back
+ok 218 - rejects the any a yield gives back
+  ---
+  duration_ms: 0.187319
+  type: 'test'
+  ...
+# Subtest: rejects an any destructured
+ok 219 - rejects an any destructured
+  ---
+  duration_ms: 0.165243
+  type: 'test'
+  ...
+# Subtest: rejects a catch variable typed any
+ok 220 - rejects a catch variable typed any
+  ---
+  duration_ms: 0.129678
+  type: 'test'
+  ...
+# Subtest: rejects a switch missing null
+not ok 221 - rejects a switch missing null
+  ---
+  duration_ms: 0.43392
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'exhaustive-switch'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'exhaustive-switch'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a switch missing undefined
+not ok 222 - rejects a switch missing undefined
+  ---
+  duration_ms: 0.431862
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'exhaustive-switch'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'exhaustive-switch'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a switch over a type parameter
+not ok 223 - rejects a switch over a type parameter
+  ---
+  duration_ms: 0.469916
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'exhaustive-switch'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'exhaustive-switch'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects a switch over a discriminant of a type parameter
+ok 224 - rejects a switch over a discriminant of a type parameter
+  ---
+  duration_ms: 0.295737
+  type: 'test'
+  ...
+# Subtest: rejects a switch over number literals
+ok 225 - rejects a switch over number literals
+  ---
+  duration_ms: 0.162879
+  type: 'test'
+  ...
+# Subtest: rejects a switch over a boolean
+ok 226 - rejects a switch over a boolean
+  ---
+  duration_ms: 0.152372
+  type: 'test'
+  ...
+# Subtest: rejects a switch over literals too long to print in full
+ok 227 - rejects a switch over literals too long to print in full
+  ---
+  duration_ms: 0.129297
+  type: 'test'
+  ...
+# Subtest: rejects a switch whose string looks like the missing number
+ok 228 - rejects a switch whose string looks like the missing number
+  ---
+  duration_ms: 0.200095
+  type: 'test'
+  ...
+# Subtest: accepts prose mentioning @ts-ignore
+not ok 229 - accepts prose mentioning @ts-ignore
+  ---
+  duration_ms: 0.976419
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-suppression'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'no-suppression'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts suppressions inside strings and templates
+not ok 230 - accepts suppressions inside strings and templates
+  ---
+  duration_ms: 0.559475
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-suppression'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'no-suppression'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts a regex with a backtick and a comment
+ok 231 - accepts a regex with a backtick and a comment
+  ---
+  duration_ms: 0.221784
+  type: 'test'
+  ...
+# Subtest: accepts any given to a parameter that takes any
+not ok 232 - accepts any given to a parameter that takes any
+  ---
+  duration_ms: 0.53276
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-any'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'no-any'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts any given to console.log's any rest parameter
+not ok 233 - accepts any given to console.log's any rest parameter
+  ---
+  duration_ms: 0.591597
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-any'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'no-any'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts any given to unknown
+ok 234 - accepts any given to unknown
+  ---
+  duration_ms: 0.223524
+  type: 'test'
+  ...
+# Subtest: accepts any returned as unknown
+ok 235 - accepts any returned as unknown
+  ---
+  duration_ms: 0.180364
+  type: 'test'
+  ...
+# Subtest: accepts any in a promise awaited as unknown
+ok 236 - accepts any in a promise awaited as unknown
+  ---
+  duration_ms: 0.159976
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in a typed AsyncGenerator
+ok 237 - accepts yield as a statement in a typed AsyncGenerator
+  ---
+  duration_ms: 0.156772
+  type: 'test'
+  ...
+# Subtest: accepts yield as a statement in an AsyncIterable
+not ok 238 - accepts yield as a statement in an AsyncIterable
+  ---
+  duration_ms: 0.495174
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-any'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'no-any'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts yield as a statement in a generator with an inferred type
+not ok 239 - accepts yield as a statement in a generator with an inferred type
+  ---
+  duration_ms: 0.3756
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'no-any'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'no-any'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts a typed Map and Set
+ok 240 - accepts a typed Map and Set
+  ---
+  duration_ms: 0.165408
+  type: 'test'
+  ...
+# Subtest: accepts Array.isArray narrowing a known array
+ok 241 - accepts Array.isArray narrowing a known array
+  ---
+  duration_ms: 0.129617
+  type: 'test'
+  ...
+# Subtest: accepts a typed empty array
+ok 242 - accepts a typed empty array
+  ---
+  duration_ms: 0.1161
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch with null and undefined
+ok 243 - accepts an exhaustive switch with null and undefined
+  ---
+  duration_ms: 0.119163
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch over a type parameter
+ok 244 - accepts an exhaustive switch over a type parameter
+  ---
+  duration_ms: 0.132635
+  type: 'test'
+  ...
+# Subtest: accepts a switch over number and null with a default
+ok 245 - accepts a switch over number and null with a default
+  ---
+  duration_ms: 0.281103
+  type: 'test'
+  ...
+# Subtest: accepts a switch over true
+not ok 246 - accepts a switch over true
+  ---
+  duration_ms: 0.467518
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:53'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'exhaustive-switch'
+    -   'clean'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'clean'
+  actual:
+    0: 'exhaustive-switch'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/support/rules.ts:67:90)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: accepts an exhaustive switch over a boolean
+ok 247 - accepts an exhaustive switch over a boolean
+  ---
+  duration_ms: 0.139901
+  type: 'test'
+  ...
+# Subtest: accepts a library object given to another library type
+ok 248 - accepts a library object given to another library type
+  ---
+  duration_ms: 0.152407
+  type: 'test'
+  ...
+# Subtest: accepts sorting and mapping standard containers
+ok 249 - accepts sorting and mapping standard containers
+  ---
+  duration_ms: 0.116355
+  type: 'test'
+  ...
+# Subtest: accepts reading a caught error
+ok 250 - accepts reading a caught error
+  ---
+  duration_ms: 0.102845
+  type: 'test'
+  ...
+# Subtest: rejects a written any
+ok 251 - rejects a written any
+  ---
+  duration_ms: 4.185397
+  type: 'test'
+  ...
+# Subtest: rejects an any nested in another type
+ok 252 - rejects an any nested in another type
+  ---
+  duration_ms: 0.398736
+  type: 'test'
+  ...
+# Subtest: rejects an any leaking from JSON.parse
+ok 253 - rejects an any leaking from JSON.parse
+  ---
+  duration_ms: 0.238737
+  type: 'test'
+  ...
+# Subtest: rejects an any returned under a declared type
+ok 254 - rejects an any returned under a declared type
+  ---
+  duration_ms: 0.234818
+  type: 'test'
+  ...
+# Subtest: rejects an any passed as an argument
+ok 255 - rejects an any passed as an argument
+  ---
+  duration_ms: 0.267052
+  type: 'test'
+  ...
+# Subtest: rejects an any property read
+ok 256 - rejects an any property read
+  ---
+  duration_ms: 0.21676
+  type: 'test'
+  ...
+# Subtest: rejects a type assertion
+ok 257 - rejects a type assertion
+  ---
+  duration_ms: 0.250035
+  type: 'test'
+  ...
+# Subtest: rejects a non-null assertion
+ok 258 - rejects a non-null assertion
+  ---
+  duration_ms: 0.215041
+  type: 'test'
+  ...
+# Subtest: rejects a suppression comment
+ok 259 - rejects a suppression comment
+  ---
+  duration_ms: 0.304923
+  type: 'test'
+  ...
+# Subtest: rejects a switch missing a member
+ok 260 - rejects a switch missing a member
+  ---
+  duration_ms: 0.544846
+  type: 'test'
+  ...
+# Subtest: rejects a default hiding a missing member
+ok 261 - rejects a default hiding a missing member
+  ---
+  duration_ms: 0.25511
+  type: 'test'
+  ...
+# Subtest: rejects core importing an adapter
+ok 262 - rejects core importing an adapter
+  ---
+  duration_ms: 0.246092
+  type: 'test'
+  ...
+# Subtest: rejects one feature importing another
+ok 263 - rejects one feature importing another
+  ---
+  duration_ms: 0.202522
+  type: 'test'
+  ...
+# Subtest: rejects core using node I/O
+ok 264 - rejects core using node I/O
+  ---
+  duration_ms: 0.131926
+  type: 'test'
+  ...
+# Subtest: rejects core reading the clock
+ok 265 - rejects core reading the clock
+  ---
+  duration_ms: 0.120623
+  type: 'test'
+  ...
+# Subtest: rejects a file outside every layer
+ok 266 - rejects a file outside every layer
+  ---
+  duration_ms: 0.083429
+  type: 'test'
+  ...
+# Subtest: rejects core importing pi
+ok 267 - rejects core importing pi
+  ---
+  duration_ms: 0.098651
+  type: 'test'
+  ...
+# Subtest: rejects an import cycle
+ok 268 - rejects an import cycle
+  ---
+  duration_ms: 0.088196
+  type: 'test'
+  ...
+# Subtest: rejects a third-party runtime import
+ok 269 - rejects a third-party runtime import
+  ---
+  duration_ms: 0.223184
+  type: 'test'
+  ...
+# Subtest: rejects a declared runtime dependency
+ok 270 - rejects a declared runtime dependency
+  ---
+  duration_ms: 0.106136
+  type: 'test'
+  ...
+# Subtest: rejects a loose development version
+ok 271 - rejects a loose development version
+  ---
+  duration_ms: 0.072235
+  type: 'test'
+  ...
+# Subtest: rejects a test without an assertion
+ok 272 - rejects a test without an assertion
+  ---
+  duration_ms: 0.07513
+  type: 'test'
+  ...
+# Subtest: rejects assert(true)
+ok 273 - rejects assert(true)
+  ---
+  duration_ms: 0.067745
+  type: 'test'
+  ...
+# Subtest: rejects comparing a value with itself
+ok 274 - rejects comparing a value with itself
+  ---
+  duration_ms: 0.067725
+  type: 'test'
+  ...
+# Subtest: rejects comparing two literals
+ok 275 - rejects comparing two literals
+  ---
+  duration_ms: 0.070033
+  type: 'test'
+  ...
+# Subtest: rejects comparing two different literals
+ok 276 - rejects comparing two different literals
+  ---
+  duration_ms: 0.066947
+  type: 'test'
+  ...
+# Subtest: rejects a skipped test
+ok 277 - rejects a skipped test
+  ---
+  duration_ms: 0.068472
+  type: 'test'
+  ...
+# Subtest: rejects a test skipped by option
+ok 278 - rejects a test skipped by option
+  ---
+  duration_ms: 0.065939
+  type: 'test'
+  ...
+# Subtest: rejects a test importing internals
+ok 279 - rejects a test importing internals
+  ---
+  duration_ms: 0.065434
+  type: 'test'
+  ...
+# Subtest: accepts unknown narrowed before use
+ok 280 - accepts unknown narrowed before use
+  ---
+  duration_ms: 0.254579
+  type: 'test'
+  ...
+# Subtest: accepts as const and an any-free generic
+ok 281 - accepts as const and an any-free generic
+  ---
+  duration_ms: 0.099408
+  type: 'test'
+  ...
+# Subtest: accepts an exhaustive switch
+ok 282 - accepts an exhaustive switch
+  ---
+  duration_ms: 0.099461
+  type: 'test'
+  ...
+# Subtest: accepts a default over an open string
+ok 283 - accepts a default over an open string
+  ---
+  duration_ms: 0.100713
+  type: 'test'
+  ...
+# Subtest: accepts imports in the allowed direction
+ok 284 - accepts imports in the allowed direction
+  ---
+  duration_ms: 0.112431
+  type: 'test'
+  ...
+# Subtest: accepts a test through the entry point
+ok 285 - accepts a test through the entry point
+  ---
+  duration_ms: 0.122498
+  type: 'test'
+  ...
+# Subtest: accepts a qualified type name
+ok 286 - accepts a qualified type name
+  ---
+  duration_ms: 0.155704
+  type: 'test'
+  ...
+# Subtest: accepts the words any and as in strings and comments
+ok 287 - accepts the words any and as in strings and comments
+  ---
+  duration_ms: 0.1376
+  type: 'test'
+  ...
+# Subtest: the exit code tells a script whether the rules hold
+ok 288 - the exit code tells a script whether the rules hold
+  ---
+  duration_ms: 4650.264078
+  type: 'test'
+  ...
+# Subtest: without arguments the tool checks its own repository, whatever the working directory
+not ok 289 - without arguments the tool checks its own repository, whatever the working directory
+  ---
+  duration_ms: 3512.022188
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/tools/rules.test.ts:65:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /src\/core\/a\.ts:1 \[no-any\]/. Input:
+    
+    'node:fs:440\n' +
+      '    return binding.readFileUtf8(path, stringToFlags(options.flag));\n' +
+      '                   ^\n' +
+      '\n' +
+      "Error: ENOENT: no such file or directory, open '/tmp/rules-test-PcZm9R/broken/elsewhere/tsconfig.json'\n" +
+      '    at Object.readFileSync (node:fs:440:20)\n' +
+      '    at loadProgram (file:///tmp/rules-test-PcZm9R/broken/tools/rules.ts:46:71)\n' +
+      '    at checkProject (file:///tmp/rules-test-PcZm9R/broken/tools/rules.ts:235:19)\n' +
+      '    at checkAndPrint (file:///tmp/rules-test-PcZm9R/broken/tools/rules.ts:253:22)\n' +
+      '    at file:///tmp/rules-test-PcZm9R/broken/tools/rules.ts:260:71\n' +
+      '    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)\n' +
+      '    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)\n' +
+      '    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n' +
+      '  errno: -2,\n' +
+      "  code: 'ENOENT',\n" +
+      "  syscall: 'open',\n" +
+      "  path: '/tmp/rules-test-PcZm9R/broken/elsewhere/tsconfig.json'\n" +
+      '}\n' +
+      '\n' +
+      'Node.js v24.14.0\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    node:fs:440
+        return binding.readFileUtf8(path, stringToFlags(options.flag));
+                       ^
+    
+    Error: ENOENT: no such file or directory, open '/tmp/rules-test-PcZm9R/broken/elsewhere/tsconfig.json'
+        at Object.readFileSync (node:fs:440:20)
+        at loadProgram (file:///tmp/rules-test-PcZm9R/broken/tools/rules.ts:46:71)
+        at checkProject (file:///tmp/rules-test-PcZm9R/broken/tools/rules.ts:235:19)
+        at checkAndPrint (file:///tmp/rules-test-PcZm9R/broken/tools/rules.ts:253:22)
+        at file:///tmp/rules-test-PcZm9R/broken/tools/rules.ts:260:71
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+      errno: -2,
+      code: 'ENOENT',
+      syscall: 'open',
+      path: '/tmp/rules-test-PcZm9R/broken/elsewhere/tsconfig.json'
+    }
+    
+    Node.js v24.14.0
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/tools/rules.test.ts:76:12)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: the working directory does not change the result for a named project
+not ok 290 - the working directory does not change the result for a named project
+  ---
+  duration_ms: 3099.955357
+  type: 'test'
+  location: '/tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/tools/rules.test.ts:80:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    /tmp/rules-test-2uUNbA/empty
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-deepjyoti--pi/7c975bb6-8fb1-4418-b44d-57b387425f9f/scratchpad/red/test/tools/rules.test.ts:87:51)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..290
+# tests 290
+# suites 0
+# pass 161
+# fail 129
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18592.254118

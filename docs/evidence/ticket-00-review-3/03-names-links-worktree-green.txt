@@ -1,0 +1,114 @@
+$ node --test --test-timeout=120000 --test-reporter=tap test/tools/ledger-tree.test.ts
+TAP version 13
+# Subtest: a repository inside the repository is refused, because the tree does not cover its files
+ok 1 - a repository inside the repository is refused, because the tree does not cover its files
+  ---
+  duration_ms: 5996.131023
+  type: 'test'
+  ...
+# Subtest: a change of file mode counts even where git is told to ignore it
+ok 2 - a change of file mode counts even where git is told to ignore it
+  ---
+  duration_ms: 4204.896735
+  type: 'test'
+  ...
+# Subtest: attributes outside the tree are refused or ignored, because a filter in them can hide a change
+ok 3 - attributes outside the tree are refused or ignored, because a filter in them can hide a change
+  ---
+  duration_ms: 3503.422101
+  type: 'test'
+  ...
+# Subtest: a test removed by git sparse-checkout changes the tree
+ok 4 - a test removed by git sparse-checkout changes the tree
+  ---
+  duration_ms: 2689.498587
+  type: 'test'
+  ...
+# Subtest: a test edited under core.sparseCheckout changes the tree
+ok 5 - a test edited under core.sparseCheckout changes the tree
+  ---
+  duration_ms: 2522.495551
+  type: 'test'
+  ...
+# Subtest: a test edited under a worktree's own core.sparseCheckout changes the tree
+ok 6 - a test edited under a worktree's own core.sparseCheckout changes the tree
+  ---
+  duration_ms: 2504.895431
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: ident
+ok 7 - a file that git rewrites is refused: ident
+  ---
+  duration_ms: 568.936486
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: end of line
+ok 8 - a file that git rewrites is refused: end of line
+  ---
+  duration_ms: 540.115025
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: an encoding
+ok 9 - a file that git rewrites is refused: an encoding
+  ---
+  duration_ms: 535.922165
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: core.autocrlf
+ok 10 - a file that git rewrites is refused: core.autocrlf
+  ---
+  duration_ms: 575.008062
+  type: 'test'
+  ...
+# Subtest: a file that git rewrites is refused: a filter from the configuration
+ok 11 - a file that git rewrites is refused: a filter from the configuration
+  ---
+  duration_ms: 544.675307
+  type: 'test'
+  ...
+# Subtest: a tree with links, odd names and unused attributes is hashed as before
+ok 12 - a tree with links, odd names and unused attributes is hashed as before
+  ---
+  duration_ms: 2504.234425
+  type: 'test'
+  ...
+# Subtest: a link replaced by a file that holds its target changes the tree
+ok 13 - a link replaced by a file that holds its target changes the tree
+  ---
+  duration_ms: 2459.722625
+  type: 'test'
+  ...
+# Subtest: a second file whose name differs in case only changes the tree
+ok 14 - a second file whose name differs in case only changes the tree
+  ---
+  duration_ms: 2299.152643
+  type: 'test'
+  ...
+# Subtest: a name changed in case only changes the tree
+ok 15 - a name changed in case only changes the tree
+  ---
+  duration_ms: 2527.881662
+  type: 'test'
+  ...
+# Subtest: a commit that stands in for another changes the tree
+ok 16 - a commit that stands in for another changes the tree
+  ---
+  duration_ms: 3260.22476
+  type: 'test'
+  ...
+# Subtest: a run outside the tree that git is told to describe is refused
+ok 17 - a run outside the tree that git is told to describe is refused
+  ---
+  duration_ms: 2293.812244
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 39749.945017
+exit 0

@@ -1,0 +1,68 @@
+approval: review: earlier reject blocks for ever | tools/ledger/gate.ts | 'reviews.slice(position)' -> 'reviews' | not in the code any more
+fixes: unchecked off | tools/rules/files.ts | 'isCode && !checked.has(name) ?' -> 'false ?' | not in the code any more
+review-3: gate dirty tree | tools/ledger/gate.ts | 'if (tree !== readCommittedTree()) throw' -> 'if (false) throw' | not in the code any more
+fixes: any values | tools/rules/any.ts | 'if (has(type, ts.TypeFlags.Any)) {\n    if (!isBareYield' -> 'if (has(type, ts.TypeFlags.Any)) {\n    if (false && !isBareYield' | not in the code any more
+fixes: any: yield exception off | tools/rules/any.ts | '!isBareYield && ' -> '' | not in the code any more
+fixes: any: parameter exception for every argument | tools/rules/any.ts | 'return index < parameters.length && declaration.type.kind === ts.SyntaxKind.AnyKeyword' -> 'return true' | not in the code any more
+fixes: any: parameter exception off | tools/rules/any.ts | ' && !isGivenToAnyParameter(node, checker)' -> '' | not in the code any more
+fixes: any: new containers | tools/rules/any.ts | 'ts.isNewExpression(node) && isReference(type)' -> 'false && isReference(type)' | not in the code any more
+fixes: any: leak in return | tools/rules/any.ts | 'returnLeaks(actual, expected, checker, depth) ||' -> '' | not in the code any more
+fixes: any: library types compared | tools/rules/any.ts | 'if (isLibraryType(actual) && isLibraryType(expected)) return false;' -> '' | not in the code any more
+fixes: switch truncation | tools/rules/types.ts | ', ts.TypeFormatFlags.NoTruncation' -> '' | not in the code any more
+fixes: inline type specifiers are runtime | tools/rules/imports.ts | 'names.elements.length > 0 && names.elements.every((element) => element.isTypeOnly)' -> 'false' | not in the code any more
+fixes: one type specifier hides a runtime import | tools/rules/imports.ts | 'names.elements.every(' -> 'names.elements.some(' | not in the code any more
+fixes: constructor allowed | tools/rules/purity.ts | 'if (isConstructorAccess(node))' -> 'if (false)' | not in the code any more
+fixes: declare allowed | tools/rules/purity.ts | 'if (node.kind === ts.SyntaxKind.DeclareKeyword)' -> 'if (false)' | not in the code any more
+review-3: locals are globals | tools/rules/purity.ts | 'return declarations.every' -> 'return true || declarations.every' | not in the code any more
+review-3: context methods ignored | tools/rules/tests.ts | 'if (!ts.isFunctionDeclaration(declaration) && !isContext)' -> 'if (!ts.isFunctionDeclaration(declaration))' | not in the code any more
+fixes: cwd dependence | tools/rules/project.ts | 'host.getCurrentDirectory = () => root;' -> '' | not in the code any more
+fixes: gate changed tests | tools/ledger/gate.ts | 'if (changedTests.size > 0 && approval < 0)' -> 'if (false)' | not in the code any more
+fixes: gate ignores rejects | tools/ledger/gate.ts | 'if (rejection > approval)' -> 'if (false)' | not in the code any more
+fixes: gate: implementor approves | tools/ledger/gate.ts | ' && !implementors.has(entry.actor)' -> '' | not in the code any more
+review-3: ignored tracked files | tools/ledger/repository.ts | 'readGit(["-C", top, "read-tree", "HEAD"], index);' -> '' | not in the code any more
+fixes: gate: approval of another tree | tools/ledger/gate.ts | ' && entry.tree === tree && !impl' -> ' && !impl' | not in the code any more
+review-3: any: library types compared | tools/rules/any.ts | 'if (isLibraryType(actual, checker) && isLibraryType(expected, checker)) return false;' -> '' | not in the code any more
+review-2: any: parameter exception for every argument | tools/rules/any.ts | 'return declaration !== undefined && isWrittenAny(declaration);' -> 'return true;' | not in the code any more
+review-3: any: past the parameters is the last | tools/rules/any.ts | 'return index < signature.parameters.length || declaration.dotDotDotToken !== undefined ? declaration : undefined' -> 'return declaration' | not in the code any more
+rev survivor | tools/rules/any.ts | 'if (indexed !== undefined) return indexed;' -> '' | not in the code any more
+review-3: any: async loops ignored | tools/rules/any.ts | '/^__@(iterator|asyncIterator)@/' -> '/^__@iterator@/' | not in the code any more
+review-2: any: type parameter compared | tools/rules/any.ts | ' | ts.TypeFlags.TypeParameter' -> '' | not in the code any more
+review-2: any: expected any compared | tools/rules/any.ts | 'has(expected, ts.TypeFlags.Any | ' -> 'has(expected, ' | not in the code any more
+review-2: tree: gitlinks | tools/ledger/repository.ts | 'requireNoInnerRepository(readGit' -> '(() => 0)(); readGit(["version"]); void (readGit' | not in the code any more
+review-3: tree: gitlink modes | tools/ledger/repository.ts | 'startsWith("160000 ")' -> 'startsWith("xx ")' | not in the code any more
+rev ml | tools/ledger/repository.ts | '"core.fileMode=true", ' -> '' | not in the code any more
+review-3: tree: attributesFile | tools/ledger/repository.ts | ', "core.attributesFile=/dev/null"' -> '' | not in the code any more
+review-2: tree: fsmonitor | tools/ledger/repository.ts | '"core.fsmonitor=false", ' -> '' | not in the code any more
+review-3: tree: gitlinks seen from the current directory | tools/ledger/repository.ts | '["-C", top, "ls-files"' -> '["ls-files"' | not in the code any more
+review-3: tree: add from the current directory | tools/ledger/repository.ts | '["-C", top, "add", "-A"]' -> '["add", "-A", "."]' | not in the code any more
+rev ml | tools/ledger/repository.ts | '    requireNoInnerRepository(files);\n' -> '' | not in the code any more
+rev ml | tools/ledger/repository.ts | '"core.sparseCheckout=false", ' -> '' | not in the code any more
+rev ml | tools/ledger/repository.ts | '"core.symlinks=true", ' -> '' | not in the code any more
+rev ml | tools/ledger/repository.ts | '"core.ignoreCase=false", ' -> '' | not in the code any more
+rev ml | tools/ledger/repository.ts | '"core.useReplaceRefs=false", ' -> '' | not in the code any more
+rev ml | tools/ledger/repository.ts | '    requireStoredAsIs(top, files);\n' -> '' | not in the code any more
+review-3: r3 tree: read error not refused | tools/ledger/repository.ts | '    throw new Refusal(`${file} cannot be read' -> '    throw new Error(`${file} cannot be read' | not in the code any more
+review-3: r3 brand: any name | tools/rules/purity.ts | ' && parent.name === node' -> '' | not in the code any more
+review-3: r3 brand: any type operator | tools/rules/purity.ts | ' && parent.type.operator === ts.SyntaxKind.UniqueKeyword' -> '' | not in the code any more
+review-3: r3 brand: no type operator | tools/rules/purity.ts | 'ts.isTypeOperatorNode(parent.type) && parent.type.operator === ts.SyntaxKind.UniqueKeyword' -> 'true' | not in the code any more
+review-3: r3 tree: name from last tab | tools/ledger/repository.ts | 'line.slice(line.indexOf("\\t") + 1);\n    const [mode' -> 'line.slice(line.lastIndexOf("\\t") + 1);\n    const [mode' | not in the code any more
+review-4: r4 symbol keys | tools/rules/any.ts | 'name.startsWith("__@") ? checker.getESSymbolType() : checker' -> 'checker' | not in the code any more
+review-4: r4 index to property: both named | tools/rules/any.ts | 'actual.getProperty(property.name) === undefined && ' -> '' | not in the code any more
+review-4: r4 erased: method signature | tools/rules/purity.ts | 'ts.isMethodSignature(member) || ' -> '' | not in the code any more
+review-4: r4 erased: interface accessor | tools/rules/purity.ts | ' || ts.isInterfaceDeclaration(member.parent)' -> '' | not in the code any more
+review-4: r4 erased: class element test off | tools/rules/purity.ts | '  if (!ts.isClassElement(member)) return false;\n' -> '' | not in the code any more
+review-4: r4 hooks | tools/ledger/repository.ts | ', "core.hooksPath=/dev/null"' -> '' | not in the code any more
+rev ml | tools/ledger/repository.ts | ', "core.fsmonitor=false"' -> '' | not in the code any more
+rev ml | tools/ledger/repository.ts | 'fs.realpathSync(top)' -> 'top' | not in the code any more
+rev ml | tools/ledger/repository.ts | 'readGit(["-C", top, "add"' -> 'readGit(["add"' | not in the code any more
+rev ml | tools/ledger/repository.ts | '"--full-tree", ' -> '' | not in the code any more
+rev survivor | tools/rules/any.ts | 'index < signature.parameters.length || declaration.dotDotDotToken !== undefined ? declaration : undefined' -> 'declaration' | not in the code any more
+rev survivor | tools/rules/purity.ts | 'parent !== undefined && !ts.isStatement(parent)' -> 'parent !== undefined' | not in the code any more
+rev survivor | tools/rules/tests.ts | '.filter((type) => type.getCallSignatures().length === 0 && (type.flags & ts.TypeFlags.Object) !== 0)' -> '' | not in the code any more
+rev ml | tools/ledger/repository.ts | '"core.attributesFile=/dev/null", ' -> '' | not in the code any more
+rev ml | tools/ledger/repository.ts | '"core.hooksPath=/dev/null", ' -> '' | not in the code any more
+rev ml | tools/ledger/repository.ts | 'if (result.status !== 0) throw' -> 'if (false) throw' | not in the code any more
+rev ml | tools/ledger/repository.ts | '    readGit(["-C", top, "read-tree", "HEAD"], index); // keeps' -> '    // keeps' | not in the code any more
+rev ml | tools/ledger/store.ts | 'if (reading.ok === false' -> 'x' | not in the code any more
+rev ml | tools/ledger/gate.ts | 'if (tree !== readCommittedTree())' -> 'if (false)' | not in the code any more
+221 operator mutants do not type-check and were not run
