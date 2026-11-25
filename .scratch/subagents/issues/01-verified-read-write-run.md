@@ -197,7 +197,7 @@ Readings taken where the spec was silent:
 - **The assignment (task, scope, check) is in a private file**, 0600 in a 0700 directory, removed once nothing of the run is alive, before its ending is recorded; if that fails, the ending says so. Each field is bounded at admission; see the limits below.
 - Each journal segment starts its own hash chain; a chain across segments needs reading old ones (ticket 04). Session persistence (`--no-session` now) is also for 04.
 - The spec fixes `spawn` to `Promise<{id, reused}>`, so a refused assignment rejects, although CODE_STYLE asks for tagged unions; internally it is one. `wait` at `timeoutMs` resolves with current snapshots.
-- `tsconfig.json` now has `"lib": ["es2024"]` for `Promise.withResolvers` (in Node 22.19).
+- `tsconfig.json` now has a `lib` for `Promise.withResolvers` (in Node 22.19): the default one with es2024 for es2023. It was `["es2024"]` alone, without the DOM types; after main was merged in, six tests of `tools/rules.ts` failed for it, as their examples use `Response` and `WebAssembly` (also at the merge, e25fe79; main passes).
 - `npm run rules` rejected the `yield` statements of a typed `AsyncGenerator` as `any`. I had no way to type them, so the generator became a function returning an array.
 
 Not proven: descendants that leave the check's process group, and any of pi (ticket 03); power loss itself (fsync is observed at the system call interface, in process). An injectable clock is left to ticket 03, so the wall-limit test takes 17 s of real time.
