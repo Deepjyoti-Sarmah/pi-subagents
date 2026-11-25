@@ -175,7 +175,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
           const results = completed.get(fingerprint) ?? [];
           if (!results.some((item) => item.id === id)) results.push({ id, tree: snapshot.check.tree });
           completed.set(fingerprint, results);
-        });
+        }, () => {});
         await run.accepted;
         runs.set(id, run);
         return id;
