@@ -79,6 +79,14 @@ test("a blocked claim without more is blocked, never done", async (t) => {
   assert.equal(run?.claim?.summary, "no access");
 });
 
+test("a blocked claim is checked before it can end", async (t) => {
+  const lab = await createLab(t, () => ({ calls: [["finish", { status: "blocked", summary: "no access", evidence: "tried" }]] }));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(run?.claim?.status, "blocked");
+});
+
 test("cancel ends a run as cancelled, exactly once, and returns it ended", async (t) => {
   const lab = await createLab(t, () => ({ hang: true }));
   const announced: string[] = [];

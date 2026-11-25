@@ -140,7 +140,7 @@ function fromRunning(event: RunEvent, hasCheck: boolean, running: Extract<RunSta
 
 function claimed(claim: Claim, hasCheck: boolean, running: Extract<RunState, { phase: "running" }>): Step {
   const fact: Recorded = { type: "claimed", claim };
-  if (claim.status === "done" && hasCheck) {
+  if (hasCheck) {
     return { kind: "moved", state: { phase: "judging", claim, reminders: running.reminders, repairs: running.repairs }, fact, effects: [{ type: "end_wall_limit" }, { type: "judge" }] };
   }
   const ending: Ending = claim.status === "blocked"
