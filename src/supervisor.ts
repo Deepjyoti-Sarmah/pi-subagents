@@ -142,12 +142,13 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
 
   return {
     async spawn(given, { force = false } = {}) {
-      const key = liveKey(given);
+      const offered = structuredClone(given);
+      const key = liveKey(offered);
       const existing = liveAssignments.get(key);
       if (existing && !force) return { id: await existing, reused: true };
       let reusedFinished = false;
       const pending = Promise.resolve().then(async () => {
-        const admission = await admitAssignment(given, options.agents, resolveDirectory, compareToState);
+        const admission = await admitAssignment(offered, options.agents, resolveDirectory, compareToState);
         if (closing) throw new Error("the supervisor is closed");
         if (admission.kind === "refused") throw new Error(admission.reason);
         const fingerprint = resultKey(admission.assignment, admission.agent);
