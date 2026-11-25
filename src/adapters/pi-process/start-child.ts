@@ -18,13 +18,16 @@ export async function startChild(options: {
   env: Readonly<Record<string, string>>;
   identify(pid: number): Promise<ProcessIdentity>;
   startProcess: StartProcess;
+  requestLimit?: number;
 }): Promise<StartOutcome> {
   let gone = false;
   let kill = () => {};
   let pending: ((outcome: PromptOutcome) => void) | null = null;
+  let reportRequestEnded: (hasClaim: boolean) => void = () => {};
   let progress = nothingYet();
   let stderr = "";
   let excess: string | null = null;
+  let requests = 0;
   const settlePrompt = (outcome: PromptOutcome) => {
     pending?.(outcome);
     pending = null;
@@ -34,8 +37,11 @@ export async function startChild(options: {
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
     } else if (Value.Check(AssistantMessageEnded, record)) {
+      requests += 1;
       progress.stopReason = record.message.stopReason;
       progress.errorMessage = record.message.errorMessage ?? null;
+      reportRequestEnded(progress.claim !== null);
+      if (options.requestLimit !== undefined && requests >= options.requestLimit && progress.claim === null) kill();
     } else if (Value.Check(CommandRefused, record)) {
       settlePrompt({ kind: "refused", reason: `pi refused the prompt: ${record.error ?? "no reason given"}` });
     } else if (Value.Check(AgentSettled, record)) {
@@ -64,10 +70,11 @@ export async function startChild(options: {
     kind: "started",
     child: {
       identity,
-      prompt(message) {
+      prompt(message, requestEnded) {
         if (gone) return Promise.resolve({ kind: "died", reason: excess ?? `pi exited: ${stderr.trim().slice(-500)}` });
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
+        reportRequestEnded = requestEnded;
         pending = resolve;
         pi.write(JSON.stringify({ id: "prompt", type: "prompt", message }) + "\n");
         return promise;

@@ -58,7 +58,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   }
 
   async function handle(event: RunEvent): Promise<void> {
-    const step = transition(state, event, assignment.check !== undefined);
+    const step = transition(state, event, assignment.check !== undefined, assignment.limits?.requests);
     if (step.kind === "refused") {
       await needs.journal.append({ type: "event_refused", run: id, event: event.type, phase: state.phase });
       return;
@@ -143,7 +143,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
         : state.phase === "running" && state.findings.known === "claim"
           ? `You reported a blocker: ${state.findings.claim.summary}. Make another attempt to resolve it, or call finish with the concrete blocker and what you tried.`
         : "Continue the assignment. If you cannot complete it, explain the blocker and call finish.";
-    const outcome = await child.prompt(prompt);
+    const outcome = await child.prompt(prompt, (hasClaim) => post({ type: "request_ended", hasClaim }));
     switch (outcome.kind) {
       case "settled":
         return { type: "child_settled", claim: outcome.claim, stopReason: outcome.stopReason, errorMessage: outcome.errorMessage };

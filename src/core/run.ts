@@ -18,7 +18,7 @@ type FileRemoval = { privateFileRemovalFailure?: PrivateFileRemovalFailure };
 
 export type RunState =
   | { phase: "starting" }
-  | { phase: "running"; reminders: number; repairs: number; challenges: number; findings: Findings }
+  | { phase: "running"; reminders: number; repairs: number; challenges: number; requests: number; findings: Findings }
   | { phase: "judging"; claim: Claim; reminders: number; repairs: number; challenges: number }
   /** The check passed; the root must still be the tree it judged. */
   | { phase: "confirming"; claim: Claim; check: Passed }
@@ -29,6 +29,7 @@ export type RunEvent =
   | { type: "child_started"; process: ProcessIdentity }
   | { type: "child_unstartable"; reason: string }
   | { type: "child_settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null }
+  | { type: "request_ended"; hasClaim: boolean }
   | { type: "child_refused"; reason: string }
   | { type: "child_died"; reason: string }
   | { type: "judged"; check: CheckResult }
@@ -66,12 +67,12 @@ export const initial: { state: RunState; effects: readonly RunEffect[] } = {
   effects: [{ type: "start_child" }],
 };
 
-export function transition(state: RunState, event: RunEvent, hasCheck: boolean): Step {
+export function transition(state: RunState, event: RunEvent, hasCheck: boolean, requestBudget?: number): Step {
   switch (state.phase) {
     case "starting":
       return fromStarting(event);
     case "running":
-      return fromRunning(event, hasCheck, state);
+      return fromRunning(event, hasCheck, state, requestBudget);
     case "judging":
       return fromJudging(state, event);
     case "confirming":
@@ -101,7 +102,7 @@ function fromStarting(event: RunEvent): Step {
     case "child_started":
       return {
         kind: "moved",
-        state: { phase: "running", reminders: 0, repairs: 0, challenges: 0, findings: { known: "nothing" } },
+        state: { phase: "running", reminders: 0, repairs: 0, challenges: 0, requests: 0, findings: { known: "nothing" } },
         fact: { type: "child_started", process: event.process },
         effects: [{ type: "prompt_child" }],
       };
@@ -109,16 +110,24 @@ function fromStarting(event: RunEvent): Step {
       return end({ state: "failed", reason: `the child could not start: ${event.reason}` });
     case "stop_requested":
       return end(event.ending);
-    case "child_settled": case "child_refused": case "child_died": case "judged": case "tree_compared": case "released":
+    case "child_settled": case "request_ended": case "child_refused": case "child_died": case "judged": case "tree_compared": case "released":
       return refused;
     default:
       return event satisfies never;
   }
 }
 
-function fromRunning(event: RunEvent, hasCheck: boolean, running: Extract<RunState, { phase: "running" }>): Step {
+function fromRunning(event: RunEvent, hasCheck: boolean, running: Extract<RunState, { phase: "running" }>, requestBudget?: number): Step {
   const end = (ending: Ending) => stopping("running", running.findings, ending);
   switch (event.type) {
+    case "request_ended": {
+      const requests = running.requests + 1;
+      const hardLimit = requestBudget === undefined ? undefined : Math.ceil(requestBudget * 1.5) + 3;
+      if (hardLimit !== undefined && requests >= hardLimit && !event.hasClaim) {
+        return stopping("running", running.findings, { state: "failed", reason: `the request budget of ${requestBudget} was exhausted` });
+      }
+      return { kind: "moved", state: { ...running, requests }, fact: null, effects: [] };
+    }
     case "child_settled":
       if (event.claim) return claimed(event.claim, hasCheck, running);
       if (event.stopReason !== "error" && running.reminders < 3) {
@@ -164,7 +173,7 @@ function fromJudging(judging: Extract<RunState, { phase: "judging" }>, event: Ru
       return judged(judging, event.check);
     case "stop_requested":
       return stopping("judging", { known: "claim", claim }, event.ending);
-    case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died":
+    case "child_started": case "child_unstartable": case "child_settled": case "request_ended": case "child_refused": case "child_died":
     case "tree_compared": case "released":
       return refused;
     default:
@@ -217,7 +226,7 @@ function fromConfirming(claim: Claim, check: Passed, event: RunEvent): Step {
       return end(event.problem === null ? { state: "done" } : { state: "unverified", reason: event.problem });
     case "stop_requested":
       return end(event.ending);
-    case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died":
+    case "child_started": case "child_unstartable": case "child_settled": case "request_ended": case "child_refused": case "child_died":
     case "judged": case "released":
       return refused;
     default:

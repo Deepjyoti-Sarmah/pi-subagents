@@ -96,6 +96,17 @@ test("a blocked claim without a check gets two challenges before ending blocked"
   assert.equal(lab.provider.requests.length, 3);
 });
 
+test("a request budget warns, forces finish tools, then hard stops after three more requests", async (t) => {
+  const lab = await createLab(t, () => ({ calls: [["read", { path: "a.txt" }]] }));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ limits: { requests: 2 } }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.match(run?.reason ?? "", /request budget/);
+  assert.equal(lab.provider.requests.length, 6);
+  assert.match(lab.provider.requests[2]?.messages.map((message) => message.text).join("\n") ?? "", /soft request budget/);
+  for (const request of lab.provider.requests.slice(3)) assert.deepEqual(request.tools, ["finish"]);
+});
+
 test("cancel ends a run as cancelled, exactly once, and returns it ended", async (t) => {
   const lab = await createLab(t, () => ({ hang: true }));
   const announced: string[] = [];

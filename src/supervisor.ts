@@ -99,7 +99,10 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot): DrivenRun {
     const { task, root } = assignment;
     const privateFile = privateFiles.prepare(`${id}.json`);
-    const config: ChildConfig = { task, root, tools: agent.tools, scope: assignment.scope ?? ["."] };
+    const config: ChildConfig = {
+      task, root, tools: agent.tools, scope: assignment.scope ?? ["."],
+      ...(assignment.limits?.requests === undefined ? {} : { requestBudget: assignment.limits.requests }),
+    };
     return driveRun({
       id, assignment, agent, journal, announce,
       startChild: () => startWithPrivateFile(privateFile, JSON.stringify(config), (written) => startChild({
@@ -108,6 +111,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
         identify: identifyProcess,
         startProcess,
+        ...(assignment.limits?.requests === undefined ? {} : { requestLimit: Math.ceil(assignment.limits.requests * 1.5) + 3 }),
       })),
       removePrivateFile: privateFile.remove,
       judge: (signal) => judging.judge({ check: checkOf(assignment), root: accepted, name: id, signal }),
