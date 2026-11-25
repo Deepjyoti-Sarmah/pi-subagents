@@ -32,6 +32,48 @@ test("a check can write its frozen copy but cannot write the live root by absolu
   assert.equal(read(lab.root, "a.txt"), "old", "the live root changed during the check");
 });
 
+test("a check cannot write through git configuration, metadata links, bare repos or paths back to the live root", async (t) => {
+  const lab = await claiming(t);
+  execFileSync("git", ["init", "-q", lab.root]);
+  const gitDir = path.join(lab.root, ".git");
+  const external = path.join(lab.dir, "external");
+  const hooks = path.join(external, "hooks");
+  const includeFile = path.join(external, "included.config");
+  const moduleWorktree = path.join(external, "module-worktree");
+  const bareRepo = path.join(lab.dir, "bare.git");
+  fs.mkdirSync(hooks, { recursive: true });
+  fs.mkdirSync(moduleWorktree, { recursive: true });
+  fs.writeFileSync(path.join(hooks, "pre-commit"), "old");
+  fs.writeFileSync(includeFile, "old");
+  fs.writeFileSync(path.join(moduleWorktree, "file"), "old");
+  execFileSync("git", ["init", "--bare", "-q", bareRepo]);
+  execFileSync("git", ["-C", lab.root, "config", "--local", "core.hooksPath", hooks]);
+  execFileSync("git", ["-C", lab.root, "config", "--local", "--add", "include.path", includeFile]);
+  fs.writeFileSync(path.join(gitDir, "objects/info/alternates"), `${path.join(bareRepo, "objects")}\n`);
+  fs.symlinkSync(external, path.join(gitDir, "objects/escape"));
+  const moduleConfig = path.join(gitDir, "modules/child/config");
+  fs.mkdirSync(path.dirname(moduleConfig), { recursive: true });
+  fs.writeFileSync(moduleConfig, `[core]\n\tworktree = ${moduleWorktree}\n`);
+  const pathBackToRoot = path.join(lab.dir, "back-to-root");
+  fs.symlinkSync(lab.root, pathBackToRoot);
+  const outsideObject = path.join(external, "object");
+  fs.writeFileSync(outsideObject, "old");
+  const targets = [
+    path.join(lab.root, "a.txt"),
+    path.join(hooks, "pre-commit"),
+    includeFile,
+    path.join(gitDir, "objects/escape/object"),
+    path.join(moduleWorktree, "file"),
+    path.join(bareRepo, "HEAD"),
+    path.join(pathBackToRoot, "a.txt"),
+    outsideObject,
+  ];
+  const attempts = targets.map((target) => `if printf escaped > ${JSON.stringify(target)} 2>/dev/null; then exit 43; fi`).join("; ");
+  const run = await judged(lab, `printf frozen > check-control || exit 42; ${attempts}; exit 0`);
+  assert.equal(run.state, "done", "a filesystem escape remained writable by the check");
+  assert.equal(read(lab.root, "a.txt"), "old", "a Git path changed the live root");
+});
+
 test("git, run by a check, finds no repository above the frozen copy", async (t) => {
   const lab = await claiming(t);
   execFileSync("git", ["init", "-q", lab.dir]);
