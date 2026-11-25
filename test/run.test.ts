@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import { createLab, gate, read, within, writeThenFinish } from "./support/lab.ts";
 
@@ -42,6 +43,34 @@ test("with no check, a finished run is unverified", async (t) => {
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   assert.equal(run?.state, "unverified");
   assert.equal(run?.claim?.status, "done");
+});
+
+test("a checked assignment reuses its result while the checked tree is unchanged", async (t) => {
+  const lab = await createLab(t, writeThenFinish());
+  const assignment = lab.assignment({ check: { command: ["true"] } });
+  const first = await lab.supervisor.spawn(assignment);
+  const [finished] = await within(lab.supervisor.wait([first.id]), "wait");
+  assert.equal(finished?.state, "done");
+  const second = await lab.supervisor.spawn(assignment);
+  assert.deepEqual(second, { id: first.id, reused: true });
+  assert.equal(lab.provider.requests.length, 2);
+  fs.writeFileSync(`${lab.root}/a.txt`, "changed outside the run");
+  const changedTree = await lab.supervisor.spawn(assignment);
+  assert.notEqual(changedTree.id, first.id);
+  assert.equal(changedTree.reused, false);
+  await within(lab.supervisor.wait([changedTree.id]), "wait after tree change");
+  const forced = await lab.supervisor.spawn(assignment, { force: true });
+  assert.notEqual(forced.id, changedTree.id);
+  assert.equal(forced.reused, false);
+  await within(lab.supervisor.wait([forced.id]), "wait after force");
+  const changedCheck = await lab.supervisor.spawn(lab.assignment({ check: { command: ["true"], timeoutMs: 5000 } }));
+  assert.notEqual(changedCheck.id, forced.id);
+  assert.equal(changedCheck.reused, false);
+  await within(lab.supervisor.wait([changedCheck.id]), "wait after check change");
+  const changedLimits = await lab.supervisor.spawn(lab.assignment({ limits: { wallMs: 20_000 } }));
+  assert.notEqual(changedLimits.id, changedCheck.id);
+  assert.equal(changedLimits.reused, false);
+  await within(lab.supervisor.wait([changedLimits.id]), "wait after limit change");
 });
 
 test("the child's assignment is in its system prompt, word for word, not in the user prompt", async (t) => {

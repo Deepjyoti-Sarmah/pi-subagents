@@ -33,7 +33,7 @@ export type { RunSnapshot } from "./schema/run-snapshot.ts";
 
 export interface Supervisor {
   /** Resolves once the run is durably accepted, long before it ends. Rejects if the assignment is refused. */
-  spawn(assignment: Assignment): Promise<{ id: RunId; reused: boolean }>;
+  spawn(assignment: Assignment, options?: { force?: boolean }): Promise<{ id: RunId; reused: boolean }>;
   /** Resolves when all have ended, or at `timeoutMs` with what is known. Rejects when `signal` aborts. */
   wait(ids: readonly RunId[], options?: { signal?: AbortSignal; timeoutMs?: number }): Promise<RunSnapshot[]>;
   check(id: RunId): RunSnapshot;
@@ -78,6 +78,10 @@ function liveKey(assignment: Assignment): string {
   });
 }
 
+function resultKey(assignment: Assignment, agent: AgentType): string {
+  return stable({ assignment, agent });
+}
+
 export async function createSupervisor(options: SupervisorOptions): Promise<Supervisor> {
   const problem = problemWithAgents(options.agents);
   if (problem) throw new Error(problem);
@@ -96,6 +100,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   /** Runs that have not ended, including those not yet accepted. */
   const active = new Set<DrivenRun>();
   const liveAssignments = new Map<string, Promise<RunId>>();
+  const completed = new Map<string, { id: RunId; tree: string }[]>();
   const listeners = new Set<(snapshot: RunSnapshot) => void>();
   let closing: Promise<void> | null = null;
 
@@ -144,14 +149,25 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   }
 
   return {
-    async spawn(given) {
+    async spawn(given, { force = false } = {}) {
       const key = liveKey(given);
       const existing = liveAssignments.get(key);
-      if (existing) return { id: await existing, reused: true };
+      if (existing && !force) return { id: await existing, reused: true };
+      let reusedFinished = false;
       const pending = Promise.resolve().then(async () => {
         const admission = await admitAssignment(given, options.agents, resolveDirectory, compareToState);
         if (closing) throw new Error("the supervisor is closed");
         if (admission.kind === "refused") throw new Error(admission.reason);
+        const fingerprint = resultKey(admission.assignment, admission.agent);
+        if (!force && admission.assignment.check) {
+          const currentTree = await trees.identify(admission.root, new AbortController().signal).catch(() => null);
+          const previous = currentTree === null ? undefined : completed.get(fingerprint)?.find((item) => item.tree === currentTree);
+          if (previous) {
+            reusedFinished = true;
+            if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
+            return previous.id;
+          }
+        }
         const id = Value.Parse(RunId, randomUUID());
         const run = begin(id, admission.assignment, admission.agent, admission.root);
         active.add(run);
@@ -160,13 +176,20 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
           if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
         };
         run.ended.then(forget, forget);
+        run.ended.then(() => {
+          const snapshot = run.snapshot();
+          if (snapshot.state !== "done" || snapshot.check?.outcome !== "passed") return;
+          const results = completed.get(fingerprint) ?? [];
+          if (!results.some((item) => item.id === id)) results.push({ id, tree: snapshot.check.tree });
+          completed.set(fingerprint, results);
+        });
         await run.accepted;
         runs.set(id, run);
         return id;
       });
       liveAssignments.set(key, pending);
       try {
-        return { id: await pending, reused: false };
+        return { id: await pending, reused: reusedFinished };
       } catch (error) {
         if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
         throw error;
