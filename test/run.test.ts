@@ -86,15 +86,20 @@ test("a failed checked assignment is not reused as a result", async (t) => {
 });
 
 test("snapshot liveness advances while repeated tool results add no progress", async (t) => {
-  const lab = await createLab(t, (request) => request.n < 2
-    ? { calls: [["read", { path: "a.txt" }]] }
-    : { hang: true });
+  const lab = await createLab(t, (request) => {
+    switch (request.n) {
+      case 0: return { calls: [["read", { path: "a.txt" }]] };
+      case 1: return { calls: [["write", { path: "a.txt", content: "changed" }]] };
+      case 2: case 3: return { calls: [["read", { path: "a.txt" }]] };
+      default: return { hang: true };
+    }
+  });
   const { id } = await lab.supervisor.spawn(lab.assignment());
-  await within(lab.provider.arrived(2), "third provider request");
+  await within(lab.provider.arrived(4), "fifth provider request");
   const snapshot = lab.supervisor.check(id);
   assert.ok("liveness" in snapshot, "snapshot exposes separate liveness and progress counts");
   assert.ok(snapshot.liveness.activityCount > snapshot.liveness.progressCount);
-  assert.equal(snapshot.liveness.progressCount, 1);
+  assert.equal(snapshot.liveness.progressCount, 3);
   await lab.supervisor.cancel([id]);
 });
 
