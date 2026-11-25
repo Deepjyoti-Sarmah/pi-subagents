@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { fakePi } from "./support/fake-pi.ts";
 import { endings, journalFile, parseLines } from "./support/journal.ts";
 import { createLab, read, sh, until, within, writeThenFinish, type Lab } from "./support/lab.ts";
@@ -115,6 +120,77 @@ test("an explicitly allowed uncontained run is recorded", async (t) => {
   assert.match(read(journalFile(lab.stateDir)), /"type":"uncontained_allowed"/, "the opt-in was not durably recorded");
 });
 
+test("SIGKILL of the supervisor kills a child's escaped process descendant", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-parent-death-"));
+  const root = path.join(dir, "root");
+  const agentDir = path.join(dir, "agent");
+  const home = path.join(dir, "home");
+  const tmp = path.join(dir, "tmp");
+  const stateDir = path.join(dir, "state");
+  for (const folder of [root, agentDir, home, tmp]) fs.mkdirSync(folder);
+  fs.writeFileSync(path.join(root, "a.txt"), "old");
+  const pi = fakePi(t, `
+    spawn("/bin/sh", ["-c", "exec sleep 120"], {
+      detached: true,
+      env: { ...process.env, RUN_MARKER: process.cwd() },
+      stdio: "ignore",
+    });
+    fs.writeFileSync(process.cwd() + "/grandchild.started", "yes");`);
+  const entry = pathToFileURL(path.join(process.cwd(), "src/supervisor.ts")).href;
+  const script = path.join(dir, "supervisor.mjs");
+  fs.writeFileSync(script, `
+    import { createSupervisor } from ${JSON.stringify(entry)};
+    const supervisor = await createSupervisor({
+      stateDir: ${JSON.stringify(stateDir)},
+      agents: { writer: { model: "fake/fake", tools: ["read", "write", "edit", "ls"] } },
+      pi: ${JSON.stringify(pi)},
+      env: {
+        HOME: ${JSON.stringify(home)},
+        TMPDIR: ${JSON.stringify(tmp)},
+        PI_CODING_AGENT_DIR: ${JSON.stringify(agentDir)},
+        PI_OFFLINE: "1",
+        PI_TELEMETRY: "0",
+      },
+    });
+    await supervisor.spawn({ agent: "writer", task: "change a.txt", root: ${JSON.stringify(root)} });
+    process.stdout.write("READY\\n");
+  `);
+  const supervisorProcess = spawn(process.execPath, [script], {
+    cwd: process.cwd(),
+    env: {
+      PATH: process.env.PATH ?? "",
+      HOME: home,
+      USER: process.env.USER ?? "",
+      LOGNAME: process.env.LOGNAME ?? "",
+      SHELL: process.env.SHELL ?? "",
+      LANG: process.env.LANG ?? "",
+      TMPDIR: tmp,
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let stdout = "";
+  supervisorProcess.stdout?.on("data", (data: Buffer) => { stdout += data.toString("utf8"); });
+  const pid = supervisorProcess.pid;
+  const descendants = () => markedProcesses(root);
+  t.after(async () => {
+    if (pid !== undefined && supervisorProcess.exitCode === null && supervisorProcess.signalCode === null) {
+      try { process.kill(pid, "SIGKILL"); } catch { /* the supervisor exited */ }
+    }
+    for (const descendant of descendants()) {
+      try { process.kill(descendant, "SIGKILL"); } catch { /* the process has exited */ }
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  await until(() => stdout.includes("READY"), "supervisor startup");
+  await until(() => fs.existsSync(path.join(root, "grandchild.started")), "grandchild start marker");
+  await until(() => descendants().length > 0, "positive control: escaped grandchild is alive", 1000);
+  if (pid === undefined) throw new Error("the supervisor has no pid");
+  const exited = new Promise<void>((resolve) => supervisorProcess.once("exit", () => resolve()));
+  process.kill(pid, "SIGKILL");
+  await within(exited, "supervisor SIGKILL");
+  await until(() => descendants().length === 0, "supervisor death reaped child descendants", 1000);
+});
+
 test("cancelling an ended run changes nothing", async (t) => {
   const lab = await createLab(t, writeThenFinish());
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
@@ -135,3 +211,16 @@ test("pi that cannot start is failed with the reason", async (t) => {
   assert.equal(run?.state, "failed");
   assert.match(run?.reason ?? "", /could not start.*ENOENT/);
 });
+
+function markedProcesses(root: string): number[] {
+  const found: number[] = [];
+  for (const name of fs.readdirSync("/proc")) {
+    const pid = Number(name);
+    if (!Number.isInteger(pid) || pid === process.pid) continue;
+    const readProc = (file: string): string => {
+      try { return fs.readFileSync(`/proc/${pid}/${file}`, "utf8"); } catch { return ""; }
+    };
+    if (readProc("cmdline").replaceAll("\0", " ").includes("sleep 120") && readProc("environ").includes(`RUN_MARKER=${root}`)) found.push(pid);
+  }
+  return found;
+}
