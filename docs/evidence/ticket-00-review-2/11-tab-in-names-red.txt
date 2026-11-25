@@ -1,0 +1,119 @@
+$ node --test --test-timeout=120000 --test-reporter=tap test/tools/ledger-review.test.ts
+TAP version 13
+# Subtest: the gate reports a test changed between red and green and lets an independent approval accept it
+ok 1 - the gate reports a test changed between red and green and lets an independent approval accept it
+  ---
+  duration_ms: 12454.626489
+  type: 'test'
+  ...
+# Subtest: a second red cannot hide that a test was weakened after the first
+ok 2 - a second red cannot hide that a test was weakened after the first
+  ---
+  duration_ms: 2406.069784
+  type: 'test'
+  ...
+# Subtest: a deleted test is reported, an added test is not
+ok 3 - a deleted test is reported, an added test is not
+  ---
+  duration_ms: 3633.966909
+  type: 'test'
+  ...
+# Subtest: an approval counts only for the tree it ran on
+ok 4 - an approval counts only for the tree it ran on
+  ---
+  duration_ms: 3094.702344
+  type: 'test'
+  ...
+# Subtest: a rejecting review is recorded whatever its command did, and blocks until another actor approves
+ok 5 - a rejecting review is recorded whatever its command did, and blocks until another actor approves
+  ---
+  duration_ms: 12433.818115
+  type: 'test'
+  ...
+# Subtest: a rejection outlives the tree it was made on
+ok 6 - a rejection outlives the tree it was made on
+  ---
+  duration_ms: 5088.41775
+  type: 'test'
+  ...
+# Subtest: a review needs a verdict, an approval needs a passing command, and only reviews have verdicts
+ok 7 - a review needs a verdict, an approval needs a passing command, and only reviews have verdicts
+  ---
+  duration_ms: 2995.47803
+  type: 'test'
+  ...
+# Subtest: the gate refuses a ticket that nobody approved
+ok 8 - the gate refuses a ticket that nobody approved
+  ---
+  duration_ms: 2934.219693
+  type: 'test'
+  ...
+# Subtest: an approval of an earlier tree does not count, even when nothing else changed
+ok 9 - an approval of an earlier tree does not count, even when nothing else changed
+  ---
+  duration_ms: 3063.823506
+  type: 'test'
+  ...
+# Subtest: an approval of another ticket does not count
+ok 10 - an approval of another ticket does not count
+  ---
+  duration_ms: 3554.572448
+  type: 'test'
+  ...
+# Subtest: only the latest review of the tree counts, whoever made the others
+ok 11 - only the latest review of the tree counts, whoever made the others
+  ---
+  duration_ms: 6766.666322
+  type: 'test'
+  ...
+# Subtest: a red or a green makes its actor an implementor, even when recorded after the approval
+ok 12 - a red or a green makes its actor an implementor, even when recorded after the approval
+  ---
+  duration_ms: 5950.65137
+  type: 'test'
+  ...
+# Subtest: a reviewer's own mutants, reproductions and work on other tickets do not disqualify it
+ok 13 - a reviewer's own mutants, reproductions and work on other tickets do not disqualify it
+  ---
+  duration_ms: 4439.348806
+  type: 'test'
+  ...
+# Subtest: test files whose names share everything before a tab are told apart
+not ok 14 - test files whose names share everything before a tab are told apart
+  ---
+  duration_ms: 1726.09571
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-review.test.ts:178:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /changed between red and green: test\/a\tb$/m. Input:
+    
+    'changed between red and green: test/a\nrefused: no review of this tree\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    changed between red and green: test/a
+    refused: no review of this tree
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-review.test.ts:187:10)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 13
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 70740.60383
+exit 1

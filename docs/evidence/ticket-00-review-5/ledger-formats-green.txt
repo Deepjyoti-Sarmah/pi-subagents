@@ -1,0 +1,66 @@
+$ node --test --test-reporter=tap test/tools/ledger-formats.test.ts   (working tree on 639f401)
+TAP version 13
+# Subtest: entries in the old format stay readable and can be followed by new ones
+ok 1 - entries in the old format stay readable and can be followed by new ones
+  ---
+  duration_ms: 1756.470564
+  type: 'test'
+  ...
+# Subtest: an old-format entry after a new one is refused, because the old tool accepted typed-in entries
+ok 2 - an old-format entry after a new one is refused, because the old tool accepted typed-in entries
+  ---
+  duration_ms: 1774.619644
+  type: 'test'
+  ...
+# Subtest: an old-format red needs an independent approval and an old-format green never counts
+ok 3 - an old-format red needs an independent approval and an old-format green never counts
+  ---
+  duration_ms: 4666.989341
+  type: 'test'
+  ...
+# Subtest: a line that is not written exactly as the tool writes it is refused, in both formats
+ok 4 - a line that is not written exactly as the tool writes it is refused, in both formats
+  ---
+  duration_ms: 11131.811684
+  type: 'test'
+  ...
+# Subtest: an unknown property is refused, in both formats
+ok 5 - an unknown property is refused, in both formats
+  ---
+  duration_ms: 2513.362161
+  type: 'test'
+  ...
+# Subtest: an old-format red or green makes its actor an implementor
+ok 6 - an old-format red or green makes its actor an implementor
+  ---
+  duration_ms: 7499.279578
+  type: 'test'
+  ...
+# Subtest: an old-format entry whose output is missing or altered is refused
+ok 7 - an old-format entry whose output is missing or altered is refused
+  ---
+  duration_ms: 1189.38198
+  type: 'test'
+  ...
+# Subtest: an entry with a value outside its format is refused even when its hash is right
+ok 8 - an entry with a value outside its format is refused even when its hash is right
+  ---
+  duration_ms: 4021.672782
+  type: 'test'
+  ...
+# Subtest: a stored list of test files that is not one is refused
+ok 9 - a stored list of test files that is not one is refused
+  ---
+  duration_ms: 8359.202911
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43076.7854
+exit 0

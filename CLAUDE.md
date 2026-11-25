@@ -7,7 +7,7 @@ This runs in production and at scale. Prefer boring, small and provable.
 ## Rules
 - TypeScript run directly by Node (type stripping): erasable syntax only, explicit `.ts` imports, no added runtime dependencies, no `any` anywhere.
 - TDD, one vertical slice at a time: write the test, run it, SEE IT FAIL for the right reason, then implement. Record every red, green and mutant run with `tools/ledger.ts`; typed-in output is not evidence.
-- Test only at the two seams in the spec. Run the real pi binary; fake only the model provider and the clock. Never mock our own modules.
+- Test only at the seams: S1 and S2 in the spec are the product's, and S3 is the command line of the tools (`TESTING.md`). Run the real pi binary; fake only the model provider and the clock. Never mock our own modules.
 - Tests never call a real model, never read `~/.pi/agent/auth.json`, and never write outside a temp directory or this repo. Every test child gets its own `PI_CODING_AGENT_DIR`.
 - Kill only processes you started, by pid. Never `pkill`/`killall` by name. Never touch `~/Documents/Assigment` or `~/.pi`.
 - No fixed sleeps as assertions: wait for an event with a deadline.

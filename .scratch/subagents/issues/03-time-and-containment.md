@@ -14,8 +14,8 @@
 - [ ] SIGKILL of the supervisor leaves no child or descendant
 - [ ] filesystem containment: a check sees the live root and the real git directories read-only or not at all. Proved against each way back that a copy alone leaves open: the root's absolute path; hooksPath, include.path and alternates; symlinks inside `.git` that leave the root; absolute core.worktree in `.git/modules/*`; bare repositories; links and directories outside that lead back
 - [ ] if containment is unavailable, spawn refuses unless explicitly allowed, and records that
-- [ ] compaction starts above min(150000, window - 16384) for 128K, 272K and 500K windows, and not below; the run continues; the assignment stays verbatim; a failed compaction ends with a reason; a model change mid-run keeps the threshold correct
-- [ ] mutants: fixed reserveTokens; assignment in the user prompt; one shared deadline; no suspend handling; kill only the direct child
+- [ ] when pi compacts a child, the run continues and the assignment stays verbatim; a failed compaction ends with a reason
+- [ ] mutants: assignment in the user prompt; one shared deadline; no suspend handling; kill only the direct child
 
 ## Evidence
 

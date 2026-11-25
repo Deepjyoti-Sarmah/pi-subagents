@@ -1,0 +1,294 @@
+TAP version 13
+# Subtest: a hook configured by the repository cannot drop a file from the tree
+ok 1 - a hook configured by the repository cannot drop a file from the tree
+  ---
+  duration_ms: 4311.532511
+  type: 'test'
+  ...
+# Subtest: a hook configured by the worktree cannot drop a file from the tree
+ok 2 - a hook configured by the worktree cannot drop a file from the tree
+  ---
+  duration_ms: 4154.477577
+  type: 'test'
+  ...
+# Subtest: a hook configured by an included file cannot drop a file from the tree
+ok 3 - a hook configured by an included file cannot drop a file from the tree
+  ---
+  duration_ms: 4084.98388
+  type: 'test'
+  ...
+# Subtest: a hook configured by the user cannot drop a file from the tree
+ok 4 - a hook configured by the user cannot drop a file from the tree
+  ---
+  duration_ms: 4224.884896
+  type: 'test'
+  ...
+# Subtest: a hook configured by the system cannot drop a file from the tree
+ok 5 - a hook configured by the system cannot drop a file from the tree
+  ---
+  duration_ms: 4184.132078
+  type: 'test'
+  ...
+# Subtest: a filter program does not run, and a file that names one is refused
+ok 6 - a filter program does not run, and a file that names one is refused
+  ---
+  duration_ms: 1456.163361
+  type: 'test'
+  ...
+# Subtest: the tree is the real one under core.splitIndex and index.skipHash
+ok 7 - the tree is the real one under core.splitIndex and index.skipHash
+  ---
+  duration_ms: 4140.052909
+  type: 'test'
+  ...
+# Subtest: the empty commit that git makes under core.splitIndex and index.skipHash does not pass
+ok 8 - the empty commit that git makes under core.splitIndex and index.skipHash does not pass
+  ---
+  duration_ms: 3327.89912
+  type: 'test'
+  ...
+# Subtest: the tree is the real one under core.splitIndex and feature.manyFiles
+ok 9 - the tree is the real one under core.splitIndex and feature.manyFiles
+  ---
+  duration_ms: 4183.449549
+  type: 'test'
+  ...
+# Subtest: the empty commit that git makes under core.splitIndex and feature.manyFiles does not pass
+ok 10 - the empty commit that git makes under core.splitIndex and feature.manyFiles does not pass
+  ---
+  duration_ms: 3420.371488
+  type: 'test'
+  ...
+# Subtest: a tree that does not hold the files that were added is refused
+ok 11 - a tree that does not hold the files that were added is refused
+  ---
+  duration_ms: 4340.485496
+  type: 'test'
+  ...
+# Subtest: a tree with one more file is refused
+ok 12 - a tree with one more file is refused
+  ---
+  duration_ms: 2542.266648
+  type: 'test'
+  ...
+# Subtest: a tree with another file in place of one is refused
+ok 13 - a tree with another file in place of one is refused
+  ---
+  duration_ms: 2592.509711
+  type: 'test'
+  ...
+# Subtest: an answer of a git command that failed is not used
+ok 14 - an answer of a git command that failed is not used
+  ---
+  duration_ms: 4118.028291
+  type: 'test'
+  ...
+# Subtest: a setting that git cannot read as a path is refused
+ok 15 - a setting that git cannot read as a path is refused
+  ---
+  duration_ms: 626.414331
+  type: 'test'
+  ...
+# Subtest: a tree without files is refused
+ok 16 - a tree without files is refused
+  ---
+  duration_ms: 3985.918484
+  type: 'test'
+  ...
+# Subtest: a commit graph cannot give a commit another tree
+ok 17 - a commit graph cannot give a commit another tree
+  ---
+  duration_ms: 4323.386797
+  type: 'test'
+  ...
+# Subtest: the user's own attributes are ignored
+ok 18 - the user's own attributes are ignored
+  ---
+  duration_ms: 3307.998942
+  type: 'test'
+  ...
+# Subtest: the system's attributes are ignored
+ok 19 - the system's attributes are ignored
+  ---
+  duration_ms: 4118.438609
+  type: 'test'
+  ...
+# Subtest: a filter attribute that names no filter is accepted
+ok 20 - a filter attribute that names no filter is accepted
+  ---
+  duration_ms: 838.995517
+  type: 'test'
+  ...
+# Subtest: a repository without an exclude file is hashed
+ok 21 - a repository without an exclude file is hashed
+  ---
+  duration_ms: 836.263812
+  type: 'test'
+  ...
+# Subtest: no private directory is left behind, whether or not the run is refused
+ok 22 - no private directory is left behind, whether or not the run is refused
+  ---
+  duration_ms: 1525.930941
+  type: 'test'
+  ...
+# Subtest: a tracked directory that cannot be listed is refused among ignored files too
+ok 23 - a tracked directory that cannot be listed is refused among ignored files too
+  ---
+  duration_ms: 1494.19302
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a file in a directory that cannot be listed
+ok 24 - what git cannot add is refused: a file in a directory that cannot be listed
+  ---
+  duration_ms: 4572.318509
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a tracked directory that cannot be listed
+ok 25 - what git cannot add is refused: a tracked directory that cannot be listed
+  ---
+  duration_ms: 4584.11551
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a directory named .git
+ok 26 - what git cannot add is refused: a directory named .git
+  ---
+  duration_ms: 4740.891208
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a file named .git
+ok 27 - what git cannot add is refused: a file named .git
+  ---
+  duration_ms: 4778.638997
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a named pipe
+ok 28 - what git cannot add is refused: a named pipe
+  ---
+  duration_ms: 4621.654582
+  type: 'test'
+  ...
+# Subtest: what info/exclude ignores is outside the tree, whatever it is
+ok 29 - what info/exclude ignores is outside the tree, whatever it is
+  ---
+  duration_ms: 4699.580212
+  type: 'test'
+  ...
+# Subtest: what core.excludesFile ignores is outside the tree, whatever it is
+ok 30 - what core.excludesFile ignores is outside the tree, whatever it is
+  ---
+  duration_ms: 4785.319263
+  type: 'test'
+  ...
+# Subtest: what the user's ignore file ignores is outside the tree, whatever it is
+ok 31 - what the user's ignore file ignores is outside the tree, whatever it is
+  ---
+  duration_ms: 4872.652676
+  type: 'test'
+  ...
+# Subtest: an ignored pipe, and a tracked file among ignored ones, do not stop a run
+ok 32 - an ignored pipe, and a tracked file among ignored ones, do not stop a run
+  ---
+  duration_ms: 4183.025953
+  type: 'test'
+  ...
+# Subtest: a directory whose name ends in white space keeps its name
+ok 33 - a directory whose name ends in white space keeps its name
+  ---
+  duration_ms: 1703.785992
+  type: 'test'
+  ...
+# Subtest: a run from a directory below the top lists every test file
+ok 34 - a run from a directory below the top lists every test file
+  ---
+  duration_ms: 881.906639
+  type: 'test'
+  ...
+# Subtest: a ledger that cannot be written is refused without a stack trace
+ok 35 - a ledger that cannot be written is refused without a stack trace
+  ---
+  duration_ms: 4265.642448
+  type: 'test'
+  ...
+# Subtest: a ledger that is a directory is refused without a stack trace
+ok 36 - a ledger that is a directory is refused without a stack trace
+  ---
+  duration_ms: 3839.925666
+  type: 'test'
+  ...
+# Subtest: an unknown option is refused without a stack trace
+ok 37 - an unknown option is refused without a stack trace
+  ---
+  duration_ms: 3996.74234
+  type: 'test'
+  ...
+# Subtest: an option without its value is refused without a stack trace
+ok 38 - an option without its value is refused without a stack trace
+  ---
+  duration_ms: 3780.851464
+  type: 'test'
+  ...
+# Subtest: a fault of the tool without a code is not shown as a refusal
+not ok 39 - a fault of the tool without a code is not shown as a refusal
+  ---
+  duration_ms: 3849.547769
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-hidden.test.ts:388:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /refused:/. Input:
+    
+    'refused: ledger is broken: entry 1 is malformed\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    refused: ledger is broken: entry 1 is malformed
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-hidden.test.ts:395:12)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a fault of the tool with a code is not shown as a refusal
+not ok 40 - a fault of the tool with a code is not shown as a refusal
+  ---
+  duration_ms: 3757.901985
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-hidden.test.ts:388:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /refused:/. Input:
+    
+    'refused: ledger is broken: entry 1 is malformed\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    refused: ledger is broken: entry 1 is malformed
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-hidden.test.ts:395:12)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 38
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 140331.120195

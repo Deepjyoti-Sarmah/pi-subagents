@@ -1,42 +1,9 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { test, type TestContext } from "node:test";
-
-const LEDGER = path.resolve(import.meta.dirname, "../../tools/ledger.ts");
-
-function createRepository(t: TestContext): string {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-test-"));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const git = (...args: string[]) => {
-    const result = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd: directory, encoding: "utf8" });
-    assert.equal(result.status, 0, result.stderr);
-  };
-  git("init", "-q", "-b", "main");
-  fs.writeFileSync(path.join(directory, "code.txt"), "one");
-  git("add", "-A");
-  git("commit", "-qm", "base");
-  return directory;
-}
-
-function runLedger(cwd: string, ...args: string[]) {
-  const result = spawnSync(process.execPath, [LEDGER, ...args], { cwd, encoding: "utf8" });
-  return { status: result.status, output: result.stdout + result.stderr };
-}
-
-function record(cwd: string, kind: string, shell: string, ...options: string[]) {
-  return runLedger(cwd, "run", "--actor", "a1", "--ticket", "01", "--kind", kind, "--label", "c1", ...options, "--", "sh", "-c", shell);
-}
-
-/** A crash is not a refusal. */
-function assertRefused(result: { status: number | null; output: string }): void {
-  assert.match(result.output, /^refused: /m);
-  assert.equal(result.status, 1);
-}
-
-const ledgerFile = (cwd: string) => path.join(cwd, ".git", "evidence", "ledger.jsonl");
+import { test } from "node:test";
+import { LEDGER, approveThenGate, assertRefused, commit, createRepository, ledgerFile, record, runLedger } from "../support/ledger.ts";
 
 test("a red run is accepted when the command fails for the stated reason", (t) => {
   const repo = createRepository(t);
@@ -111,10 +78,11 @@ test("concurrent writers lose and corrupt nothing", async (t) => {
 test("the gate needs a red, then a green of the same command on changed code", (t) => {
   const repo = createRepository(t);
   const check = "grep -q fixed code.txt || { echo not fixed; exit 1; }";
-  const gate = () => runLedger(repo, "gate", "--ticket", "01");
+  const gate = () => approveThenGate(repo);
   assert.equal(record(repo, "red", check, "--expect", "not fixed").status, 0);
   assertRefused(gate());
   fs.writeFileSync(path.join(repo, "code.txt"), "fixed");
+  commit(repo);
   assert.equal(record(repo, "green", "true").status, 0);
   assertRefused(gate());
   assert.equal(record(repo, "green", check).status, 0);
@@ -124,7 +92,7 @@ test("the gate needs a red, then a green of the same command on changed code", (
 test("the gate refuses a green that never had a red", (t) => {
   const repo = createRepository(t);
   assert.equal(record(repo, "green", "true").status, 0);
-  assertRefused(runLedger(repo, "gate", "--ticket", "01"));
+  assertRefused(approveThenGate(repo));
 });
 
 test("stored command output that was altered is detected", (t) => {
@@ -152,7 +120,7 @@ test("the gate refuses a test that turned green without any code change", (t) =>
   const flaky = "test -f .git/ran || { touch .git/ran; echo unlucky; exit 1; }";
   assert.equal(record(repo, "red", flaky, "--expect", "unlucky").status, 0);
   assert.equal(record(repo, "green", flaky).status, 0);
-  assertRefused(runLedger(repo, "gate", "--ticket", "01"));
+  assertRefused(approveThenGate(repo));
 });
 
 test("a run that changes the code it describes is refused", (t) => {

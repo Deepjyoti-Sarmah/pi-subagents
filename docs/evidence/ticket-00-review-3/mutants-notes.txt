@@ -1,0 +1,5 @@
+mutants-1.txt: full run, 379 of 390 caught. The tools did not change after it; four tests were added or extended.
+mutants-2.txt: the four survivors those tests are for, all caught. The other seven survivors:
+- five are explained in ../ticket-00-review-2/mutants-notes.txt.
+- r3 tree: read error not refused: git has already read every file, so this needs a file changed during the hash; no test. Either way the run fails.
+- r3 not a call argument: the callee itself is the only such child; if it is any, its signature has no parameters.

@@ -1,0 +1,11 @@
+# fixed ledger on a read-only copy of the shared ledger
+$ ledger.ts verify
+ledger ok: 8 entries
+exit 0
+$ ledger.ts verify --contains 0b1a952bb97caa30c8aaa44eb2227cc7137240f90a7b3aa7d3a5dbb986e3a4be
+ledger ok: 8 entries
+exit 0
+$ ledger.ts verify --contains (64 zeros); control, must be refused
+refused: a previously saved head is missing: entries were removed or rewritten
+exit 1
+every file of the copy is byte-identical afterwards

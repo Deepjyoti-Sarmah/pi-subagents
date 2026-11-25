@@ -1,0 +1,46 @@
+INVALID as a red: the test failed at its own control (git rev-parse HEAD^{tree} does not read the commit graph), not at the gate.
+The control now uses git log --format=%T, which does. See replay-639f401/ledger-hidden.txt for what 639f401 does with the corrected test.
+$ node --test --test-timeout=120000 --test-reporter=tap --test-name-pattern=commit graph|own attributes test/tools/ledger-hidden.test.ts
+TAP version 13
+# Subtest: a commit graph cannot give a commit another tree
+not ok 1 - a commit graph cannot give a commit another tree
+  ---
+  duration_ms: 2700.397426
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-hidden.test.ts:147:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'b8861ca794f642149ae8c944abe7de98b2f6fae9'
+    - 'f8c71a6402a17656114c8826a48753b0a4ee86a3'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'f8c71a6402a17656114c8826a48753b0a4ee86a3'
+  actual: 'b8861ca794f642149ae8c944abe7de98b2f6fae9'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-hidden.test.ts:162:10)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.start (node:internal/test_runner/test:1015:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: the user's own attributes are ignored
+ok 2 - the user's own attributes are ignored
+  ---
+  duration_ms: 3609.664332
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6656.894925
+exit 1

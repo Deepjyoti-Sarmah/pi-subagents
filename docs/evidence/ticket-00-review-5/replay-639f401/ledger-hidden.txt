@@ -1,0 +1,866 @@
+REPLAY, not test-first: tests of 849db26 against tools/ of 639f401, run after the fix
+TAP version 13
+# Subtest: a hook configured by the repository cannot drop a file from the tree
+not ok 1 - a hook configured by the repository cannot drop a file from the tree
+  ---
+  duration_ms: 2820.611478
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:77:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    assertGateRefuses (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:48:3)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:83:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.start (node:internal/test_runner/test:1015:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: a hook configured by the worktree cannot drop a file from the tree
+not ok 2 - a hook configured by the worktree cannot drop a file from the tree
+  ---
+  duration_ms: 2454.289475
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:77:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    assertGateRefuses (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:48:3)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:83:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: a hook configured by an included file cannot drop a file from the tree
+not ok 3 - a hook configured by an included file cannot drop a file from the tree
+  ---
+  duration_ms: 2479.280642
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:77:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    assertGateRefuses (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:48:3)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:83:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a hook configured by the user cannot drop a file from the tree
+not ok 4 - a hook configured by the user cannot drop a file from the tree
+  ---
+  duration_ms: 2393.095566
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:77:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /the working tree differs from the commit/. Input:
+    
+    "refused: git -C /tmp/ledger-test-RkeQgn read-tree HEAD failed: fatal: 'hook.any name.command' must be configured or 'hook.any name.event' must be removed; aborting.\n" +
+      '\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    refused: git -C /tmp/ledger-test-RkeQgn read-tree HEAD failed: fatal: 'hook.any name.command' must be configured or 'hook.any name.event' must be removed; aborting.
+    
+    
+  operator: 'match'
+  stack: |-
+    assertGateRefuses (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:49:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:83:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a filter program does not run, and a file that names one is refused
+not ok 5 - a filter program does not run, and a file that names one is refused
+  ---
+  duration_ms: 550.548878
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:88:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ledger entry 1 8b2b9deee1521a302dd9e5e5f47533043476451259aaea627688ef71dc01ea16\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ledger entry 1 8b2b9deee1521a302dd9e5e5f47533043476451259aaea627688ef71dc01ea16
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:94:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: the tree is the real one under core.splitIndex and index.skipHash
+not ok 6 - the tree is the real one under core.splitIndex and index.skipHash
+  ---
+  duration_ms: 2025.552283
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:109:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    refused: the working tree differs from the commit, so it is not what would be merged
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    assertPasses (file://SCRATCH/old/test/support/ledger.ts:65:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:113:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: the empty commit that git makes under core.splitIndex and index.skipHash does not pass
+not ok 7 - the empty commit that git makes under core.splitIndex and index.skipHash does not pass
+  ---
+  duration_ms: 2056.002437
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:119:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /the working tree differs from the commit/. Input:
+    
+    'refused: c1: no earlier red of the same command in the same directory on a different tree\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    refused: c1: no earlier red of the same command in the same directory on a different tree
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:126:12)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: the tree is the real one under core.splitIndex and feature.manyFiles
+not ok 8 - the tree is the real one under core.splitIndex and feature.manyFiles
+  ---
+  duration_ms: 1976.812077
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:109:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    refused: the working tree differs from the commit, so it is not what would be merged
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    assertPasses (file://SCRATCH/old/test/support/ledger.ts:65:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:113:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: the empty commit that git makes under core.splitIndex and feature.manyFiles does not pass
+not ok 9 - the empty commit that git makes under core.splitIndex and feature.manyFiles does not pass
+  ---
+  duration_ms: 1990.130775
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:119:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /the working tree differs from the commit/. Input:
+    
+    'refused: c1: no earlier red of the same command in the same directory on a different tree\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    refused: c1: no earlier red of the same command in the same directory on a different tree
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:126:12)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a tree that does not hold the files that were added is refused
+not ok 10 - a tree that does not hold the files that were added is refused
+  ---
+  duration_ms: 2503.877463
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:138:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /does not hold the files/. Input:
+    
+    'refused: the working tree differs from the commit, so it is not what would be merged\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    refused: the working tree differs from the commit, so it is not what would be merged
+    
+  operator: 'match'
+  stack: |-
+    assertGateRefuses (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:49:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:142:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a tree without files is refused
+not ok 11 - a tree without files is refused
+  ---
+  duration_ms: 2607.613002
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:145:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ledger entry 4 197a2235881fa630e24e54d80c99dbc049b6fed866fe519c3f9e8e7902bfe53d\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ledger entry 4 197a2235881fa630e24e54d80c99dbc049b6fed866fe519c3f9e8e7902bfe53d
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:151:3)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a commit graph cannot give a commit another tree
+ok 12 - a commit graph cannot give a commit another tree
+  ---
+  duration_ms: 2598.280073
+  type: 'test'
+  ...
+# Subtest: the user's own attributes are ignored
+ok 13 - the user's own attributes are ignored
+  ---
+  duration_ms: 1978.510114
+  type: 'test'
+  ...
+# Subtest: what git cannot add is refused: a file in a directory that cannot be listed
+not ok 14 - what git cannot add is refused: a file in a directory that cannot be listed
+  ---
+  duration_ms: 2446.600917
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:200:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree 4a417fd50d9db28938764285519e25454a47581f, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree 4a417fd50d9db28938764285519e25454a47581f, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    assertGateRefuses (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:48:3)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:208:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: what git cannot add is refused: a tracked directory that cannot be listed
+not ok 15 - what git cannot add is refused: a tracked directory that cannot be listed
+  ---
+  duration_ms: 2494.22109
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:200:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree 4a417fd50d9db28938764285519e25454a47581f, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree 4a417fd50d9db28938764285519e25454a47581f, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    assertGateRefuses (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:48:3)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:208:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: what git cannot add is refused: a directory named .git
+not ok 16 - what git cannot add is refused: a directory named .git
+  ---
+  duration_ms: 2517.933587
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:200:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree 4a417fd50d9db28938764285519e25454a47581f, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree 4a417fd50d9db28938764285519e25454a47581f, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    assertGateRefuses (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:48:3)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:208:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: what git cannot add is refused: a file named .git
+not ok 17 - what git cannot add is refused: a file named .git
+  ---
+  duration_ms: 2535.575949
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:200:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree 4a417fd50d9db28938764285519e25454a47581f, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree 4a417fd50d9db28938764285519e25454a47581f, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    assertGateRefuses (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:48:3)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:208:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: what git cannot add is refused: a named pipe
+not ok 18 - what git cannot add is refused: a named pipe
+  ---
+  duration_ms: 2471.382172
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:200:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree 4a417fd50d9db28938764285519e25454a47581f, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree 4a417fd50d9db28938764285519e25454a47581f, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    assertGateRefuses (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:48:3)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:208:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: what info/exclude ignores is outside the tree, whatever it is
+not ok 19 - what info/exclude ignores is outside the tree, whatever it is
+  ---
+  duration_ms: 2465.825123
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:228:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:235:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: what core.excludesFile ignores is outside the tree, whatever it is
+not ok 20 - what core.excludesFile ignores is outside the tree, whatever it is
+  ---
+  duration_ms: 2434.071325
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:228:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:235:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: what the user's ignore file ignores is outside the tree, whatever it is
+not ok 21 - what the user's ignore file ignores is outside the tree, whatever it is
+  ---
+  duration_ms: 2422.574975
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:228:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9, and an independent approval
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:235:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: an ignored pipe, and a tracked file among ignored ones, do not stop a run
+ok 22 - an ignored pipe, and a tracked file among ignored ones, do not stop a run
+  ---
+  duration_ms: 2418.885046
+  type: 'test'
+  ...
+# Subtest: a directory whose name ends in white space keeps its name
+not ok 23 - a directory whose name ends in white space keeps its name
+  ---
+  duration_ms: 396.649826
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:256:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Error: ENOENT: no such file or directory, lstat '/tmp/ledger-aside-rfPT99/repo'
+        at Object.realpathSync (node:fs:2775:29)
+        at readTop (file://SCRATCH/old/tools/ledger/repository.ts:65:33)
+        at hashWorkingTree (file://SCRATCH/old/tools/ledger/repository.ts:76:17)
+        at describeSubject (file://SCRATCH/old/tools/ledger/repository.ts:89:58)
+        at recordRun (file://SCRATCH/old/tools/ledger/record.ts:83:19)
+        at runSubcommand (file://SCRATCH/old/tools/ledger.ts:27:24)
+        at file://SCRATCH/old/tools/ledger.ts:36:3
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+      errno: -2,
+      code: 'ENOENT',
+      syscall: 'lstat',
+      path: '/tmp/ledger-aside-rfPT99/repo'
+    }
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    Object.realpathSync (node:fs:2775:29)
+    readTop (file://SCRATCH/old/tools/ledger/repository.ts:65:33)
+    hashWorkingTree (file://SCRATCH/old/tools/ledger/repository.ts:76:17)
+    describeSubject (file://SCRATCH/old/tools/ledger/repository.ts:89:58)
+    recordRun (file://SCRATCH/old/tools/ledger/record.ts:83:19)
+    runSubcommand (file://SCRATCH/old/tools/ledger.ts:27:24)
+    file://SCRATCH/old/tools/ledger.ts:36:3
+    ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+    async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    assertPasses (file://SCRATCH/old/test/support/ledger.ts:65:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:262:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a run from a directory below the top lists every test file
+ok 24 - a run from a directory below the top lists every test file
+  ---
+  duration_ms: 507.33759
+  type: 'test'
+  ...
+# Subtest: a ledger that cannot be written is refused without a stack trace
+not ok 25 - a ledger that cannot be written is refused without a stack trace
+  ---
+  duration_ms: 2515.611769
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:289:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    "Error: EACCES: permission denied, open '/tmp/ledger-test-ITwxUY/.git/evidence/ledger.jsonl'\n" +
+      '    at Object.openSync (node:fs:560:18)\n' +
+      '    at appendLine (file://SCRATCH/old/tools/ledger/store.ts:103:25)\n' +
+      '    at file://SCRATCH/old/tools/ledger/store.ts:123:5\n' +
+      '    at holdingLock (file://SCRATCH/old/tools/ledger/store.ts:26:12)\n' +
+      '    at appendEntry (file://SCRATCH/old/tools/ledger/store.ts:118:10)\n' +
+      '    at recordRun (file://SCRATCH/old/tools/ledger/record.ts:100:30)\n' +
+      '    at runSubcommand (file://SCRATCH/old/tools/ledger.ts:27:24)\n' +
+      '    at file://SCRATCH/old/tools/ledger.ts:36:3\n' +
+      '    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)\n' +
+      '    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26) {\n' +
+      '  errno: -13,\n' +
+      "  code: 'EACCES',\n" +
+      "  syscall: 'open',\n" +
+      "  path: '/tmp/ledger-test-ITwxUY/.git/evidence/ledger.jsonl'\n" +
+      '}\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Error: EACCES: permission denied, open '/tmp/ledger-test-ITwxUY/.git/evidence/ledger.jsonl'
+        at Object.openSync (node:fs:560:18)
+        at appendLine (file://SCRATCH/old/tools/ledger/store.ts:103:25)
+        at file://SCRATCH/old/tools/ledger/store.ts:123:5
+        at holdingLock (file://SCRATCH/old/tools/ledger/store.ts:26:12)
+        at appendEntry (file://SCRATCH/old/tools/ledger/store.ts:118:10)
+        at recordRun (file://SCRATCH/old/tools/ledger/record.ts:100:30)
+        at runSubcommand (file://SCRATCH/old/tools/ledger.ts:27:24)
+        at file://SCRATCH/old/tools/ledger.ts:36:3
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26) {
+      errno: -13,
+      code: 'EACCES',
+      syscall: 'open',
+      path: '/tmp/ledger-test-ITwxUY/.git/evidence/ledger.jsonl'
+    }
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:294:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: a ledger that is a directory is refused without a stack trace
+not ok 26 - a ledger that is a directory is refused without a stack trace
+  ---
+  duration_ms: 2277.905336
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:289:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    'Error: EISDIR: illegal operation on a directory, read\n' +
+      '    at Object.readFileSync (node:fs:440:20)\n' +
+      '    at readLedger (file://SCRATCH/old/tools/ledger/store.ts:78:19)\n' +
+      '    at requireIntactLedger (file://SCRATCH/old/tools/ledger/store.ts:92:19)\n' +
+      '    at holdingLock (file://SCRATCH/old/tools/ledger/store.ts:26:12)\n' +
+      '    at readEntries (file://SCRATCH/old/tools/ledger/store.ts:98:10)\n' +
+      '    at verifyLedger (file://SCRATCH/old/tools/ledger.ts:11:19)\n' +
+      '    at runSubcommand (file://SCRATCH/old/tools/ledger.ts:28:27)\n' +
+      '    at file://SCRATCH/old/tools/ledger.ts:36:3\n' +
+      '    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)\n' +
+      '    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26) {\n' +
+      '  errno: -21,\n' +
+      "  code: 'EISDIR',\n" +
+      "  syscall: 'read'\n" +
+      '}\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Error: EISDIR: illegal operation on a directory, read
+        at Object.readFileSync (node:fs:440:20)
+        at readLedger (file://SCRATCH/old/tools/ledger/store.ts:78:19)
+        at requireIntactLedger (file://SCRATCH/old/tools/ledger/store.ts:92:19)
+        at holdingLock (file://SCRATCH/old/tools/ledger/store.ts:26:12)
+        at readEntries (file://SCRATCH/old/tools/ledger/store.ts:98:10)
+        at verifyLedger (file://SCRATCH/old/tools/ledger.ts:11:19)
+        at runSubcommand (file://SCRATCH/old/tools/ledger.ts:28:27)
+        at file://SCRATCH/old/tools/ledger.ts:36:3
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26) {
+      errno: -21,
+      code: 'EISDIR',
+      syscall: 'read'
+    }
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:294:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: an unknown option is refused without a stack trace
+not ok 27 - an unknown option is refused without a stack trace
+  ---
+  duration_ms: 2335.017938
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:289:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    "TypeError [ERR_PARSE_ARGS_UNKNOWN_OPTION]: Unknown option '--unknown'\n" +
+      '    at checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)\n' +
+      '    at node:internal/util/parse_args/parse_args:377:9\n' +
+      '    at Array.forEach (<anonymous>)\n' +
+      '    at parseArgs (node:internal/util/parse_args/parse_args:374:3)\n' +
+      '    at verifyLedger (file://SCRATCH/old/tools/ledger.ts:10:22)\n' +
+      '    at runSubcommand (file://SCRATCH/old/tools/ledger.ts:28:27)\n' +
+      '    at file://SCRATCH/old/tools/ledger.ts:36:3\n' +
+      '    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)\n' +
+      '    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)\n' +
+      '    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n' +
+      "  code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION'\n" +
+      '}\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    TypeError [ERR_PARSE_ARGS_UNKNOWN_OPTION]: Unknown option '--unknown'
+        at checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)
+        at node:internal/util/parse_args/parse_args:377:9
+        at Array.forEach (<anonymous>)
+        at parseArgs (node:internal/util/parse_args/parse_args:374:3)
+        at verifyLedger (file://SCRATCH/old/tools/ledger.ts:10:22)
+        at runSubcommand (file://SCRATCH/old/tools/ledger.ts:28:27)
+        at file://SCRATCH/old/tools/ledger.ts:36:3
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+      code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION'
+    }
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:294:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: an option without its value is refused without a stack trace
+not ok 28 - an option without its value is refused without a stack trace
+  ---
+  duration_ms: 2303.643947
+  type: 'test'
+  location: 'SCRATCH/old/test/tools/ledger-hidden.test.ts:289:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^refused: /m. Input:
+    
+    "TypeError [ERR_PARSE_ARGS_INVALID_OPTION_VALUE]: Option '--ticket <value>' argument missing\n" +
+      '    at checkOptionUsage (node:internal/util/parse_args/parse_args:111:11)\n' +
+      '    at node:internal/util/parse_args/parse_args:377:9\n' +
+      '    at Array.forEach (<anonymous>)\n' +
+      '    at parseArgs (node:internal/util/parse_args/parse_args:374:3)\n' +
+      '    at gateTicket (file://SCRATCH/old/tools/ledger.ts:21:22)\n' +
+      '    at runSubcommand (file://SCRATCH/old/tools/ledger.ts:30:25)\n' +
+      '    at file://SCRATCH/old/tools/ledger.ts:36:3\n' +
+      '    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)\n' +
+      '    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)\n' +
+      '    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n' +
+      "  code: 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE'\n" +
+      '}\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    TypeError [ERR_PARSE_ARGS_INVALID_OPTION_VALUE]: Option '--ticket <value>' argument missing
+        at checkOptionUsage (node:internal/util/parse_args/parse_args:111:11)
+        at node:internal/util/parse_args/parse_args:377:9
+        at Array.forEach (<anonymous>)
+        at parseArgs (node:internal/util/parse_args/parse_args:374:3)
+        at gateTicket (file://SCRATCH/old/tools/ledger.ts:21:22)
+        at runSubcommand (file://SCRATCH/old/tools/ledger.ts:30:25)
+        at file://SCRATCH/old/tools/ledger.ts:36:3
+        at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+      code: 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE'
+    }
+    
+  operator: 'match'
+  stack: |-
+    assertRefused (file://SCRATCH/old/test/support/ledger.ts:70:10)
+    TestContext.<anonymous> (file://SCRATCH/old/test/tools/ledger-hidden.test.ts:294:5)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 4
+# fail 24
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 61173.05848
+exit 1

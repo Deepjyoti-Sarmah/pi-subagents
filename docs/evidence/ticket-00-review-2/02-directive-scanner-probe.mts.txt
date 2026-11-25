@@ -1,0 +1,27 @@
+// Run from the worktree root: cp this file to probe.mts beside node_modules, then node probe.mts.
+// Compares checkNoSuppressions with what TypeScript 5.9.3's own scanner collected (internal commentDirectives and checkJsDirective).
+import ts from "typescript";
+import { checkNoSuppressions } from "./tools/rules/types.ts";
+let seed = 7;
+const pick = <T>(list: readonly T[]): T => { seed = (seed * 1103515245 + 12345) % 2147483648; return list[Math.floor(seed / 2147483648 * list.length)]!; };
+const nl = (n: number) => String.fromCharCode(n);
+const spaces = ["", " ", "\t", "\n", "\r", "\r\n", nl(0x2028), nl(0x2029), nl(0xa0), nl(0xfeff), nl(0xb), nl(0xc), nl(0x85), nl(0x200b), nl(0x3000), " * ", "/", "*", "//", "x "];
+const names = ["@ts-ignore", "@ts-expect-error", "@ts-nocheck", "@TS-IGNORE", "@Ts-NoCheck", "@ts-check", "@ ts-ignore"];
+const tails = ["", "d", "_", "1", ":", ": x", " x", "-y", "s because", nl(0xe9)];
+const before = ["", "#!/usr/bin/env node\n", "﻿", '"use strict";\n', "const z = `${\n", "const z = [\n", "class A {\n", "if (1) {\n"];
+const after = ["", "\nconst a: number = 1;", "\n", " 1"];
+const opens = ["//", "///", "////", "/*", "/**", "/***"];
+let hidden = 0, both = 0, extra = 0;
+for (let i = 0; i < 300000; i++) {
+  const open = pick(opens);
+  const body = pick(spaces) + pick(spaces) + pick(names) + pick(tails) + pick(spaces);
+  const text = pick(before) + open + body + (open[1] === "*" ? pick(["*/", " */", "\n*/", "**/"]) : "") + pick(after);
+  const file = ts.createSourceFile("a.ts", text, ts.ScriptTarget.ESNext, true) as ts.SourceFile & { commentDirectives?: unknown[]; checkJsDirective?: { enabled: boolean } };
+  const honoured = (file.commentDirectives?.length ?? 0) > 0 || file.checkJsDirective?.enabled === false;
+  let found = false;
+  checkNoSuppressions(file, () => { found = true; });
+  if (honoured && found) both++;
+  else if (honoured) { if (hidden++ < 5) console.log("MISSED", JSON.stringify(text)); }
+  else if (found) extra++;
+}
+console.log(`honoured and reported ${both}; honoured but not reported ${hidden}; reported though not honoured ${extra}`);

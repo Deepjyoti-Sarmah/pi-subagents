@@ -1,0 +1,90 @@
+REPLAY, not test-first: tests of 849db26 against tools/ of 639f401, run after the fix
+TAP version 13
+# Subtest: the gate refuses evidence that is only about an earlier tree
+ok 1 - the gate refuses evidence that is only about an earlier tree
+  ---
+  duration_ms: 5140.274056
+  type: 'test'
+  ...
+# Subtest: the gate refuses an uncommitted or untracked change
+ok 2 - the gate refuses an uncommitted or untracked change
+  ---
+  duration_ms: 3925.116165
+  type: 'test'
+  ...
+# Subtest: a tracked file that is also ignored still counts
+ok 3 - a tracked file that is also ignored still counts
+  ---
+  duration_ms: 3017.567162
+  type: 'test'
+  ...
+# Subtest: the gate refuses a red recorded after the green
+ok 4 - the gate refuses a red recorded after the green
+  ---
+  duration_ms: 4314.10091
+  type: 'test'
+  ...
+# Subtest: the gate refuses a red and green from different directories
+ok 5 - the gate refuses a red and green from different directories
+  ---
+  duration_ms: 3660.208798
+  type: 'test'
+  ...
+# Subtest: a surviving mutant is recorded and blocks the gate until the same mutant is caught
+ok 6 - a surviving mutant is recorded and blocks the gate until the same mutant is caught
+  ---
+  duration_ms: 5904.344849
+  type: 'test'
+  ...
+# Subtest: the gate reads only the named ticket, and a ticket without evidence is refused
+ok 7 - the gate reads only the named ticket, and a ticket without evidence is refused
+  ---
+  duration_ms: 5356.307522
+  type: 'test'
+  ...
+# Subtest: one label's red cannot stand in for another's
+ok 8 - one label's red cannot stand in for another's
+  ---
+  duration_ms: 2570.31531
+  type: 'test'
+  ...
+# Subtest: the same label finished by another actor still passes
+ok 9 - the same label finished by another actor still passes
+  ---
+  duration_ms: 2008.696484
+  type: 'test'
+  ...
+# Subtest: a survivor stays until the same command in the same directory catches it
+ok 10 - a survivor stays until the same command in the same directory catches it
+  ---
+  duration_ms: 6596.406549
+  type: 'test'
+  ...
+# Subtest: the gate sees a change outside the directory it is run in
+ok 11 - the gate sees a change outside the directory it is run in
+  ---
+  duration_ms: 3007.805994
+  type: 'test'
+  ...
+# Subtest: a red on the gated tree is no proof, though an earlier red had the same command
+ok 12 - a red on the gated tree is no proof, though an earlier red had the same command
+  ---
+  duration_ms: 4103.7887
+  type: 'test'
+  ...
+# Subtest: the gate names the test files that changed, package.json among them, and no other file
+ok 13 - the gate names the test files that changed, package.json among them, and no other file
+  ---
+  duration_ms: 2005.120455
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 51779.036639
+exit 0

@@ -1,0 +1,442 @@
+TAP version 13
+# Subtest: rejects an any in a symbol property
+ok 1 - rejects an any in a symbol property
+  ---
+  duration_ms: 3.965813
+  type: 'test'
+  ...
+# Subtest: rejects an any in a symbol-named method
+ok 2 - rejects an any in a symbol-named method
+  ---
+  duration_ms: 0.295274
+  type: 'test'
+  ...
+# Subtest: rejects an any in a well-known symbol's property
+ok 3 - rejects an any in a well-known symbol's property
+  ---
+  duration_ms: 0.212051
+  type: 'test'
+  ...
+# Subtest: rejects an any in a well-known symbol's method
+ok 4 - rejects an any in a well-known symbol's method
+  ---
+  duration_ms: 0.176385
+  type: 'test'
+  ...
+# Subtest: rejects an any in a property literally named like a symbol
+ok 5 - rejects an any in a property literally named like a symbol
+  ---
+  duration_ms: 0.219007
+  type: 'test'
+  ...
+# Subtest: rejects an any in a property literally named like a symbol, given to a string index
+ok 6 - rejects an any in a property literally named like a symbol, given to a string index
+  ---
+  duration_ms: 0.132845
+  type: 'test'
+  ...
+# Subtest: rejects an any in a property that begins with underscores
+ok 7 - rejects an any in a property that begins with underscores
+  ---
+  duration_ms: 0.178268
+  type: 'test'
+  ...
+# Subtest: rejects an any in a symbol property given to a symbol index
+ok 8 - rejects an any in a symbol property given to a symbol index
+  ---
+  duration_ms: 0.134076
+  type: 'test'
+  ...
+# Subtest: rejects an any in a symbol index given to an optional symbol property
+ok 9 - rejects an any in a symbol index given to an optional symbol property
+  ---
+  duration_ms: 0.174205
+  type: 'test'
+  ...
+# Subtest: rejects an any in a string index given to an optional property literally named like a symbol
+ok 10 - rejects an any in a string index given to an optional property literally named like a symbol
+  ---
+  duration_ms: 0.314991
+  type: 'test'
+  ...
+# Subtest: rejects an any in a constraint's property
+ok 11 - rejects an any in a constraint's property
+  ---
+  duration_ms: 0.187162
+  type: 'test'
+  ...
+# Subtest: rejects an any in a constraint that is an array
+ok 12 - rejects an any in a constraint that is an array
+  ---
+  duration_ms: 0.115537
+  type: 'test'
+  ...
+# Subtest: rejects an any in a constraint that is a record
+ok 13 - rejects an any in a constraint that is a record
+  ---
+  duration_ms: 0.128398
+  type: 'test'
+  ...
+# Subtest: rejects an any in a constraint of a constraint
+ok 14 - rejects an any in a constraint of a constraint
+  ---
+  duration_ms: 0.078258
+  type: 'test'
+  ...
+# Subtest: rejects an any in a constraint inside a container
+ok 15 - rejects an any in a constraint inside a container
+  ---
+  duration_ms: 0.063605
+  type: 'test'
+  ...
+# Subtest: rejects an any in an async generator given to an async iterable
+ok 16 - rejects an any in an async generator given to an async iterable
+  ---
+  duration_ms: 1.164844
+  type: 'test'
+  ...
+# Subtest: rejects an any in an async generator's elements, given to an async iterable
+ok 17 - rejects an any in an async generator's elements, given to an async iterable
+  ---
+  duration_ms: 0.119922
+  type: 'test'
+  ...
+# Subtest: rejects an any in an async iterable of its own
+ok 18 - rejects an any in an async iterable of its own
+  ---
+  duration_ms: 0.067366
+  type: 'test'
+  ...
+# Subtest: rejects an any in a generator given to an iterator
+ok 19 - rejects an any in a generator given to an iterator
+  ---
+  duration_ms: 0.066079
+  type: 'test'
+  ...
+# Subtest: rejects an any in a map's iterator given to an iterator
+ok 20 - rejects an any in a map's iterator given to an iterator
+  ---
+  duration_ms: 0.055752
+  type: 'test'
+  ...
+# Subtest: rejects an any in an async generator given to an async iterator
+ok 21 - rejects an any in an async generator given to an async iterator
+  ---
+  duration_ms: 0.091947
+  type: 'test'
+  ...
+# Subtest: rejects an any in a conditional type
+ok 22 - rejects an any in a conditional type
+  ---
+  duration_ms: 0.060761
+  type: 'test'
+  ...
+# Subtest: rejects an any in a property of a conditional type
+ok 23 - rejects an any in a property of a conditional type
+  ---
+  duration_ms: 0.058014
+  type: 'test'
+  ...
+# Subtest: rejects an any in a template-literal index
+ok 24 - rejects an any in a template-literal index
+  ---
+  duration_ms: 0.058953
+  type: 'test'
+  ...
+# Subtest: rejects an any in a template-literal index given to a narrower one
+ok 25 - rejects an any in a template-literal index given to a narrower one
+  ---
+  duration_ms: 0.059951
+  type: 'test'
+  ...
+# Subtest: rejects an any in a property given to a template-literal index
+ok 26 - rejects an any in a property given to a template-literal index
+  ---
+  duration_ms: 0.088565
+  type: 'test'
+  ...
+# Subtest: rejects an any in a template-literal index given to an optional property
+ok 27 - rejects an any in a template-literal index given to an optional property
+  ---
+  duration_ms: 0.071103
+  type: 'test'
+  ...
+# Subtest: rejects an any in a mapped type over a type parameter
+ok 28 - rejects an any in a mapped type over a type parameter
+  ---
+  duration_ms: 0.066669
+  type: 'test'
+  ...
+# Subtest: rejects an any in a mapped type over a type parameter's keys
+ok 29 - rejects an any in a mapped type over a type parameter's keys
+  ---
+  duration_ms: 0.070192
+  type: 'test'
+  ...
+# Subtest: rejects an any in a record of a type parameter
+ok 30 - rejects an any in a record of a type parameter
+  ---
+  duration_ms: 0.05444
+  type: 'test'
+  ...
+# Subtest: rejects an any in a partial record of a type parameter
+ok 31 - rejects an any in a partial record of a type parameter
+  ---
+  duration_ms: 0.055704
+  type: 'test'
+  ...
+# Subtest: rejects an any in a library's type, in a type of this project
+ok 32 - rejects an any in a library's type, in a type of this project
+  ---
+  duration_ms: 0.055153
+  type: 'test'
+  ...
+# Subtest: rejects a loop over any elements, each named
+ok 33 - rejects a loop over any elements, each named
+  ---
+  duration_ms: 0.054525
+  type: 'test'
+  ...
+# Subtest: rejects a mapped type of another alias
+ok 34 - rejects a mapped type of another alias
+  ---
+  duration_ms: 0.053557
+  type: 'test'
+  ...
+# Subtest: rejects a loop over an iterable with a property literally named like the iterator's symbol
+ok 35 - rejects a loop over an iterable with a property literally named like the iterator's symbol
+  ---
+  duration_ms: 0.05914
+  type: 'test'
+  ...
+# Subtest: rejects a loop over a stream with a property literally named like the iterator's symbol
+ok 36 - rejects a loop over a stream with a property literally named like the iterator's symbol
+  ---
+  duration_ms: 0.0637
+  type: 'test'
+  ...
+# Subtest: rejects a stream inside an object, with a property literally named like the iterator's symbol
+ok 37 - rejects a stream inside an object, with a property literally named like the iterator's symbol
+  ---
+  duration_ms: 0.089722
+  type: 'test'
+  ...
+# Subtest: rejects an any that is a statement
+ok 38 - rejects an any that is a statement
+  ---
+  duration_ms: 0.059994
+  type: 'test'
+  ...
+# Subtest: rejects an empty untyped Map used as an object type
+ok 39 - rejects an empty untyped Map used as an object type
+  ---
+  duration_ms: 0.064877
+  type: 'test'
+  ...
+# Subtest: rejects an any in a property, for the second of two indexes
+ok 40 - rejects an any in a property, for the second of two indexes
+  ---
+  duration_ms: 0.10737
+  type: 'test'
+  ...
+# Subtest: rejects an any in the second of two indexes, for an optional property
+ok 41 - rejects an any in the second of two indexes, for an optional property
+  ---
+  duration_ms: 0.064491
+  type: 'test'
+  ...
+# Subtest: rejects a callback's own type where a library writes any[] as one parameter
+ok 42 - rejects a callback's own type where a library writes any[] as one parameter
+  ---
+  duration_ms: 0.060352
+  type: 'test'
+  ...
+# Subtest: rejects an any before a rest parameter
+ok 43 - rejects an any before a rest parameter
+  ---
+  duration_ms: 0.058202
+  type: 'test'
+  ...
+# Subtest: rejects a string used as an object whose method takes any
+ok 44 - rejects a string used as an object whose method takes any
+  ---
+  duration_ms: 0.079993
+  type: 'test'
+  ...
+# Subtest: rejects an any beside a type parameter
+ok 45 - rejects an any beside a type parameter
+  ---
+  duration_ms: 0.101666
+  type: 'test'
+  ...
+# Subtest: accepts a symbol property beside an any symbol index
+ok 46 - accepts a symbol property beside an any symbol index
+  ---
+  duration_ms: 0.163551
+  type: 'test'
+  ...
+# Subtest: accepts a symbol property beside an any index
+ok 47 - accepts a symbol property beside an any index
+  ---
+  duration_ms: 0.055582
+  type: 'test'
+  ...
+# Subtest: accepts a property beside an any symbol index
+ok 48 - accepts a property beside an any symbol index
+  ---
+  duration_ms: 0.050125
+  type: 'test'
+  ...
+# Subtest: accepts a property literally named like a symbol, beside an any symbol index
+ok 49 - accepts a property literally named like a symbol, beside an any symbol index
+  ---
+  duration_ms: 0.052804
+  type: 'test'
+  ...
+# Subtest: accepts a method literally named like an iterator's
+ok 50 - accepts a method literally named like an iterator's
+  ---
+  duration_ms: 0.050535
+  type: 'test'
+  ...
+# Subtest: accepts type parameters given to themselves and to their constraint
+ok 51 - accepts type parameters given to themselves and to their constraint
+  ---
+  duration_ms: 0.103457
+  type: 'test'
+  ...
+# Subtest: accepts constraints of unknown
+ok 52 - accepts constraints of unknown
+  ---
+  duration_ms: 0.055728
+  type: 'test'
+  ...
+# Subtest: accepts typed iterators
+ok 53 - accepts typed iterators
+  ---
+  duration_ms: 0.049312
+  type: 'test'
+  ...
+# Subtest: accepts mapped types over a type parameter
+ok 54 - accepts mapped types over a type parameter
+  ---
+  duration_ms: 0.053604
+  type: 'test'
+  ...
+# Subtest: accepts conditional types
+ok 55 - accepts conditional types
+  ---
+  duration_ms: 0.063191
+  type: 'test'
+  ...
+# Subtest: accepts a method that takes less than the interface gives
+ok 56 - accepts a method that takes less than the interface gives
+  ---
+  duration_ms: 0.048863
+  type: 'test'
+  ...
+# Subtest: accepts an array of any given for its length
+ok 57 - accepts an array of any given for its length
+  ---
+  duration_ms: 0.047652
+  type: 'test'
+  ...
+# Subtest: accepts a promise of any given for its name
+ok 58 - accepts a promise of any given for its name
+  ---
+  duration_ms: 0.049955
+  type: 'test'
+  ...
+# Subtest: accepts an any given to a constructor that takes any
+ok 59 - accepts an any given to a constructor that takes any
+  ---
+  duration_ms: 0.046479
+  type: 'test'
+  ...
+# Subtest: accepts a library module imported by name at run time
+ok 60 - accepts a library module imported by name at run time
+  ---
+  duration_ms: 0.055173
+  type: 'test'
+  ...
+# Subtest: accepts a template literal type as a string
+ok 61 - accepts a template literal type as a string
+  ---
+  duration_ms: 0.047726
+  type: 'test'
+  ...
+# Subtest: accepts an alias whose argument leaves no any
+ok 62 - accepts an alias whose argument leaves no any
+  ---
+  duration_ms: 0.047779
+  type: 'test'
+  ...
+# Subtest: accepts a mapped type over a type parameter that holds no any
+ok 63 - accepts a mapped type over a type parameter that holds no any
+  ---
+  duration_ms: 0.057115
+  type: 'test'
+  ...
+# Subtest: accepts a loop that names no element
+ok 64 - accepts a loop that names no element
+  ---
+  duration_ms: 0.099681
+  type: 'test'
+  ...
+# Subtest: accepts a number index beside a symbol index
+ok 65 - accepts a number index beside a symbol index
+  ---
+  duration_ms: 0.050816
+  type: 'test'
+  ...
+# Subtest: accepts a property named by a number beside a symbol index
+ok 66 - accepts a property named by a number beside a symbol index
+  ---
+  duration_ms: 0.049674
+  type: 'test'
+  ...
+# Subtest: accepts another overload's promise
+ok 67 - accepts another overload's promise
+  ---
+  duration_ms: 0.047814
+  type: 'test'
+  ...
+# Subtest: accepts a callback with two type parameters of its own
+ok 68 - accepts a callback with two type parameters of its own
+  ---
+  duration_ms: 0.050594
+  type: 'test'
+  ...
+# Subtest: accepts a label
+ok 69 - accepts a label
+  ---
+  duration_ms: 0.078038
+  type: 'test'
+  ...
+# Subtest: accepts import.meta and new.target
+ok 70 - accepts import.meta and new.target
+  ---
+  duration_ms: 0.050798
+  type: 'test'
+  ...
+# Subtest: accepts a property of a class that is any until it is read
+ok 71 - accepts a property of a class that is any until it is read
+  ---
+  duration_ms: 0.110807
+  type: 'test'
+  ...
+# Subtest: accepts an any in a property that is unknown
+ok 72 - accepts an any in a property that is unknown
+  ---
+  duration_ms: 0.09906
+  type: 'test'
+  ...
+1..72
+# tests 72
+# suites 0
+# pass 72
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5507.244759

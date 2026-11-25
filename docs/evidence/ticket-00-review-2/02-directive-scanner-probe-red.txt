@@ -1,0 +1,6 @@
+MISSED "\"use strict\";\n/**\n @ts-ignore  */"
+MISSED "\"use strict\";\n/**\n @ts-ignore  */"
+MISSED "\"use strict\";\n/**\n @ts-ignore  */"
+MISSED "\"use strict\";\n/**\n @ts-ignore  */"
+MISSED "\"use strict\";\n/**\n @ts-ignore  */"
+honoured and reported 19952; honoured but not reported 242; reported though not honoured 97230

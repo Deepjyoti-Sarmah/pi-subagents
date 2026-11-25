@@ -1,0 +1,48 @@
+$ node --test --test-timeout=120000 --test-reporter=tap test/tools/ledger-tree.test.ts
+TAP version 13
+# Subtest: a repository inside the repository is refused, because the tree does not cover its files
+ok 1 - a repository inside the repository is refused, because the tree does not cover its files
+  ---
+  duration_ms: 5206.879549
+  type: 'test'
+  ...
+# Subtest: a change of file mode counts even where git is told to ignore it
+ok 2 - a change of file mode counts even where git is told to ignore it
+  ---
+  duration_ms: 3677.800606
+  type: 'test'
+  ...
+# Subtest: attributes outside the tree are refused or ignored, because a filter in them can hide a change
+ok 3 - attributes outside the tree are refused or ignored, because a filter in them can hide a change
+  ---
+  duration_ms: 2983.245785
+  type: 'test'
+  ...
+# Subtest: a test removed by git sparse-checkout changes the tree
+ok 4 - a test removed by git sparse-checkout changes the tree
+  ---
+  duration_ms: 2515.212602
+  type: 'test'
+  ...
+# Subtest: a test edited under core.sparseCheckout changes the tree
+ok 5 - a test edited under core.sparseCheckout changes the tree
+  ---
+  duration_ms: 2527.767167
+  type: 'test'
+  ...
+# Subtest: a test edited under a worktree's own core.sparseCheckout changes the tree
+ok 6 - a test edited under a worktree's own core.sparseCheckout changes the tree
+  ---
+  duration_ms: 2543.227302
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19649.125557
+exit 0

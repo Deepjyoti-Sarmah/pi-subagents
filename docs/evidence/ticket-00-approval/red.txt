@@ -1,0 +1,213 @@
+✔ entries in the old format stay readable and can be followed by new ones (3187.076976ms)
+✔ an old-format entry after a new one is refused, because the old tool accepted typed-in entries (3262.279811ms)
+✔ an old-format red needs an independent approval and an old-format green never counts (6390.448221ms)
+✔ the gate refuses evidence that is only about an earlier tree (9738.974414ms)
+✔ the gate refuses an uncommitted or untracked change (6611.085787ms)
+✔ a tracked file that is also ignored still counts (4523.272147ms)
+✔ the gate refuses a red recorded after the green (7183.509321ms)
+✔ the gate refuses a red and green from different directories (5690.713658ms)
+✔ a surviving mutant is recorded and blocks the gate until the same mutant is caught (9094.015978ms)
+✔ the gate reads only the named ticket, and a ticket without evidence is refused (7320.503802ms)
+✔ one label's red cannot stand in for another's (3499.099754ms)
+✔ the same label finished by another actor still passes (2711.911679ms)
+✔ the gate reports a test changed between red and green and lets an independent approval accept it (18260.263567ms)
+✔ a second red cannot hide that a test was weakened after the first (3010.005442ms)
+✔ a deleted test is reported, an added test is not (5688.423799ms)
+✔ an approval counts only for the tree it ran on (4061.422941ms)
+✔ a rejecting review is recorded whatever its command did, and blocks until another actor approves (15157.412118ms)
+✔ a rejection outlives the tree it was made on (5716.14153ms)
+✔ a review needs a verdict, an approval needs a passing command, and only reviews have verdicts (3329.397492ms)
+✖ the gate refuses a ticket that nobody approved (1896.913951ms)
+✖ an approval of an earlier tree does not count, even when nothing else changed (3024.325914ms)
+✖ an approval of another ticket does not count (2233.824486ms)
+✖ only the latest review of the tree counts, whoever made the others (6905.565362ms)
+✖ a red or a green makes its actor an implementor, even when recorded after the approval (2547.800587ms)
+✔ a reviewer's own mutants, reproductions and work on other tickets do not disqualify it (4440.349133ms)
+✔ a red run is accepted when the command fails for the stated reason (1717.136098ms)
+✔ a red run is refused when the command passes or fails for another reason (2624.379749ms)
+✔ a green run is refused when the command fails (2007.984215ms)
+✔ a mutant is refused when the tree equals the last green tree (2864.146079ms)
+✔ editing, removing or reordering an entry is detected (8253.50055ms)
+✔ removing the newest entries is detected against a saved head (4024.090218ms)
+✔ concurrent writers lose and corrupt nothing (3636.476743ms)
+✔ the gate needs a red, then a green of the same command on changed code (7444.530129ms)
+✔ the gate refuses a green that never had a red (2265.344314ms)
+✔ stored command output that was altered is detected (1378.35395ms)
+✔ an entry spliced in from another valid ledger is detected (4102.391363ms)
+✔ the gate refuses a test that turned green without any code change (2899.547456ms)
+✔ a run that changes the code it describes is refused (638.900657ms)
+✔ rejects a stray src/core/b.js (5.669765ms)
+✔ rejects a stray src/core/b.mjs (0.415857ms)
+✔ rejects a stray src/core/b.cjs (0.23887ms)
+✔ rejects a stray src/core/b.jsx (0.289228ms)
+✔ rejects a stray src/core/b.tsx (0.420054ms)
+✔ rejects a stray src/core/b.mts (0.369103ms)
+✔ rejects a stray src/core/b.cts (0.325535ms)
+✔ rejects a stray src/core/b.d.ts (0.175831ms)
+✔ rejects a stray test/b.js (0.34103ms)
+✔ rejects a stray tools/b.mjs (0.621073ms)
+✔ rejects a stray scripts/b.ts (0.774408ms)
+✔ rejects a stray lib/b.js (0.295279ms)
+✔ rejects a stray b.ts (0.204931ms)
+✔ rejects a stray b.js (0.171087ms)
+✔ rejects source left out by tsconfig's exclude list (0.211814ms)
+✔ accepts files that are not source (0.426225ms)
+✔ accepts a project with every source folder (0.371665ms)
+✔ rejects a link, because the code behind it is not read (3252.580676ms)
+✖ a directory that is not a project is refused, and the other directories are still checked (3427.35621ms)
+ℹ tests 57
+ℹ suites 0
+ℹ pass 51
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76543.262394
+
+✖ failing tests:
+
+test at test/tools/ledger-review.test.ts:109:1
+✖ the gate refuses a ticket that nobody approved (1896.913951ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^refused: /m. Input:
+  
+  'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9; not reviewed\n'
+  
+      at assertRefused (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/ledger.ts:70:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-review.test.ts:113:3)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9; not reviewed\n',
+    expected: /^refused: /m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/tools/ledger-review.test.ts:119:1
+✖ an approval of an earlier tree does not count, even when nothing else changed (3024.325914ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^refused: no review of this tree$/m. Input:
+  
+  'ticket 01: every label has red then green on tree 9983cdfc17711a3e06dae195198e0b3cc7a187ec; not reviewed\n'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-review.test.ts:126:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ticket 01: every label has red then green on tree 9983cdfc17711a3e06dae195198e0b3cc7a187ec; not reviewed\n',
+    expected: /^refused: no review of this tree$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/tools/ledger-review.test.ts:129:1
+✖ an approval of another ticket does not count (2233.824486ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^refused: /m. Input:
+  
+  'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9; not reviewed\n'
+  
+      at assertRefused (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/ledger.ts:70:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-review.test.ts:133:3)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9; not reviewed\n',
+    expected: /^refused: /m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/tools/ledger-review.test.ts:138:1
+✖ only the latest review of the tree counts, whoever made the others (6905.565362ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /refused: .*a1 recorded a red or green/. Input:
+  
+  'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9; approved\n'
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-review.test.ts:149:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9; approved\n',
+    expected: /refused: .*a1 recorded a red or green/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/tools/ledger-review.test.ts:152:1
+✖ a red or a green makes its actor an implementor, even when recorded after the approval (2547.800587ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^refused: /m. Input:
+  
+  'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9; not reviewed\n'
+  
+      at assertRefused (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/ledger.ts:70:10)
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/ledger-review.test.ts:157:3)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ticket 01: every label has red then green on tree b8861ca794f642149ae8c944abe7de98b2f6fae9; not reviewed\n',
+    expected: /^refused: /m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/tools/rules-files.test.ts:45:1
+✖ a directory that is not a project is refused, and the other directories are still checked (3427.35621ms)
+  AssertionError [ERR_ASSERTION]: node:fs:440
+      return binding.readFileUtf8(path, stringToFlags(options.flag));
+                     ^
+  
+  Error: ENOENT: no such file or directory, open '/tmp/rules-test-oJS9fi/missing-package.json/package.json'
+      at Object.readFileSync (node:fs:440:20)
+      at checkPackageFile (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules/files.ts:31:42)
+      at checkProject (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts:14:26)
+      at checkAndPrint (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts:35:22)
+      at file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/tools/rules.ts:42:101
+      at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+      at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/tmp/rules-test-oJS9fi/missing-package.json/package.json'
+  }
+  
+  Node.js v24.14.0
+  
+      at TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/tools/rules-files.test.ts:61:57)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

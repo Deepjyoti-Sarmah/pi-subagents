@@ -1,0 +1,6 @@
+Mutants of the code changed in this round only, one at a time. The full set was not run.
+mutants-1.txt: 30 mutants, 4 survived.
+- "erased: method signature" and "erased: class element test off" were code that did nothing: removed.
+- "index to index unrelated" and "erased: whole member": one case added for each, see mutants-2.txt.
+mutants-2.txt: the brand code as simplified, the r3 brand mutants rewritten for it, and the two above.
+Not mutated: `wanted.length > 0` and `given.length > 0` in indexLeaks, which only save work.

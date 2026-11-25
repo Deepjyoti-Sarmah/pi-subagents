@@ -1,0 +1,54 @@
+$ node --test --test-reporter=tap test/tools/ledger-run.test.ts   (working tree on 639f401)
+TAP version 13
+# Subtest: a red or mutant needs a stated reason, and a missing command is not a reason
+ok 1 - a red or mutant needs a stated reason, and a missing command is not a reason
+  ---
+  duration_ms: 8241.511605
+  type: 'test'
+  ...
+# Subtest: a mutant needs an earlier green, and each ticket is compared with its own greens
+ok 2 - a mutant needs an earlier green, and each ticket is compared with its own greens
+  ---
+  duration_ms: 3652.891342
+  type: 'test'
+  ...
+# Subtest: a run that creates a commit is refused even when the files stay the same
+ok 3 - a run that creates a commit is refused even when the files stay the same
+  ---
+  duration_ms: 533.695299
+  type: 'test'
+  ...
+# Subtest: git variables in the environment cannot point the run at another tree
+ok 4 - git variables in the environment cannot point the run at another tree
+  ---
+  duration_ms: 616.793245
+  type: 'test'
+  ...
+# Subtest: what the command wrote to stderr is kept and counts as its output
+ok 5 - what the command wrote to stderr is kept and counts as its output
+  ---
+  duration_ms: 625.931504
+  type: 'test'
+  ...
+# Subtest: a mutant is refused when the tree equals any green tree of the ticket, not only the last
+ok 6 - a mutant is refused when the tree equals any green tree of the ticket, not only the last
+  ---
+  duration_ms: 4502.293727
+  type: 'test'
+  ...
+# Subtest: a run in a subdirectory covers the whole tree
+ok 7 - a run in a subdirectory covers the whole tree
+  ---
+  duration_ms: 568.885783
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18889.095586
+exit 0

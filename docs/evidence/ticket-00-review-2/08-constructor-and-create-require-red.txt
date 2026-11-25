@@ -1,0 +1,808 @@
+$ node --test --test-timeout=120000 --test-reporter=tap test/tools/rules-layers.test.ts
+TAP version 13
+# Subtest: rejects core re-exporting an adapter
+ok 1 - rejects core re-exporting an adapter
+  ---
+  duration_ms: 3.981967
+  type: 'test'
+  ...
+# Subtest: rejects core re-exporting everything from an adapter
+ok 2 - rejects core re-exporting everything from an adapter
+  ---
+  duration_ms: 0.267414
+  type: 'test'
+  ...
+# Subtest: rejects core importing an adapter dynamically
+ok 3 - rejects core importing an adapter dynamically
+  ---
+  duration_ms: 0.174903
+  type: 'test'
+  ...
+# Subtest: rejects core importing an adapter with a template literal
+ok 4 - rejects core importing an adapter with a template literal
+  ---
+  duration_ms: 0.157184
+  type: 'test'
+  ...
+# Subtest: rejects a dynamic import of a computed name
+ok 5 - rejects a dynamic import of a computed name
+  ---
+  duration_ms: 0.164048
+  type: 'test'
+  ...
+# Subtest: rejects core importing the type of an adapter
+ok 6 - rejects core importing the type of an adapter
+  ---
+  duration_ms: 0.153804
+  type: 'test'
+  ...
+# Subtest: rejects core type-importing an adapter
+ok 7 - rejects core type-importing an adapter
+  ---
+  duration_ms: 0.141864
+  type: 'test'
+  ...
+# Subtest: rejects child importing core
+ok 8 - rejects child importing core
+  ---
+  duration_ms: 0.121578
+  type: 'test'
+  ...
+# Subtest: rejects child importing a feature
+ok 9 - rejects child importing a feature
+  ---
+  duration_ms: 0.200941
+  type: 'test'
+  ...
+# Subtest: rejects child importing an adapter
+ok 10 - rejects child importing an adapter
+  ---
+  duration_ms: 0.436745
+  type: 'test'
+  ...
+# Subtest: rejects child importing ports
+ok 11 - rejects child importing ports
+  ---
+  duration_ms: 0.197339
+  type: 'test'
+  ...
+# Subtest: rejects entry importing child
+ok 12 - rejects entry importing child
+  ---
+  duration_ms: 0.207062
+  type: 'test'
+  ...
+# Subtest: rejects ports importing core
+ok 13 - rejects ports importing core
+  ---
+  duration_ms: 0.112402
+  type: 'test'
+  ...
+# Subtest: rejects ports importing an adapter
+ok 14 - rejects ports importing an adapter
+  ---
+  duration_ms: 0.077522
+  type: 'test'
+  ...
+# Subtest: rejects schema importing core
+ok 15 - rejects schema importing core
+  ---
+  duration_ms: 0.080082
+  type: 'test'
+  ...
+# Subtest: rejects schema importing ports
+ok 16 - rejects schema importing ports
+  ---
+  duration_ms: 0.065477
+  type: 'test'
+  ...
+# Subtest: rejects core importing ports
+ok 17 - rejects core importing ports
+  ---
+  duration_ms: 0.061637
+  type: 'test'
+  ...
+# Subtest: rejects core importing child
+ok 18 - rejects core importing child
+  ---
+  duration_ms: 0.074608
+  type: 'test'
+  ...
+# Subtest: rejects core importing a feature
+ok 19 - rejects core importing a feature
+  ---
+  duration_ms: 0.084953
+  type: 'test'
+  ...
+# Subtest: rejects features importing an adapter
+ok 20 - rejects features importing an adapter
+  ---
+  duration_ms: 0.06802
+  type: 'test'
+  ...
+# Subtest: rejects features importing the entry
+ok 21 - rejects features importing the entry
+  ---
+  duration_ms: 0.061119
+  type: 'test'
+  ...
+# Subtest: rejects adapters importing a feature
+ok 22 - rejects adapters importing a feature
+  ---
+  duration_ms: 0.0621
+  type: 'test'
+  ...
+# Subtest: rejects one adapter importing another
+ok 23 - rejects one adapter importing another
+  ---
+  duration_ms: 0.072145
+  type: 'test'
+  ...
+# Subtest: rejects core importing a test helper
+ok 24 - rejects core importing a test helper
+  ---
+  duration_ms: 0.060475
+  type: 'test'
+  ...
+# Subtest: rejects a layer name outside src
+ok 25 - rejects a layer name outside src
+  ---
+  duration_ms: 0.058494
+  type: 'test'
+  ...
+# Subtest: rejects ports using node I/O
+ok 26 - rejects ports using node I/O
+  ---
+  duration_ms: 0.059044
+  type: 'test'
+  ...
+# Subtest: rejects schema using node I/O
+ok 27 - rejects schema using node I/O
+  ---
+  duration_ms: 0.10172
+  type: 'test'
+  ...
+# Subtest: rejects schema reading the clock
+ok 28 - rejects schema reading the clock
+  ---
+  duration_ms: 0.061915
+  type: 'test'
+  ...
+# Subtest: rejects ports reading the clock
+ok 29 - rejects ports reading the clock
+  ---
+  duration_ms: 0.068705
+  type: 'test'
+  ...
+# Subtest: rejects core using Math.random
+ok 30 - rejects core using Math.random
+  ---
+  duration_ms: 0.073433
+  type: 'test'
+  ...
+# Subtest: rejects core using Math["random"]
+ok 31 - rejects core using Math["random"]
+  ---
+  duration_ms: 0.063559
+  type: 'test'
+  ...
+# Subtest: rejects core using a destructured Math.random
+ok 32 - rejects core using a destructured Math.random
+  ---
+  duration_ms: 0.058334
+  type: 'test'
+  ...
+# Subtest: rejects core using an alias of Math
+ok 33 - rejects core using an alias of Math
+  ---
+  duration_ms: 0.060248
+  type: 'test'
+  ...
+# Subtest: rejects core using Math passed along
+ok 34 - rejects core using Math passed along
+  ---
+  duration_ms: 0.070415
+  type: 'test'
+  ...
+# Subtest: rejects core using globalThis.Date
+ok 35 - rejects core using globalThis.Date
+  ---
+  duration_ms: 0.074901
+  type: 'test'
+  ...
+# Subtest: rejects core using globalThis["Date"]
+ok 36 - rejects core using globalThis["Date"]
+  ---
+  duration_ms: 0.097829
+  type: 'test'
+  ...
+# Subtest: rejects core using an alias of globalThis
+ok 37 - rejects core using an alias of globalThis
+  ---
+  duration_ms: 0.072268
+  type: 'test'
+  ...
+# Subtest: rejects core using a destructured Date
+ok 38 - rejects core using a destructured Date
+  ---
+  duration_ms: 0.069659
+  type: 'test'
+  ...
+# Subtest: rejects core using an alias of Date
+ok 39 - rejects core using an alias of Date
+  ---
+  duration_ms: 0.053589
+  type: 'test'
+  ...
+# Subtest: rejects core using new Date
+ok 40 - rejects core using new Date
+  ---
+  duration_ms: 0.062944
+  type: 'test'
+  ...
+# Subtest: rejects core using a Date default argument
+ok 41 - rejects core using a Date default argument
+  ---
+  duration_ms: 0.053542
+  type: 'test'
+  ...
+# Subtest: rejects core using shorthand Date
+ok 42 - rejects core using shorthand Date
+  ---
+  duration_ms: 0.049992
+  type: 'test'
+  ...
+# Subtest: rejects core using process
+ok 43 - rejects core using process
+  ---
+  duration_ms: 0.045659
+  type: 'test'
+  ...
+# Subtest: rejects core using global.process
+ok 44 - rejects core using global.process
+  ---
+  duration_ms: 0.062482
+  type: 'test'
+  ...
+# Subtest: rejects core using performance
+ok 45 - rejects core using performance
+  ---
+  duration_ms: 0.057138
+  type: 'test'
+  ...
+# Subtest: rejects core using setTimeout
+ok 46 - rejects core using setTimeout
+  ---
+  duration_ms: 1.187283
+  type: 'test'
+  ...
+# Subtest: rejects core using setInterval
+ok 47 - rejects core using setInterval
+  ---
+  duration_ms: 0.113708
+  type: 'test'
+  ...
+# Subtest: rejects core using setImmediate
+ok 48 - rejects core using setImmediate
+  ---
+  duration_ms: 0.05804
+  type: 'test'
+  ...
+# Subtest: rejects core using queueMicrotask
+ok 49 - rejects core using queueMicrotask
+  ---
+  duration_ms: 0.046903
+  type: 'test'
+  ...
+# Subtest: rejects core using console
+ok 50 - rejects core using console
+  ---
+  duration_ms: 0.046221
+  type: 'test'
+  ...
+# Subtest: rejects core using fetch
+ok 51 - rejects core using fetch
+  ---
+  duration_ms: 0.079024
+  type: 'test'
+  ...
+# Subtest: rejects core using crypto
+ok 52 - rejects core using crypto
+  ---
+  duration_ms: 0.050127
+  type: 'test'
+  ...
+# Subtest: rejects core using eval
+ok 53 - rejects core using eval
+  ---
+  duration_ms: 0.047493
+  type: 'test'
+  ...
+# Subtest: rejects core using indirect eval
+ok 54 - rejects core using indirect eval
+  ---
+  duration_ms: 0.048052
+  type: 'test'
+  ...
+# Subtest: rejects core using new Function
+ok 55 - rejects core using new Function
+  ---
+  duration_ms: 0.046691
+  type: 'test'
+  ...
+# Subtest: rejects core using a constructor reached through a value
+ok 56 - rejects core using a constructor reached through a value
+  ---
+  duration_ms: 0.046701
+  type: 'test'
+  ...
+# Subtest: rejects core using a constructor reached by name
+ok 57 - rejects core using a constructor reached by name
+  ---
+  duration_ms: 0.045754
+  type: 'test'
+  ...
+# Subtest: rejects core using a constructor reached through a constant key
+not ok 58 - rejects core using a constructor reached through a constant key
+  ---
+  duration_ms: 2.179465
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using a constructor destructured through a constant key
+not ok 59 - rejects core using a constructor destructured through a constant key
+  ---
+  duration_ms: 0.50079
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using a constructor assigned by destructuring
+not ok 60 - rejects core using a constructor assigned by destructuring
+  ---
+  duration_ms: 0.366047
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using a constructor assigned through a constant key
+not ok 61 - rejects core using a constructor assigned through a constant key
+  ---
+  duration_ms: 0.271091
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using a shorthand constructor assigned by destructuring
+not ok 62 - rejects core using a shorthand constructor assigned by destructuring
+  ---
+  duration_ms: 0.316365
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'layers'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'layers'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects core using import.meta
+ok 63 - rejects core using import.meta
+  ---
+  duration_ms: 0.078967
+  type: 'test'
+  ...
+# Subtest: rejects core using an ambient declaration
+ok 64 - rejects core using an ambient declaration
+  ---
+  duration_ms: 0.06643
+  type: 'test'
+  ...
+# Subtest: rejects core using AbortSignal.timeout
+ok 65 - rejects core using AbortSignal.timeout
+  ---
+  duration_ms: 0.054035
+  type: 'test'
+  ...
+# Subtest: rejects core using Atomics.wait
+ok 66 - rejects core using Atomics.wait
+  ---
+  duration_ms: 0.084106
+  type: 'test'
+  ...
+# Subtest: rejects core using Intl
+ok 67 - rejects core using Intl
+  ---
+  duration_ms: 0.049906
+  type: 'test'
+  ...
+# Subtest: rejects core importing a package that is not installed
+ok 68 - rejects core importing a package that is not installed
+  ---
+  duration_ms: 0.054461
+  type: 'test'
+  ...
+# Subtest: rejects a bare node module name
+ok 69 - rejects a bare node module name
+  ---
+  duration_ms: 0.062811
+  type: 'test'
+  ...
+# Subtest: rejects an absolute import
+ok 70 - rejects an absolute import
+  ---
+  duration_ms: 0.047988
+  type: 'test'
+  ...
+# Subtest: rejects require
+ok 71 - rejects require
+  ---
+  duration_ms: 0.04816
+  type: 'test'
+  ...
+# Subtest: rejects createRequire behind another type
+not ok 72 - rejects createRequire behind another type
+  ---
+  duration_ms: 0.330075
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'dependencies'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'dependencies'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects createRequire under another name
+not ok 73 - rejects createRequire under another name
+  ---
+  duration_ms: 0.222536
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'dependencies'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'dependencies'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects createRequire of the whole module
+not ok 74 - rejects createRequire of the whole module
+  ---
+  duration_ms: 0.203231
+  type: 'test'
+  location: '/home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:59'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'clean'
+    -   'dependencies'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'dependencies'
+  actual:
+    0: 'clean'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/deepjyoti/Documents/Projects/pi-subagents-wt/00/test/support/rules.ts:66:96)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: rejects import equals
+ok 75 - rejects import equals
+  ---
+  duration_ms: 0.06729
+  type: 'test'
+  ...
+# Subtest: rejects a node module that does not exist
+ok 76 - rejects a node module that does not exist
+  ---
+  duration_ms: 0.053185
+  type: 'test'
+  ...
+# Subtest: rejects a local import of a file that does not exist
+ok 77 - rejects a local import of a file that does not exist
+  ---
+  duration_ms: 0.079751
+  type: 'test'
+  ...
+# Subtest: rejects a pi import that does not resolve
+ok 78 - rejects a pi import that does not resolve
+  ---
+  duration_ms: 0.046397
+  type: 'test'
+  ...
+# Subtest: rejects an adapter importing pi
+ok 79 - rejects an adapter importing pi
+  ---
+  duration_ms: 0.046559
+  type: 'test'
+  ...
+# Subtest: rejects the supervisor importing pi
+ok 80 - rejects the supervisor importing pi
+  ---
+  duration_ms: 0.04396
+  type: 'test'
+  ...
+# Subtest: rejects a feature importing pi
+ok 81 - rejects a feature importing pi
+  ---
+  duration_ms: 0.045434
+  type: 'test'
+  ...
+# Subtest: rejects a cycle through a re-export
+ok 82 - rejects a cycle through a re-export
+  ---
+  duration_ms: 0.043766
+  type: 'test'
+  ...
+# Subtest: rejects a cycle through a dynamic import
+ok 83 - rejects a cycle through a dynamic import
+  ---
+  duration_ms: 0.045273
+  type: 'test'
+  ...
+# Subtest: rejects a cycle of inline type imports, which still load the module
+ok 84 - rejects a cycle of inline type imports, which still load the module
+  ---
+  duration_ms: 0.044418
+  type: 'test'
+  ...
+# Subtest: rejects a cycle of three
+ok 85 - rejects a cycle of three
+  ---
+  duration_ms: 0.044331
+  type: 'test'
+  ...
+# Subtest: rejects an optional runtime dependency
+ok 86 - rejects an optional runtime dependency
+  ---
+  duration_ms: 0.048893
+  type: 'test'
+  ...
+# Subtest: accepts every allowed direction
+ok 87 - accepts every allowed direction
+  ---
+  duration_ms: 0.138673
+  type: 'test'
+  ...
+# Subtest: accepts type-only cycles
+ok 88 - accepts type-only cycles
+  ---
+  duration_ms: 0.048504
+  type: 'test'
+  ...
+# Subtest: accepts a cycle that type-only imports break
+ok 89 - accepts a cycle that type-only imports break
+  ---
+  duration_ms: 0.051768
+  type: 'test'
+  ...
+# Subtest: accepts locals and fields named like impure globals
+ok 90 - accepts locals and fields named like impure globals
+  ---
+  duration_ms: 0.04881
+  type: 'test'
+  ...
+# Subtest: accepts pure globals
+ok 91 - accepts pure globals
+  ---
+  duration_ms: 0.045742
+  type: 'test'
+  ...
+# Subtest: accepts async code in core
+ok 92 - accepts async code in core
+  ---
+  duration_ms: 0.044276
+  type: 'test'
+  ...
+# Subtest: accepts impure globals as types
+ok 93 - accepts impure globals as types
+  ---
+  duration_ms: 0.043459
+  type: 'test'
+  ...
+# Subtest: accepts the clock and timers outside core
+ok 94 - accepts the clock and timers outside core
+  ---
+  duration_ms: 0.046375
+  type: 'test'
+  ...
+# Subtest: accepts node I/O in features, child and entry
+ok 95 - accepts node I/O in features, child and entry
+  ---
+  duration_ms: 0.056489
+  type: 'test'
+  ...
+# Subtest: accepts pi in the extension and the child
+ok 96 - accepts pi in the extension and the child
+  ---
+  duration_ms: 0.06113
+  type: 'test'
+  ...
+# Subtest: accepts typebox in schema and core
+ok 97 - accepts typebox in schema and core
+  ---
+  duration_ms: 0.046937
+  type: 'test'
+  ...
+# Subtest: accepts a dynamic import of a known module
+ok 98 - accepts a dynamic import of a known module
+  ---
+  duration_ms: 0.045688
+  type: 'test'
+  ...
+1..98
+# tests 98
+# suites 0
+# pass 90
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7029.523265
+exit 1

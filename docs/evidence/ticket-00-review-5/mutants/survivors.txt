@@ -1,0 +1,66 @@
+Every mutant that survived or crashed, by the first six digits of its key, and what was done about it.
+"Equivalent" below is argued from the code, not shown by a run.
+
+RULES, results-rules.jsonl (310260e): 613 run, 531 CAUGHT, 80 SURVIVED, 2 CRASH.
+Both CRASHes (a33e02, 4ed0f8) came from the runner, which read the error code out of the message; corrected, rerun: CAUGHT.
+
+Killed by tests of 23a723a (rerun: results-rules-23a723a.jsonl)
+any.ts     df2f62 15c1ba 87e593 abdfdd c4e03a
+purity.ts  fd8613 3143fc
+leaks.ts   bcdb8b fc7ce4 9d1709 5b7a3a 901438 ecac47 d36fba 997b16 1e33b0 aa6940 468653 f6a770 40dcb1 578fdb 66e787 6685fa 56b753
+project.ts b5eb46 abb302 4de39a c152e8 a75b70 c85d66 93a162 b76515
+files.ts   374a5e    imports.ts 65f758 d201d0    layers.ts 712d23
+tests.ts   003c45 20ba09 718bbd 6107b0 fe3bd1 f5b017 4f406c 6efce8 81dc79 6b651e 458e2e d6f581 ccd963 38aefc
+A fault of the rule, fixed in 23a723a: 013ed2 (leaks.ts:25, an any beside a type parameter was not seen).
+The condition was removed in 23a723a, as no reader can tell it from true: 1d2ca7 459ed5 6ae8e2 1dfdf2 90863e dc8258 350cdf ea38d9 d001ff 720b19 (tests.ts).
+  Only functions and TestContext methods of the pinned test.d.ts have those names; JSDoc signatures exist only in JavaScript; the
+  declaration of an arrow's signature is the arrow; a declaration file holds no calls; a symbol of another node is a skip function only
+  where it is named, which is refused anyway.
+
+Killed by tests of de2456c (rerun: results-rules-de2456c.jsonl): f5decd 011638, 4cb522 c11f52. Removed there: 7fcae9 (isMetaProperty).
+
+Equivalent (14; a key before "was" is of 23a723a or de2456c)
+ba092d any.ts:24       a parameter without a type and an initializer has no expression but its name
+8ee897 any.ts:13       index < 0 is the callee; a callee of type any has a signature without parameters, so findParameter gives undefined
+42db9c layers.ts:39    includes(null) is false
+8bfa39 rules.ts:36     every name derives from the one root, so a link in it is in all; the test of a linked project passes either way
+8419fc leaks.ts:25     the early return is for speed
+3e9bd1 leaks.ts:112    some() over nothing is false (was 4b2b66)
+e164b5 leaks.ts:116    some() over nothing is false (was c400a6)
+6c9c9e project.ts:18   a cache, for memory (was 506583)
+30b821 project.ts:50   no other expression has these parents; literals are excluded before (was 57d65e)
+7d83e8 project.ts:51   isPartOfTypeNode and isInType cover type references (was 5818d9)
+e803db project.ts:53   a method's name has a function type and no contextual type, and its symbol is local (was d3373e)
+f24c6c project.ts:56   a namespace alias leads to a file, which is not ambient, and its type is not any when it resolves (was 0d47bc)
+f3f11d purity.ts:59    as a name, it has been returned by isNameOnly
+9f7635 tests.ts:50     found is never reset, so stopping early is for speed (was 27a5fd)
+
+LEDGER, results-ledger.jsonl (310260e): 303 run, 259 CAUGHT, 40 SURVIVED, 4 CRASH.
+results-ledger-882a033.jsonl: these 44 (but 784200) and all of repository.ts again, 67 run, 48 CAUGHT, 19 SURVIVED, no CRASH.
+A key of tree.ts changed with its comment; a key before "was" is of 882a033.
+The four CRASHes are CAUGHT: c78158 222806 417095 were assertion failures that the runner had called something else; e00509 stopped with
+ENOENT before any assertion, and a test of 23a723a (stdout, then stderr) now asserts it.
+
+Killed by tests of 882a033
+git.ts cecc09 93f109 4d70e5 22fa1d 4a2bb2 88d6d6 22146f   tree.ts 0edea1 (was b2c087) 174f49 0f8616 03b7f1 (was fe1320 08d398 381bf0)
+ledger.ts 87cba9 319e84   gate.ts 75520c c57017   record.ts 51c83d a50aa1   store.ts 57aa59 c1f8c6 e60196
+Killed by a test of a4ab6f2 (results-ledger-a4ab6f2.jsonl): 2e4ea9 (was c89667) tree.ts:30
+Removed in 882a033: 784200 (repository.ts, a second sort of the test files; nothing depends on the order).
+
+Equivalent (18)
+086f66 entry.ts:40      a line must also be what serializeEntry gives for its entry, which drops an unknown property
+b85b80 entry.ts:13      every hash is compared with a computed sha256, so only the message differs
+33cea4 entry.ts:78      the first fields are the same in the same order, and JSON leaves out those that are undefined
+e423b0 git.ts:19        the private directory has no refs/replace, and the queries of the repository read no replaced object
+7134ca git.ts:33        core.eol only decides line ends that git writes out; the ledger checks nothing out
+d30438 git.ts:44        the tree of a commit is read from the commit itself, not from the commit graph
+147338 git.ts:65        with GIT_DIR and no core.worktree the working tree is the current directory, which is top
+48f1b1 git.ts:66        the index is GIT_DIR/index anyway
+5119e6 repository.ts:53 an empty line is the name "", which is no test file (was c4cd4b)
+f27e7e store.ts:21      the output is stored first and makes the directory with the same mode
+82ddcd 3f35c6 tree.ts:64   check-ignore without names exits 1, which is accepted as none (was 1ce35f 85867a)
+5bc885 11ee4e tree.ts:78   check-ignore names no file of the index and no directory that holds one (no --no-index; seen in a probe), and
+                        the level and the search leave .git out themselves; so the question is only longer (was dff981 74421c)
+82caa8 80651e 8d9fae tree.ts:58, 75   the parents only shorten the same question; "." names no entry, and a name seen ends the loop
+                        (was 2eec5c 95a6f1 2ecbeb)
+e6f3e5 tree.ts:58       stopping at a known parent is for speed (was 5445ca)
