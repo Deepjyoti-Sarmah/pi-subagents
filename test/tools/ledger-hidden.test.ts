@@ -266,7 +266,7 @@ test("a tracked directory that cannot be listed is refused among ignored files t
   t.after(() => spawnSync("chmod", ["-R", "u+rwx", repo]));
   const refused = record(repo, "green", "true");
   assertRefused(refused);
-  assert.match(refused.output, /log\/a cannot be read/);
+  assert.match(refused.output, /log\/a cannot be read: EACCES/);
   spawnSync("chmod", ["-R", "u+rwx", repo]);
 });
 
