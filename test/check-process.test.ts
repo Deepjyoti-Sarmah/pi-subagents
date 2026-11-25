@@ -23,6 +23,15 @@ test("a check gets nothing of the environment that the child was given", async (
   assert.equal(run.state, "done", "the check saw the child's environment");
 });
 
+test("a check can write its frozen copy but cannot write the live root by absolute path", async (t) => {
+  const lab = await claiming(t);
+  const liveFile = path.join(lab.root, "a.txt");
+  const script = `printf frozen > check-control || exit 42; if printf escaped > ${JSON.stringify(liveFile)}; then exit 43; else exit 0; fi`;
+  const run = await judged(lab, script);
+  assert.equal(run.state, "done", "absolute live root was writable by the check");
+  assert.equal(read(lab.root, "a.txt"), "old", "the live root changed during the check");
+});
+
 test("git, run by a check, finds no repository above the frozen copy", async (t) => {
   const lab = await claiming(t);
   execFileSync("git", ["init", "-q", lab.dir]);

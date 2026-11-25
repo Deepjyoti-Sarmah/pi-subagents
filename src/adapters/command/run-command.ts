@@ -12,7 +12,12 @@ export function createRunCommand(startProcess: StartProcess, env: Readonly<Recor
       return (data: Uint8Array) => { output = (output + decoder.decode(data, { stream: true })).slice(-OUTPUT_TAIL); };
     };
     const start = await startProcess({
-      command, directory, input: "none",
+      command: [
+        "bwrap", "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
+        "--bind", directory, directory, "--proc", "/proc", "--dev", "/dev",
+        "--chdir", directory, "--", ...command,
+      ],
+      directory: "/", input: "none",
       // Without the ceiling, git in a copy that has no .git would find a repository above it.
       env: { ...env, GIT_CEILING_DIRECTORIES: path.dirname(directory) },
       group: "own", // so that ending it ends what it started (a setsid descendant escapes: ticket 03)
