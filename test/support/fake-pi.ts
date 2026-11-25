@@ -19,7 +19,16 @@ const finish = (details, isError = false) => ({ type: "tool_execution_end", tool
 const stopped = { type: "message_end", message: { role: "assistant", stopReason: "stop" } };
 const settled = { type: "agent_settled" };
 const claim = ${JSON.stringify(CLAIM)};
-process.stdin.once("data", () => { ${onPrompt} });
+let input = "";
+process.stdin.on("data", (chunk) => {
+  input += chunk.toString();
+  for (;;) {
+    const newline = input.indexOf("\\n");
+    if (newline < 0) return;
+    input = input.slice(newline + 1);
+    ${onPrompt}
+  }
+});
 process.stdin.on("end", () => { ${onEnd}; process.exit(0); });
 `);
   return [process.execPath, file];
