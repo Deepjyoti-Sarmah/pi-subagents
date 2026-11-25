@@ -19,6 +19,23 @@ test("spawn resolves before the run ends, and the child really edits a file in i
   assert.equal(run?.claim?.summary, "wrote a.txt");
 });
 
+test("concurrent identical live assignments reuse the accepted run", async (t) => {
+  const hold = gate();
+  const lab = await createLab(t, async (request) => {
+    await hold.opened;
+    return writeThenFinish()(request);
+  });
+  const [first, second] = await Promise.all([
+    lab.supervisor.spawn(lab.assignment()),
+    lab.supervisor.spawn(lab.assignment()),
+  ]);
+  assert.equal(first?.id, second?.id);
+  assert.deepEqual([first?.reused, second?.reused].sort(), [false, true]);
+  hold.open();
+  if (!first) throw new Error("first spawn did not return");
+  await within(lab.supervisor.wait([first.id]), "wait");
+});
+
 test("with no check, a finished run is unverified", async (t) => {
   const lab = await createLab(t, writeThenFinish());
   const { id } = await lab.supervisor.spawn(lab.assignment());

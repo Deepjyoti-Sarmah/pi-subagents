@@ -60,6 +60,24 @@ function checkOf(assignment: Assignment): Check {
   return assignment.check;
 }
 
+function stable(value: unknown): string {
+  if (value === undefined) return '"$undefined"';
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
+  return `{${Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, item]) => `${JSON.stringify(key)}:${stable(item)}`).join(",")}}`;
+}
+
+function liveKey(assignment: Assignment): string {
+  return stable({
+    agent: assignment.agent,
+    task: assignment.task,
+    root: assignment.root,
+    scope: assignment.scope ?? ["."],
+    check: assignment.check,
+    limits: assignment.limits,
+  });
+}
+
 export async function createSupervisor(options: SupervisorOptions): Promise<Supervisor> {
   const problem = problemWithAgents(options.agents);
   if (problem) throw new Error(problem);
@@ -77,6 +95,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const runs = new Map<RunId, DrivenRun>();
   /** Runs that have not ended, including those not yet accepted. */
   const active = new Set<DrivenRun>();
+  const liveAssignments = new Map<string, Promise<RunId>>();
   const listeners = new Set<(snapshot: RunSnapshot) => void>();
   let closing: Promise<void> | null = null;
 
@@ -126,17 +145,32 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
 
   return {
     async spawn(given) {
-      const admission = await admitAssignment(given, options.agents, resolveDirectory, compareToState);
-      if (closing) throw new Error("the supervisor is closed");
-      if (admission.kind === "refused") throw new Error(admission.reason);
-      const id = Value.Parse(RunId, randomUUID());
-      const run = begin(id, admission.assignment, admission.agent, admission.root);
-      active.add(run);
-      const forget = () => void active.delete(run);
-      run.ended.then(forget, forget);
-      await run.accepted;
-      runs.set(id, run);
-      return { id, reused: false };
+      const key = liveKey(given);
+      const existing = liveAssignments.get(key);
+      if (existing) return { id: await existing, reused: true };
+      const pending = Promise.resolve().then(async () => {
+        const admission = await admitAssignment(given, options.agents, resolveDirectory, compareToState);
+        if (closing) throw new Error("the supervisor is closed");
+        if (admission.kind === "refused") throw new Error(admission.reason);
+        const id = Value.Parse(RunId, randomUUID());
+        const run = begin(id, admission.assignment, admission.agent, admission.root);
+        active.add(run);
+        const forget = () => {
+          void active.delete(run);
+          if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
+        };
+        run.ended.then(forget, forget);
+        await run.accepted;
+        runs.set(id, run);
+        return id;
+      });
+      liveAssignments.set(key, pending);
+      try {
+        return { id: await pending, reused: false };
+      } catch (error) {
+        if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
+        throw error;
+      }
     },
     async wait(ids, { signal, timeoutMs } = {}) {
       if (timeoutMs !== undefined && !Value.Check(WaitTimeout, timeoutMs)) throw new Error(`timeoutMs ${timeoutMs} is not a delay a timer holds`);
