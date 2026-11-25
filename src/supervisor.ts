@@ -11,6 +11,7 @@ import { resolveDirectory } from "./adapters/frozen-trees/resolve-directory.ts";
 import { openJournal } from "./adapters/journal-file/open-journal.ts";
 import { buildPiCommand } from "./adapters/pi-process/pi-command.ts";
 import { startChild } from "./adapters/pi-process/start-child.ts";
+import { probeBwrap } from "./adapters/containment/probe-bwrap.ts";
 import { createPrivateFiles } from "./adapters/private-files/private-files.ts";
 import { identifyProcess } from "./adapters/process-identity/identify-process.ts";
 import { startProcess } from "./adapters/process/start-process.ts";
@@ -53,6 +54,8 @@ export interface SupervisorOptions {
   pi?: readonly string[];
   /** Environment added to the allowlist every child gets. Never journaled. */
   env?: Readonly<Record<string, string>>;
+  /** PID namespace containment. Uncontained children require an explicit opt-in. */
+  containment?: { bwrapPath?: string; allowUncontained?: boolean };
 }
 
 function checkOf(assignment: Assignment): Check {
@@ -74,6 +77,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const judging = createJudge(trees, createRunCommand(startProcess, inherited));
   const privateFiles = createPrivateFiles(path.join(stateDir, "assignments"));
   const compareToState = createCompareTo(stateDir);
+  const bwrap = probeBwrap(options.containment?.bwrapPath);
   const runs = new Map<RunId, DrivenRun>();
   /** Runs that have not ended, including those not yet accepted. */
   const active = new Set<DrivenRun>();
@@ -106,6 +110,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         command: buildPiCommand(options.pi ?? ["pi"], agent),
         directory: root,
         env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
+        containment: { path: bwrap.path, available: bwrap.available },
         identify: identifyProcess,
         startProcess,
       })),
@@ -130,6 +135,13 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       if (closing) throw new Error("the supervisor is closed");
       if (admission.kind === "refused") throw new Error(admission.reason);
       const id = Value.Parse(RunId, randomUUID());
+      if (!bwrap.available && !options.containment?.allowUncontained) {
+        await journal.append({ type: "containment_refused", run: id, reason: bwrap.reason });
+        throw new Error(bwrap.reason);
+      }
+      if (!bwrap.available) {
+        await journal.append({ type: "uncontained_allowed", run: id, reason: bwrap.reason });
+      }
       const run = begin(id, admission.assignment, admission.agent, admission.root);
       active.add(run);
       const forget = () => void active.delete(run);

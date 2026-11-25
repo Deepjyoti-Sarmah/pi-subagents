@@ -89,6 +89,21 @@ test("cancelling a run kills a bash grandchild that left its process group", asy
   assert.deepEqual(lab.processes(), [], "a descendant outlived its run");
 });
 
+test("spawn refuses when the bwrap namespace is unavailable", async (t) => {
+  const control = await createLab(t, () => ({ hang: true }));
+  const allowed = await control.supervisor.spawn(control.assignment());
+  await within(control.provider.arrived(0), "positive control: contained child starts");
+  await within(control.supervisor.cancel([allowed.id]), "positive control cancel");
+
+  const lab = await createLab(t, () => ({ hang: true }), {
+    containment: { bwrapPath: "/missing/bwrap" },
+  });
+  const outcome = await lab.supervisor.spawn(lab.assignment()).then(() => "started", () => "refused");
+  assert.equal(outcome, "refused", "containment unavailable must refuse spawn");
+  assert.equal(lab.supervisor.list().length, 0, "a refused run entered the supervisor");
+  assert.match(read(journalFile(lab.stateDir)), /"type":"containment_refused"/, "refusal was not durable");
+});
+
 test("cancelling an ended run changes nothing", async (t) => {
   const lab = await createLab(t, writeThenFinish());
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));

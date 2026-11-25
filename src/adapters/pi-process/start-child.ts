@@ -16,6 +16,7 @@ export async function startChild(options: {
   command: readonly string[];
   directory: string;
   env: Readonly<Record<string, string>>;
+  containment: { path: string; available: boolean };
   identify(pid: number): Promise<ProcessIdentity>;
   startProcess: StartProcess;
 }): Promise<StartOutcome> {
@@ -43,12 +44,18 @@ export async function startChild(options: {
     }
   };
   const decoder = new TextDecoder();
+  const command = options.containment.available
+    ? [
+        options.containment.path, "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
+        ...(options.env.PI_CODING_AGENT_DIR
+          ? ["--bind", options.env.PI_CODING_AGENT_DIR, options.env.PI_CODING_AGENT_DIR]
+          : []),
+        "--bind", options.directory, options.directory, "--proc", "/proc", "--dev", "/dev",
+        "--chdir", options.directory, "--", ...options.command,
+      ]
+    : options.command;
   const start = await options.startProcess({
-    command: [
-      "bwrap", "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
-      "--bind", options.directory, options.directory, "--proc", "/proc", "--dev", "/dev",
-      "--chdir", options.directory, "--", ...options.command,
-    ],
+    command,
     directory: "/", env: options.env, input: "pipe", group: "ours",
     onOutput: createRecordReader(onRecord, (bytes) => {
       excess = `pi sent a record of over ${bytes} bytes`;
