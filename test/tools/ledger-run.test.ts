@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { LEDGER, assertPasses, assertRefused, change, commit, createRepository, ledgerFile, record } from "../support/ledger.ts";
+import { LEDGER, assertPasses, assertRefused, change, commit, createRepository, ledgerFile, record, runLedger } from "../support/ledger.ts";
 
 test("a red or mutant needs a stated reason, and a missing command is not a reason", (t) => {
   const repo = createRepository(t);
@@ -78,4 +78,19 @@ test("a run in a subdirectory covers the whole tree", (t) => {
   const result = record(path.join(repo, "sub"), "green", "echo changed > ../code.txt");
   assertRefused(result);
   assert.match(result.output, /the tree or commit changed/);
+});
+
+test("a mutant that fails for another reason than the stated one is refused", (t) => {
+  const repo = createRepository(t);
+  assertPasses(record(repo, "green", "true"));
+  change(repo, "code.txt", "broken");
+  const refused = record(repo, "mutant", "echo other; exit 1", "--expect", "boom");
+  assertRefused(refused);
+  assert.match(refused.output, /not for the stated reason/);
+});
+
+test("a run without -- is refused before anything is run", (t) => {
+  const refused = runLedger(createRepository(t), "run", "--actor", "a1");
+  assertRefused(refused);
+  assert.match(refused.output, /put the command after --/);
 });

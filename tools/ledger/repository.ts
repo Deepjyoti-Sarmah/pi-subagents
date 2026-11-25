@@ -54,7 +54,7 @@ export function listTestFiles(tree: string): TestFiles {
     const tab = line.indexOf("\t"); // a name may contain more
     return [line.slice(tab + 1), line.slice(0, tab)];
   });
-  return Object.fromEntries(files.filter(([name]) => TEST_FILE.test(name)).sort());
+  return Object.fromEntries(files.filter(([name]) => TEST_FILE.test(name)));
 }
 
 export function parseTestFiles(text: string): TestFiles {

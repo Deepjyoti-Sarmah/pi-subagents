@@ -175,3 +175,27 @@ test("the gate names the test files that changed, package.json among them, and n
   const named = result.output.split("\n").filter((line) => line.startsWith("changed between"));
   assert.deepEqual(named, ["a.spec.ts", "package.json", "sub/package.json", "test/a.ts"].map((name) => `changed between red and green: ${name}`));
 });
+
+test("a green on another tree is no red", (t) => {
+  const repo = createRepository(t);
+  assertPasses(record(repo, "green", "true"));
+  change(repo, "code.txt", "fixed");
+  commit(repo);
+  assertPasses(record(repo, "green", "true"));
+  const refused = approveThenGate(repo);
+  assertRefused(refused);
+  assert.match(refused.output, /no earlier red/);
+});
+
+test("a test file that changed after an earlier green, but not since the red, is not named", (t) => {
+  const repo = createRepository(t);
+  change(repo, "code.txt", "fixed");
+  change(repo, "test/a.txt", "weak");
+  assertPasses(record(repo, "green", CHECK));
+  change(repo, "code.txt", "one");
+  change(repo, "test/a.txt", "strong");
+  recordRedThenGreen(repo);
+  const passed = approveThenGate(repo);
+  assertPasses(passed);
+  assert.doesNotMatch(passed.output, /changed between/);
+});

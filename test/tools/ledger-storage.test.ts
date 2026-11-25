@@ -200,3 +200,27 @@ test("an entry and the directories that name it are on disk before it is reporte
   const output = [".git/evidence/outputs/temporary", ".git/evidence/outputs"];
   assert.deepEqual(names, [...output, ...output, ".git/evidence/ledger.jsonl", ".git/evidence"]);
 });
+
+test("a ledger that can only be read is verified", (t) => {
+  const repo = createRepository(t);
+  assertPasses(record(repo, "green", "true"));
+  fs.chmodSync(path.join(path.dirname(ledgerFile(repo)), "lock"), 0o400);
+  assertPasses(runLedger(repo, "verify"));
+});
+
+test("an empty ledger file holds no entries", (t) => {
+  const repo = createRepository(t);
+  fs.mkdirSync(path.dirname(ledgerFile(repo)));
+  fs.writeFileSync(ledgerFile(repo), "");
+  assert.match(runLedger(repo, "verify").output, /^ledger ok: 0 entries/);
+});
+
+test("output that is already stored is not written again", (t) => {
+  const repo = createRepository(t);
+  const outputs = path.join(path.dirname(ledgerFile(repo)), "outputs");
+  const listFiles = () => fs.readdirSync(outputs).sort().map((name) => [name, fs.statSync(path.join(outputs, name)).ino]);
+  assertPasses(record(repo, "green", "echo same"));
+  const before = listFiles();
+  assertPasses(record(repo, "green", "echo same"));
+  assert.deepEqual(listFiles(), before);
+});

@@ -34,6 +34,13 @@ function writeProgram(file: string, script: string): string {
   return file;
 }
 
+function prependToGit(t: TestContext, script: string): void {
+  const directory = createDirectory(t);
+  const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+  writeProgram(path.join(directory, "git"), `${script}; exec '${real}' "$@"`);
+  setVariable(t, "PATH", `${directory}:${process.env["PATH"] ?? ""}`);
+}
+
 function createApproved(t: TestContext): string {
   const repo = createRepository(t);
   recordRedThenGreen(repo);
@@ -70,6 +77,11 @@ const CONFIGURE: [where: string, configure: (repo: string, t: TestContext, key: 
     const home = createDirectory(t);
     setVariable(t, "HOME", home);
     git(home, "config", "--file", path.join(home, ".gitconfig"), key, value);
+  }],
+  ["the system", (repo, t, key, value) => {
+    const file = path.join(repo, ".git/system");
+    git(repo, "config", "--file", file, key, value);
+    prependToGit(t, `export GIT_CONFIG_SYSTEM='${file}'`);
   }],
 ];
 
@@ -129,10 +141,7 @@ for (const [name, keys] of HASHLESS) {
 
 /** Git with one subcommand replaced: what an unknown setting could do to it. */
 function replaceGitCommand(t: TestContext, command: string, script: string): void {
-  const directory = createDirectory(t);
-  const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
-  writeProgram(path.join(directory, "git"), `for word; do [ "$word" = ${command} ] && { ${script}; }; done; exec '${real}' "$@"`);
-  setVariable(t, "PATH", `${directory}:${process.env["PATH"] ?? ""}`);
+  prependToGit(t, `for word; do [ "$word" = ${command} ] && { ${script}; }; done`);
 }
 
 test("a tree that does not hold the files that were added is refused", (t) => {
@@ -141,6 +150,27 @@ test("a tree that does not hold the files that were added is refused", (t) => {
   replaceGitCommand(t, "write-tree", `echo ${EMPTY_TREE}; exit 0`);
   assertGateRefuses(repo, /does not hold the files/);
 });
+
+/** Another tree than the one of code.txt and other.txt. */
+const OTHER_TREES: [name: string, files: [string, string][]][] = [
+  ["with one more file", [["code.txt", "fixed"], ["other.txt", "other"], ["z.txt", "more"]]],
+  ["with another file in place of one", [["code.txt", "fixed"], ["other.txt", "changed"]]],
+];
+
+for (const [name, files] of OTHER_TREES) {
+  test(`a tree ${name} is refused`, (t) => {
+    const repo = createRepository(t);
+    change(repo, "other.txt", "other");
+    recordRedThenGreen(repo);
+    const aside = createRepository(t);
+    for (const [file, text] of files) change(aside, file, text);
+    git(aside, "add", "-A");
+    const tree = git(aside, "write-tree").trim();
+    fs.cpSync(path.join(aside, ".git/objects"), path.join(repo, ".git/objects"), { recursive: true, force: false });
+    replaceGitCommand(t, "write-tree", `echo ${tree}; exit 0`);
+    assertGateRefuses(repo, /does not hold the files/);
+  });
+}
 
 test("an answer of a git command that failed is not used", (t) => {
   const repo = createApproved(t);
@@ -194,6 +224,50 @@ test("the user's own attributes are ignored", (t) => {
   change(home, "git/attributes", "* filter=any\n");
   recordRedThenGreen(repo);
   assertPasses(approveThenGate(repo));
+});
+
+test("the system's attributes are ignored", (t) => {
+  const repo = createApproved(t);
+  replaceGitCommand(t, "check-attr", '[ "$GIT_ATTR_NOSYSTEM" = 1 ] || { printf "code.txt\\0filter\\0any\\0"; exit 0; }');
+  assertPasses(gate(repo));
+});
+
+test("a filter attribute that names no filter is accepted", (t) => {
+  const repo = createRepository(t);
+  change(repo, ".gitattributes", "code.txt filter\n");
+  assertPasses(record(repo, "green", "true"));
+});
+
+test("a repository without an exclude file is hashed", (t) => {
+  const repo = createRepository(t);
+  fs.rmSync(path.join(repo, ".git/info"), { recursive: true });
+  assertPasses(record(repo, "green", "true"));
+});
+
+test("no private directory is left behind, whether or not the run is refused", (t) => {
+  const repo = createRepository(t);
+  const temporary = createDirectory(t);
+  setVariable(t, "TMPDIR", temporary);
+  const listLeft = () => fs.readdirSync(temporary).filter((name) => name.startsWith("ledger-"));
+  assertPasses(record(repo, "green", "true"));
+  assert.deepEqual(listLeft(), []);
+  change(repo, "lib/.git", "unseen");
+  assertRefused(record(repo, "green", "true"));
+  assert.deepEqual(listLeft(), []);
+});
+
+test("a tracked directory that cannot be listed is refused among ignored files too", (t) => {
+  const repo = createRepository(t);
+  change(repo, "log/a/kept.txt", "kept");
+  commit(repo);
+  change(repo, ".gitignore", "log/\n");
+  assertPasses(record(repo, "green", "true"));
+  fs.chmodSync(path.join(repo, "log/a"), 0o311);
+  t.after(() => spawnSync("chmod", ["-R", "u+rwx", repo]));
+  const refused = record(repo, "green", "true");
+  assertRefused(refused);
+  assert.match(refused.output, /log\/a cannot be read/);
+  spawnSync("chmod", ["-R", "u+rwx", repo]);
 });
 
 /** Git says nothing about these files, and puts them in no tree. */
@@ -307,5 +381,18 @@ for (const [name, args, damage] of FAULTS) {
     const refused = { status: result.status, output: result.stdout + result.stderr };
     assertRefused(refused);
     assert.doesNotMatch(refused.output, /^ +at /m);
+  });
+}
+
+for (const [name, code] of [["without a code", ""], ["with a code", "ERR_FAULT"]]) {
+  test(`a fault of the tool ${name} is not shown as a refusal`, (t) => {
+    const repo = createRepository(t);
+    const preload = path.join(createDirectory(t), "fault.mjs");
+    fs.writeFileSync(preload, `JSON.stringify = () => { throw Object.assign(new TypeError("a fault"), ${code === "" ? "{}" : `{ code: "${code}" }`}); };`);
+    setVariable(t, "NODE_OPTIONS", `--import=${preload}`);
+    const failed = record(repo, "green", "true");
+    assert.equal(failed.status, 1);
+    assert.doesNotMatch(failed.output, /refused:/);
+    assert.match(failed.output, /TypeError.*a fault\n +at /);
   });
 }
