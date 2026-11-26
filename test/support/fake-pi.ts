@@ -19,14 +19,16 @@ const finish = (details, isError = false) => ({ type: "tool_execution_end", tool
 const stopped = { type: "message_end", message: { role: "assistant", stopReason: "stop" } };
 const settled = { type: "agent_settled" };
 const claim = ${JSON.stringify(CLAIM)};
+let prompts = 0;
 let input = "";
 process.stdin.on("data", (chunk) => {
   input += chunk.toString();
   for (;;) {
     const newline = input.indexOf("\\n");
     if (newline < 0) return;
+    const command = JSON.parse(input.slice(0, newline));
     input = input.slice(newline + 1);
-    ${onPrompt}
+    if (command.type === "prompt") ${onPrompt}
   }
 });
 process.stdin.on("end", () => { ${onEnd}; process.exit(0); });
@@ -34,5 +36,5 @@ process.stdin.on("end", () => { ${onEnd}; process.exit(0); });
   return [process.execPath, file];
 }
 
-/** A pi that claims done as soon as it is prompted. */
-export const claimingPi = (t: TestContext): string[] => fakePi(t, "send(finish(claim)); send(stopped); send(settled)");
+/** A pi that claims done once, then settles without a claim if a failed check asks for repair. */
+export const claimingPi = (t: TestContext): string[] => fakePi(t, "if (prompts++ === 0) { send(finish(claim)); send(stopped); send(settled); } else { send(stopped); send(settled); }");
