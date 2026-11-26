@@ -6,7 +6,7 @@ import type { StartProcess } from "../../ports/start-process.ts";
 import { Claim } from "../../schema/claim.ts";
 import type { ProcessIdentity } from "../../schema/run-facts.ts";
 import { createRecordReader } from "./read-records.ts";
-import { AgentSettled, AssistantMessageEnded, CommandRefused, FinishAccepted } from "../../schema/rpc.ts";
+import { AgentSettled, AssistantMessageEnded, CommandRefused, FinishAccepted, FinishToolCall } from "../../schema/rpc.ts";
 
 type Settled = Extract<PromptOutcome, { kind: "settled" }>;
 
@@ -31,6 +31,7 @@ export async function startChild(options: {
   let excess: string | null = null;
   let requests = 0;
   let malformedArgumentsInARow = 0;
+  let pendingHardLimitRequest = false;
   const settlePrompt = (outcome: PromptOutcome) => {
     pending?.(outcome);
     pending = null;
@@ -39,13 +40,35 @@ export async function startChild(options: {
     if (Value.Check(FinishAccepted, record)) {
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
+      if (pendingHardLimitRequest) {
+        reportRequestEnded(progress.claim !== null);
+        pendingHardLimitRequest = false;
+      }
+      if (progress.claim !== null) {
+        settlePrompt(progress);
+        kill();
+      }
     } else if (Value.Check(AssistantMessageEnded, record)) {
       requests += 1;
       progress.stopReason = record.message.stopReason;
       progress.errorMessage = record.message.errorMessage ?? null;
-      const finishing = (record.message.content ?? []).some((part) =>
-        Value.Check(Type.Object({ type: Type.Literal("toolCall"), name: Type.Literal("finish") }), part));
-      reportRequestEnded(progress.claim !== null || finishing);
+      const validFinish = (record.message.content ?? []).some((part) => Value.Check(FinishToolCall, part));
+      const atHardLimit = options.requestLimit !== undefined && requests === options.requestLimit;
+      const pastHardLimit = options.requestLimit !== undefined && requests > options.requestLimit;
+      if (pastHardLimit) {
+        if (pendingHardLimitRequest) {
+          reportRequestEnded(false);
+          pendingHardLimitRequest = false;
+        }
+        kill();
+        return;
+      }
+      if (atHardLimit && validFinish && progress.claim === null) pendingHardLimitRequest = true;
+      else reportRequestEnded(progress.claim !== null);
+      if (atHardLimit && !validFinish && progress.claim === null) {
+        kill();
+        return;
+      }
       const malformedCount = (record.message.content ?? []).filter((part) => Value.Check(MalformedToolCall, part)).length;
       malformedArgumentsInARow = malformedCount === 0 ? 0 : malformedArgumentsInARow + malformedCount;
       if (malformedArgumentsInARow >= 3) {
@@ -55,10 +78,13 @@ export async function startChild(options: {
         kill();
         return;
       }
-      if (options.requestLimit !== undefined && requests >= options.requestLimit && progress.claim === null && !finishing) kill();
     } else if (Value.Check(CommandRefused, record)) {
       settlePrompt({ kind: "refused", reason: `pi refused the prompt: ${record.error ?? "no reason given"}` });
     } else if (Value.Check(AgentSettled, record)) {
+      if (pendingHardLimitRequest) {
+        reportRequestEnded(progress.claim !== null);
+        pendingHardLimitRequest = false;
+      }
       settlePrompt(progress);
     }
   };
@@ -88,6 +114,7 @@ export async function startChild(options: {
         if (gone) return Promise.resolve({ kind: "died", reason: excess ?? `pi exited: ${stderr.trim().slice(-500)}` });
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
+        pendingHardLimitRequest = false;
         reportRequestEnded = requestEnded;
         pending = resolve;
         pi.write(JSON.stringify({ id: "prompt", type: "prompt", message }) + "\n");

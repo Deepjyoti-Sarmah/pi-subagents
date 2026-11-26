@@ -217,6 +217,57 @@ test("a finish on the last hard-budget request is accepted and checked", async (
   assert.equal(lab.provider.requests.length, 6);
 });
 
+test("an invalid finish on the hard-limit request cannot bypass the request budget", async (t) => {
+  const lab = await createLab(t, ({ n }) => n < 5
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : n === 5
+      ? { calls: [["finish", { status: "bogus", summary: "finished", evidence: "none" }]] }
+      : { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ limits: { requests: 2 } }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.match(run?.reason ?? "", /request budget of 2 was exhausted/);
+  assert.equal(lab.provider.requests.length, 6);
+});
+
+test("a malformed finish on the hard-limit request ends for the request budget", async (t) => {
+  const lab = await createLab(t, ({ n }) => n < 5
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : n === 5
+      ? { rawCall: ["finish", "{"] }
+      : { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ limits: { requests: 2 } }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.match(run?.reason ?? "", /request budget of 2 was exhausted/);
+  assert.equal(lab.provider.requests.length, 6);
+});
+
+test("an accepted finish with another tool call ends within the hard request limit", async (t) => {
+  const lab = await createLab(t, ({ n }) => n < 5
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : n === 5
+      ? { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }], ["read", { path: "a.txt" }]] }
+      : { text: "continuing" });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true"), limits: { requests: 2 } }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(run?.check?.outcome, "passed");
+  assert.equal(lab.provider.requests.length, 6);
+});
+
+test("malformed tool arguments reset after a valid tool call", async (t) => {
+  const lab = await createLab(t, ({ n }) => {
+    if (n === 0 || n === 1 || n === 3 || n === 4) return { rawCall: ["finish", "{"] };
+    if (n === 2) return { calls: [["read", { path: "a.txt" }]] };
+    return { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] };
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(lab.provider.requests.length, 6);
+});
+
 test("a forced finish rejected by its check gets no repair", async (t) => {
   const lab = await createLab(t, ({ n }) => n < 3
     ? { calls: [["read", { path: "a.txt" }]] }

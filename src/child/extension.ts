@@ -8,6 +8,7 @@ import { Value } from "typebox/value";
 import { CHILD_CONFIG_ENV, ChildConfig, PrivateFile } from "../schema/child-config.ts";
 import { StablePath } from "../schema/pi-paths.ts";
 import { Claim } from "../schema/claim.ts";
+import { FinishToolCall } from "../schema/rpc.ts";
 import { SystemError } from "../schema/system-error.ts";
 import { finishRequestAt } from "../schema/request-budget.ts";
 
@@ -29,7 +30,7 @@ interface Pi {
     }>;
   }): void;
   on(event: "before_agent_start", handler: (event: { systemPromptOptions: { sections: Record<string, string> } }) => void): void;
-  on(event: "message_end", handler: (event: { message: { role: string } }) => void): void;
+  on(event: "message_end", handler: (event: { message: { role: string; content?: unknown[] } }) => void): void;
   on(
     event: "tool_call",
     handler: (event: { toolName: string; input: unknown }) => { block: true; reason: string } | undefined,
@@ -46,8 +47,10 @@ export default function childExtension(pi: Pi): void {
   let requests = 0;
   let warned = false;
   let forcedFinish = false;
+  let finishInBatch = false;
 
   pi.on("message_end", ({ message }) => {
+    finishInBatch = message.role === "assistant" && (message.content ?? []).some((part) => Value.Check(FinishToolCall, part));
     if (message.role !== "assistant" || config.requestBudget === undefined) return;
     requests += 1;
     if (!warned && requests >= config.requestBudget) {
@@ -81,6 +84,7 @@ export default function childExtension(pi: Pi): void {
   });
 
   pi.on("tool_call", ({ toolName, input }) => {
+    if (finishInBatch && toolName !== "finish") return { block: true, reason: "a valid finish call ends this turn", terminate: true };
     if (toolName === "finish") return undefined;
     if (!config.tools.some((allowed) => allowed === toolName)) return blocked(`${toolName} is not allowed here`);
     if (!Value.Check(PathInput, input)) return blocked(`${toolName} needs a path`);
