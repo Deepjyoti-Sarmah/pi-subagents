@@ -1,4 +1,7 @@
 // One pi RPC process. Everything it sends is untrusted input; everything about its lifetime lives here.
+import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { Value } from "typebox/value";
 import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
 import type { ChildActivity } from "../../ports/child-process.ts";
@@ -10,15 +13,31 @@ import {
   AgentSettled, AssistantMessageEnded, AssistantMessageUpdate, CommandRefused,
   FinishAccepted, ToolExecutionEnded, ToolExecutionStarted,
 } from "../../schema/rpc.ts";
+import { CHILD_CONFIG_ENV, PrivateFile } from "../../schema/child-config.ts";
 
 type Settled = Extract<PromptOutcome, { kind: "settled" }>;
 
 const STOP_GRACE_MS = 1500;
 const STDERR_TAIL = 2000;
+const STAGE_PRIVATE_CONFIG = [
+  'const fs = require("node:fs");',
+  'const crypto = require("node:crypto");',
+  'const [source, destination, root] = process.argv.slice(1);',
+  'const config = JSON.parse(fs.readFileSync(source, "utf8"));',
+  'config.root = root;',
+  'const bytes = Buffer.from(JSON.stringify(config));',
+  'fs.writeFileSync(destination, bytes, { mode: 0o600 });',
+  'const file = JSON.parse(process.env.PI_SUBAGENT_CHILD);',
+  'file.bytes = bytes.length;',
+  'file.sha256 = crypto.createHash("sha256").update(bytes).digest("hex");',
+  'process.stdout.write(JSON.stringify(file));',
+].join("\n");
+const CHILD_SETUP = 'if [ -e "$1" ]; then PI_SUBAGENT_CHILD=$(node -e "$4" "$1" "$2" "$3") || exit 1; export PI_SUBAGENT_CHILD; fi; cd "$3" || exit 1; unset PWD; shift 4; exec "$@"';
 
 export async function startChild(options: {
   command: readonly string[];
   directory: string;
+  rootDirectoryFd?: number;
   env: Readonly<Record<string, string>>;
   containment: { path: string; available: boolean };
   identify(pid: number): Promise<ProcessIdentity>;
@@ -53,19 +72,41 @@ export async function startChild(options: {
     }
   };
   const decoder = new TextDecoder();
+  const privatePath = privateFilePath(options.env);
+  const privateMount = privatePath === null ? null : {
+    file: privatePath,
+    directory: path.dirname(privatePath),
+    regular: isRegularFile(privatePath),
+  };
+  const privateSource = path.join(`/run/pi-subagent-${randomUUID()}`, "source");
+  const sandboxRoot = path.join(path.dirname(privateSource), "workspace");
   const command = options.containment.available
     ? [
         options.containment.path, "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "/", "/",
+        "--unsetenv", "PWD",
         ...(options.env.PI_CODING_AGENT_DIR
           ? ["--bind", options.env.PI_CODING_AGENT_DIR, options.env.PI_CODING_AGENT_DIR]
           : []),
-        "--bind", options.directory, options.directory, "--proc", "/proc", "--dev", "/dev",
-        "--chdir", options.directory, "--", ...options.command,
+        ...(options.env.TMPDIR ? ["--tmpfs", options.env.TMPDIR] : []),
+        "--tmpfs", "/run",
+        "--dir", path.dirname(privateSource),
+        "--bind-fd", "3", sandboxRoot,
+        ...(privateMount
+          ? [
+              ...(privateMount.regular ? ["--ro-bind", privateMount.file, privateSource] : []),
+              "--tmpfs", privateMount.directory,
+            ]
+          : []),
+        "--proc", "/proc", "--dev", "/dev", "--chdir", sandboxRoot, "--",
+        "/bin/sh", "-c", CHILD_SETUP, "pi-containment", privateSource,
+        privateMount?.file ?? path.join(path.dirname(privateSource), "assignment"),
+        sandboxRoot, STAGE_PRIVATE_CONFIG, ...options.command,
       ]
     : options.command;
   const start = await options.startProcess({
     command,
     directory: "/", env: options.env, input: "pipe", group: "ours",
+    ...(options.containment.available ? { rootDirectoryFd: options.rootDirectoryFd } : {}),
     onOutput: createRecordReader(onRecord, (bytes) => {
       excess = `pi sent a record of over ${bytes} bytes`;
       kill();
@@ -78,7 +119,7 @@ export async function startChild(options: {
   void pi.exited.then(() => { gone = true; });
   // Only once what it wrote was read: it may have settled just before it died.
   void pi.ended.then(({ code, signal }) => {
-    const bwrapCouldNotExecute = code === 1 && stderr.includes("bwrap: execvp") && stderr.includes("No such file or directory");
+    const bwrapCouldNotExecute = code === 1 && stderr.includes("bwrap: execvp");
     const shellCouldNotExecute = code === 127 && stderr.includes("not found");
     if (options.containment.available && (bwrapCouldNotExecute || shellCouldNotExecute)) {
       startupFailure = "the child could not start: ENOENT";
@@ -113,6 +154,23 @@ export async function startChild(options: {
       },
     },
   };
+}
+
+function privateFilePath(env: Readonly<Record<string, string>>): string | null {
+  try {
+    const value: unknown = JSON.parse(env[CHILD_CONFIG_ENV] ?? "null");
+    return Value.Check(PrivateFile, value) ? value.file : null;
+  } catch {
+    return null;
+  }
+}
+
+function isRegularFile(file: string): boolean {
+  try {
+    return fs.lstatSync(file).isFile();
+  } catch {
+    return false;
+  }
 }
 
 const nothingYet = (): Settled => ({ kind: "settled", claim: null, stopReason: null, errorMessage: null });

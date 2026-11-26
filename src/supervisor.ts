@@ -1,5 +1,6 @@
 // Entry: wires the modules behind the Supervisor interface.
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
 import { mkdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { Value } from "typebox/value";
@@ -106,7 +107,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     }
   }
 
-  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot): DrivenRun {
+  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, rootDirectoryFd?: number): DrivenRun {
     const { task, root } = assignment;
     const privateFile = privateFiles.prepare(`${id}.json`);
     const config: ChildConfig = { task, root, tools: agent.tools, scope: assignment.scope ?? ["."] };
@@ -121,6 +122,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       startChild: () => startWithPrivateFile(privateFile, JSON.stringify(config), (written) => startChild({
         command: buildPiCommand(options.pi ?? ["pi"], agent),
         directory: root,
+        ...(rootDirectoryFd === undefined ? {} : { rootDirectoryFd }),
         env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
         containment: { path: bwrap.path, available: bwrap.available },
         identify: identifyProcess,
@@ -154,9 +156,20 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       if (!bwrap.available) {
         await journal.append({ type: "uncontained_allowed", run: id, reason: bwrap.reason });
       }
-      const run = begin(id, admission.assignment, admission.agent, admission.root);
+      let rootDirectoryFd: number | undefined;
+      if (bwrap.available) {
+        try {
+          rootDirectoryFd = fs.openSync(admission.root.path, fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW);
+        } catch (error) {
+          throw new Error(`the accepted root could not be opened: ${String(error)}`);
+        }
+      }
+      const run = begin(id, admission.assignment, admission.agent, admission.root, rootDirectoryFd);
       active.add(run);
-      const forget = () => void active.delete(run);
+      const forget = () => {
+        active.delete(run);
+        if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd);
+      };
       run.ended.then(forget, forget);
       await run.accepted;
       runs.set(id, run);

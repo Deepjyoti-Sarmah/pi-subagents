@@ -3,6 +3,16 @@ import type { RunCommand } from "../../ports/command.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
 
 const OUTPUT_TAIL = 64 * 1024;
+const STATUS_MARKER = /\nPI_SUBAGENT_STATUS ([0-9a-f-]{36}) (signal|start) ([A-Z0-9]+)\n/g;
+const CHECK_WRAPPER = [
+  'const { spawn } = require("node:child_process");',
+  'const { randomUUID } = require("node:crypto");',
+  'const token = randomUUID();',
+  'const report = (kind, value, code) => process.stderr.write(`\\nPI_SUBAGENT_STATUS ${token} ${kind} ${value}\\n`, () => process.exit(code));',
+  'const child = spawn(process.argv[1], process.argv.slice(2), { stdio: "inherit" });',
+  'child.once("error", error => report("start", error.code || "UNKNOWN", 127));',
+  'child.once("exit", (code, signal) => signal ? report("signal", signal, code ?? 1) : process.exit(code ?? 1));',
+].join("\n");
 
 export function createRunCommand(startProcess: StartProcess, env: Readonly<Record<string, string>>): RunCommand {
   return async ({ command, directory, timeoutMs, signal }) => {
@@ -15,7 +25,7 @@ export function createRunCommand(startProcess: StartProcess, env: Readonly<Recor
       command: [
         "bwrap", "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "/", "/",
         "--bind", directory, directory, "--proc", "/proc", "--dev", "/dev",
-        "--chdir", directory, "--", ...command,
+        "--chdir", directory, "--", process.execPath, "-e", CHECK_WRAPPER, ...command,
       ],
       directory: "/", input: "none",
       // Without the ceiling, git in a copy that has no .git would find a repository above it.
@@ -41,6 +51,16 @@ export function createRunCommand(startProcess: StartProcess, env: Readonly<Recor
     running.kill(); // what it left in its group
     await running.ended;
     if (cutShort) return { kind: cutShort, output };
+    const status = STATUS_MARKER.exec(output);
+    if (status && status[2] && status[3]) {
+      output = output.replace(status[0], "");
+      STATUS_MARKER.lastIndex = 0;
+      if (status[2] === "signal") return { kind: "killed", signal: status[3], output };
+      return { kind: "unstartable", reason: `the check command could not start: ${status[3]}` };
+    }
+    if (code === 1 && output.startsWith("bwrap: execvp ")) {
+      return { kind: "unstartable", reason: output.trim() };
+    }
     if (code === null) return { kind: "killed", signal: killedBy ?? "an unknown signal", output };
     return { kind: "exited", exitCode: code, output };
   };

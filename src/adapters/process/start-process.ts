@@ -1,5 +1,5 @@
 // The one place where a process is started, and where the ways in which that goes wrong are known.
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess, type StdioOptions } from "node:child_process";
 import type { Exit, ProcessStart, StartProcess } from "../../ports/start-process.ts";
 
 const DRAIN_MS = 500;
@@ -55,13 +55,14 @@ export const startProcess: StartProcess = (options) => {
   return outcome.promise;
 };
 
-function spawnChild({ command: [file, ...args], directory, env, input, group }: Options): ChildProcess {
+function spawnChild({ command: [file, ...args], directory, env, input, group, rootDirectoryFd }: Options): ChildProcess {
   if (!file) throw new Error("the command is empty");
   // Node's own words for this quote the value, and the environment must not be told.
   if ([...args, ...Object.entries(env).flat()].some((text) => text.includes("\0"))) throw new Error("an argument or a variable has a NUL");
-  return spawn(file, args, {
-    cwd: directory, env, detached: group === "own", stdio: [input === "pipe" ? "pipe" : "ignore", "pipe", "pipe"],
-  });
+  const stdio: StdioOptions = rootDirectoryFd === undefined
+    ? [input === "pipe" ? "pipe" : "ignore", "pipe", "pipe"]
+    : [input === "pipe" ? "pipe" : "ignore", "pipe", "pipe", rootDirectoryFd];
+  return spawn(file, args, { cwd: directory, env, detached: group === "own", stdio });
 }
 
 function killGroup(leader: number): void {

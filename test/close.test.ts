@@ -29,8 +29,9 @@ test("close() ends a child that does not react to end of input", async (t) => {
 
 test("close() ends a running check and removes its frozen copy", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
-  const started = path.join(lab.dir, "started");
-  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`sleep 300 & touch ${started}; wait`) }));
+  fs.mkdirSync(path.join(lab.root, ".control"));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("sleep 300 & touch .control/started; wait") }));
+  const started = path.join(lab.stateDir, "frozen", id, ".control", "started");
   await until(() => fs.existsSync(started), "check start");
   assert.equal(lab.processes().length, 3); // control: the child, the check and what it started
   await within(lab.supervisor.close(), "close");

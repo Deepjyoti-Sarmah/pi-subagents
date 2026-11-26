@@ -39,10 +39,12 @@ test("judging leaves the root unchanged, even when the check writes where it run
 
 test("the check judges a frozen copy: a change to the root while it runs is not seen, and is never called done", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
-  const started = path.join(lab.dir, "started");
-  const go = path.join(lab.dir, "go");
-  const script = `touch ${started}; until [ -e ${go} ]; do sleep 0.02; done; cat a.txt; ls; test "$(cat a.txt)" = good`;
+  fs.mkdirSync(path.join(lab.root, ".control"));
+  const script = `touch .control/started; until [ -e .control/go ]; do sleep 0.02; done; cat a.txt; ls; test "$(cat a.txt)" = good`;
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(script) }));
+  const frozen = path.join(lab.stateDir, "frozen", id);
+  const started = path.join(frozen, ".control", "started");
+  const go = path.join(frozen, ".control", "go");
   await until(() => fs.existsSync(started), "check start");
   fs.writeFileSync(path.join(lab.root, "a.txt"), "changed later");
   fs.writeFileSync(path.join(lab.root, "late.txt"), "late");
@@ -100,16 +102,18 @@ test("a tree that cannot be copied faithfully is unverified, not failed", async 
 
 test("a check that times out is unverified, never failed, and nothing it started survives", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
-  const pidFile = path.join(lab.dir, "pid");
   const { id } = await lab.supervisor.spawn(
-    lab.assignment({ check: sh(`sleep 300 & echo $! > ${pidFile}; echo partial; wait`, 3000) }),
+    lab.assignment({ check: sh("sleep 300 & echo $! > pid; echo partial; wait", 3000) }),
   );
+  const frozen = path.join(lab.stateDir, "frozen", id);
+  const pidFile = path.join(frozen, "pid");
+  await until(() => fs.existsSync(pidFile), "the check's descendant pid");
+  const pid = Number(read(pidFile));
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   assert.equal(run?.state, "unverified");
   assert.equal(run?.check?.outcome, "unavailable");
   assert.equal(run?.check?.output, "partial\n");
   assert.match(run?.reason ?? "", /timed out after 3000 ms/);
-  const pid = Number(read(pidFile));
   assert.ok(pid > 0);
   await until(() => !fs.existsSync(`/proc/${pid}`), "the check's descendant to be gone", 2000);
 });
