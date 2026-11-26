@@ -17,3 +17,12 @@
 ## Evidence
 
 ## Comments
+
+Decided by the user on 2026-11-24:
+
+- The request budget is optional (`limits.requests`) and has no default.
+- A finish that came only after the budget forced it, then rejected by the check, gets no repair. It ends `failed`, or `blocked` if the child said blocked.
+- A child that says blocked when there is no check gets up to 2 challenges, then `blocked`.
+- A child that says blocked when the check cannot run ends `unverified`, with the blocked claim kept in the result.
+
+Told to the user, who did not object: every request counts, including pi's own retries, and counters never reset.

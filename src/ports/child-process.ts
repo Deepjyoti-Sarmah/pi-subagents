@@ -10,7 +10,7 @@ export type PromptOutcome =
 export interface ChildProcess {
   readonly identity: ProcessIdentity;
   /** One at a time. */
-  prompt(message: string): Promise<PromptOutcome>;
+  prompt(message: string, requestEnded: (hasClaim: boolean) => void): Promise<PromptOutcome>;
   /** Ends the process. Resolves once it is gone. */
   stop(): Promise<void>;
 }
