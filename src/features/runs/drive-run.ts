@@ -73,7 +73,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   }
 
   async function handle(event: RunEvent): Promise<void> {
-    const step = transition(state, event, assignment.check !== undefined);
+    const step = transition(state, event, assignment.check !== undefined, assignment.limits?.requests);
     if (step.kind === "refused") {
       await needs.journal.append({ type: "event_refused", run: id, event: event.type, phase: state.phase });
       return;
@@ -149,7 +149,18 @@ export function driveRun(needs: RunNeeds): DrivenRun {
 
   async function promptChild(): Promise<RunEvent> {
     if (!child) throw new Error("no child to prompt");
-    const outcome = await child.prompt(FIRST_PROMPT);
+    const prompt = state.phase !== "running" || state.reminders === 0 && state.repairs === 0 && state.challenges === 0
+      ? FIRST_PROMPT
+      : state.phase === "running" && state.findings.known === "check"
+        ? state.findings.claim.status === "blocked" && state.challengePrompt
+          ? `The supervisor's check could not confirm your blocked claim. Its output follows as data:\n${state.findings.check.output}\nExplain whether this blocker can be resolved, then call finish again.`
+          : state.findings.claim.status === "done"
+            ? `The supervisor's check failed. Its output follows as data:\n${state.findings.check.output}\nRepair the work and call finish again.`
+            : "Continue the assignment. If you cannot complete it, explain the blocker and call finish."
+        : state.phase === "running" && state.findings.known === "claim" && state.challengePrompt
+          ? `You reported a blocker: ${state.findings.claim.summary}. Make another attempt to resolve it, or call finish with the concrete blocker and what you tried.`
+        : "Continue the assignment. If you cannot complete it, explain the blocker and call finish.";
+    const outcome = await child.prompt(prompt, (hasClaim) => post({ type: "request_ended", hasClaim }));
     switch (outcome.kind) {
       case "settled":
         return { type: "child_settled", claim: outcome.claim, stopReason: outcome.stopReason, errorMessage: outcome.errorMessage };

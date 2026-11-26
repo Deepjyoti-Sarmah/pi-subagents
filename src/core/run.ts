@@ -4,6 +4,7 @@ import type { CheckResult } from "../schema/check-result.ts";
 import type { Claim } from "../schema/claim.ts";
 import type { Ending, PrivateFileRemovalFailure, ProcessIdentity } from "../schema/run-facts.ts";
 import type { RunSnapshot } from "../schema/run-snapshot.ts";
+import { finishRequestAt, hardRequestLimit } from "../schema/request-budget.ts";
 
 type Passed = Extract<CheckResult, { outcome: "passed" }>;
 
@@ -18,8 +19,8 @@ type FileRemoval = { privateFileRemovalFailure?: PrivateFileRemovalFailure };
 
 export type RunState =
   | { phase: "starting" }
-  | { phase: "running" }
-  | { phase: "judging"; claim: Claim }
+  | { phase: "running"; reminders: number; repairs: number; challenges: number; challengePrompt: boolean; requests: number; forcedFinish: boolean; findings: Findings }
+  | { phase: "judging"; claim: Claim; reminders: number; repairs: number; challenges: number; requests: number; forcedFinish: boolean }
   /** The check passed; the root must still be the tree it judged. */
   | { phase: "confirming"; claim: Claim; check: Passed }
   | { phase: "stopping"; from: "starting" | "running" | "judging"; findings: Findings; ending: Ending }
@@ -29,6 +30,7 @@ export type RunEvent =
   | { type: "child_started"; process: ProcessIdentity }
   | { type: "child_unstartable"; reason: string }
   | { type: "child_settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null }
+  | { type: "request_ended"; hasClaim: boolean }
   | { type: "child_refused"; reason: string }
   | { type: "child_died"; reason: string }
   | { type: "judged"; check: CheckResult }
@@ -66,14 +68,14 @@ export const initial: { state: RunState; effects: readonly RunEffect[] } = {
   effects: [{ type: "start_child" }],
 };
 
-export function transition(state: RunState, event: RunEvent, hasCheck: boolean): Step {
+export function transition(state: RunState, event: RunEvent, hasCheck: boolean, requestBudget?: number): Step {
   switch (state.phase) {
     case "starting":
       return fromStarting(event);
     case "running":
-      return fromRunning(event, hasCheck);
+      return fromRunning(event, hasCheck, state, requestBudget);
     case "judging":
-      return fromJudging(state.claim, event);
+      return fromJudging(state, event);
     case "confirming":
       return fromConfirming(state.claim, state.check, event);
     case "stopping":
@@ -101,7 +103,7 @@ function fromStarting(event: RunEvent): Step {
     case "child_started":
       return {
         kind: "moved",
-        state: { phase: "running" },
+        state: { phase: "running", reminders: 0, repairs: 0, challenges: 0, challengePrompt: false, requests: 0, forcedFinish: false, findings: { known: "nothing" } },
         fact: { type: "child_started", process: event.process },
         effects: [{ type: "prompt_child" }],
       };
@@ -109,18 +111,31 @@ function fromStarting(event: RunEvent): Step {
       return end({ state: "failed", reason: `the child could not start: ${event.reason}` });
     case "stop_requested":
       return end(event.ending);
-    case "child_settled": case "child_refused": case "child_died": case "judged": case "tree_compared": case "released":
+    case "child_settled": case "request_ended": case "child_refused": case "child_died": case "judged": case "tree_compared": case "released":
       return refused;
     default:
       return event satisfies never;
   }
 }
 
-function fromRunning(event: RunEvent, hasCheck: boolean): Step {
-  const end = (ending: Ending) => stopping("running", { known: "nothing" }, ending);
+function fromRunning(event: RunEvent, hasCheck: boolean, running: Extract<RunState, { phase: "running" }>, requestBudget?: number): Step {
+  const end = (ending: Ending) => stopping("running", running.findings, ending);
   switch (event.type) {
+    case "request_ended": {
+      const requests = running.requests + 1;
+      const hardLimit = requestBudget === undefined ? undefined : hardRequestLimit(requestBudget);
+      const forcedFinish = running.forcedFinish || requestBudget !== undefined && requests >= finishRequestAt(requestBudget);
+      if (hardLimit !== undefined && requests >= hardLimit && !event.hasClaim) {
+        return stopping("running", running.findings, { state: "failed", reason: `the request budget of ${requestBudget} was exhausted` });
+      }
+      return { kind: "moved", state: { ...running, requests, forcedFinish }, fact: null, effects: [] };
+    }
     case "child_settled":
-      return event.claim ? claimed(event.claim, hasCheck) : end({ state: "failed", reason: whyNoClaim(event) });
+      if (event.claim) return claimed(event.claim, hasCheck, running);
+      if (event.stopReason !== "error" && running.reminders < 3) {
+        return { kind: "moved", state: { ...running, reminders: running.reminders + 1, challengePrompt: false }, fact: null, effects: [{ type: "prompt_child" }] };
+      }
+      return end({ state: "failed", reason: whyNoClaim(event) });
     case "child_refused":
       return end({ state: "failed", reason: event.reason });
     case "child_died":
@@ -134,10 +149,18 @@ function fromRunning(event: RunEvent, hasCheck: boolean): Step {
   }
 }
 
-function claimed(claim: Claim, hasCheck: boolean): Step {
+function claimed(claim: Claim, hasCheck: boolean, running: Extract<RunState, { phase: "running" }>): Step {
   const fact: Recorded = { type: "claimed", claim };
-  if (claim.status === "done" && hasCheck) {
-    return { kind: "moved", state: { phase: "judging", claim }, fact, effects: [{ type: "end_wall_limit" }, { type: "judge" }] };
+  if (hasCheck) {
+    return { kind: "moved", state: { phase: "judging", claim, reminders: running.reminders, repairs: running.repairs, challenges: running.challenges, requests: running.requests, forcedFinish: running.forcedFinish }, fact, effects: [{ type: "end_wall_limit" }, { type: "judge" }] };
+  }
+  if (claim.status === "blocked" && running.challenges < 2) {
+    return {
+      kind: "moved",
+      state: { ...running, challenges: running.challenges + 1, challengePrompt: true, findings: { known: "claim", claim } },
+      fact,
+      effects: [{ type: "prompt_child" }],
+    };
   }
   const ending: Ending = claim.status === "blocked"
     ? { state: "blocked", reason: claim.summary }
@@ -145,13 +168,14 @@ function claimed(claim: Claim, hasCheck: boolean): Step {
   return stopping("judging", { known: "claim", claim }, ending, fact);
 }
 
-function fromJudging(claim: Claim, event: RunEvent): Step {
+function fromJudging(judging: Extract<RunState, { phase: "judging" }>, event: RunEvent): Step {
+  const { claim } = judging;
   switch (event.type) {
     case "judged":
-      return judged(claim, event.check);
+      return judged(judging, event.check);
     case "stop_requested":
       return stopping("judging", { known: "claim", claim }, event.ending);
-    case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died":
+    case "child_started": case "child_unstartable": case "child_settled": case "request_ended": case "child_refused": case "child_died":
     case "tree_compared": case "released":
       return refused;
     default:
@@ -159,7 +183,8 @@ function fromJudging(claim: Claim, event: RunEvent): Step {
   }
 }
 
-function judged(claim: Claim, check: CheckResult): Step {
+function judged(judging: Extract<RunState, { phase: "judging" }>, check: CheckResult): Step {
+  const { claim } = judging;
   const fact: Recorded = { type: "checked", check };
   const end = (ending: Ending) => stopping("judging", { known: "check", claim, check }, ending, fact);
   switch (check.outcome) {
@@ -171,6 +196,24 @@ function judged(claim: Claim, check: CheckResult): Step {
         effects: [{ type: "compare_tree", tree: check.tree }],
       };
     case "failed":
+      if (claim.status === "done" && !judging.forcedFinish && judging.repairs < 2) {
+        return {
+          kind: "moved",
+          state: { phase: "running", reminders: judging.reminders, repairs: judging.repairs + 1, challenges: judging.challenges, challengePrompt: false, requests: judging.requests, forcedFinish: judging.forcedFinish, findings: { known: "check", claim, check } },
+          fact,
+          effects: [{ type: "prompt_child" }],
+        };
+      }
+      if (claim.status === "blocked" && judging.forcedFinish) return end({ state: "blocked", reason: claim.summary });
+      if (claim.status === "blocked" && judging.challenges < 2) {
+        return {
+          kind: "moved",
+          state: { phase: "running", reminders: judging.reminders, repairs: judging.repairs, challenges: judging.challenges + 1, challengePrompt: true, requests: judging.requests, forcedFinish: judging.forcedFinish, findings: { known: "check", claim, check } },
+          fact,
+          effects: [{ type: "prompt_child" }],
+        };
+      }
+      if (claim.status === "blocked") return end({ state: "blocked", reason: claim.summary });
       return end({ state: "failed", reason: "the check failed" });
     case "unavailable":
       return end({ state: "unverified", reason: check.reason });
@@ -186,7 +229,7 @@ function fromConfirming(claim: Claim, check: Passed, event: RunEvent): Step {
       return end(event.problem === null ? { state: "done" } : { state: "unverified", reason: event.problem });
     case "stop_requested":
       return end(event.ending);
-    case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died":
+    case "child_started": case "child_unstartable": case "child_settled": case "request_ended": case "child_refused": case "child_died":
     case "judged": case "released":
       return refused;
     default:

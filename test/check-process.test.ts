@@ -53,7 +53,7 @@ const UNTIL_GONE = "while kill -0 $0 2>/dev/null; do :; done";
 test("what a check wrote is kept when it arrives just after the check is gone", async (t) => {
   const lab = await claiming(t);
   const started = path.join(lab.dir, "started");
-  const { check } = await judged(lab, `setsid sh -c 'touch ${started}; ${UNTIL_GONE}; echo late' $$ & while ! test -e ${started}; do :; done; exit 1`);
+  const { check } = await judged(lab, `rm -f ${started}; setsid sh -c 'touch ${started}; ${UNTIL_GONE}; echo late' $$ & while ! test -e ${started}; do :; done; exit 1`);
   assert.equal(check?.outcome, "failed");
   assert.match(check?.output ?? "", /late/, "output was lost");
 });
@@ -83,13 +83,13 @@ test("a check whose shell may not execute its command is unverified, never faile
   assert.equal(run.state, "unverified", "a command that could not run was called a failed check");
 });
 
-test("a run whose child is blocked is not judged", async (t) => {
+test("a blocked claim is judged, and a passing check makes it done", async (t) => {
   const lab = await createLab(t, () => ({ calls: [["finish", { status: "blocked", summary: "no access", evidence: "e" }]] }));
   const marker = path.join(lab.dir, "judged");
   const run = await judged(lab, `touch ${marker}`);
-  assert.equal(run.state, "blocked");
-  assert.equal(run.check, undefined);
-  assert.equal(fs.existsSync(marker), false);
+  assert.equal(run.state, "done");
+  assert.equal(run.claim?.status, "blocked");
+  assert.equal(fs.existsSync(marker), true);
 });
 
 test("a run whose check waits for another's can be cancelled", async (t) => {

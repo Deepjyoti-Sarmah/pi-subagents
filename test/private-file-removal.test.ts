@@ -163,6 +163,35 @@ test("what is told of a removal that failed is a code, never the text of the err
   assert.doesNotMatch(read(journalFile(lab.stateDir)), /hush-hush/, "the journal tells the text of the error");
 });
 
+test("a private assignment removal failure is in the terminal result and journal", async (t) => {
+  let release = () => {};
+  const blocked = new Promise<void>((resolve) => { release = resolve; });
+  const lab = await createLab(t, async ({ n }) => {
+    if (n === 1) {
+      await blocked;
+    }
+    return { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] };
+  });
+  const control = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  const [baseline] = await within(lab.supervisor.wait([control.id]), "private-file cleanup control");
+  assert.equal(baseline?.state, "done");
+  assert.deepEqual(fs.readdirSync(path.join(lab.stateDir, "assignments")), [], "successful cleanup control");
+
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  await within(lab.provider.arrived(1), "child started");
+  const assignments = path.join(lab.stateDir, "assignments");
+  const displaced = path.join(lab.stateDir, "assignments-displaced");
+  assert.equal(fs.readdirSync(assignments).length, 1, "private-file presence control");
+  fs.renameSync(assignments, displaced);
+  fs.writeFileSync(assignments, "blocks removal of the private file");
+  release();
+
+  const [run] = await within(lab.supervisor.wait([id]), "run after removal failure");
+  assert.equal(run?.state, "done", "the run still reaches its normal check verdict");
+  assert.match(JSON.stringify(run), /ENOTDIR|not a directory/i);
+  assert.match(read(journalFile(lab.stateDir)), /ENOTDIR|not a directory/i);
+});
+
 test("a private file that somebody else removed is gone, and nothing is told of it", async (t) => {
   const lab = await createLab(t, () => ({ hang: true }));
   const { id } = await lab.supervisor.spawn(lab.assignment({ task: MARK }));

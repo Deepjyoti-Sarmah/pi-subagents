@@ -95,6 +95,15 @@ test("snapshots are copies, and a listener that throws or unsubscribes harms nob
   assert.equal(lab.supervisor.check(id).state, "unverified");
 });
 
+test("an optional request budget is accepted by the public assignment interface", async (t) => {
+  const lab = await createLab(t, () => ({ hang: true }));
+  const { id, reused } = await lab.supervisor.spawn(lab.assignment({ limits: { requests: 4 } }));
+  assert.equal(reused, false);
+  await within(lab.provider.arrived(0), "first request");
+  const [run] = await lab.supervisor.cancel([id]);
+  assert.equal(run?.state, "cancelled");
+});
+
 const BAD_AGENTS: [string, AgentType][] = [
   ["a model name that is too long", { model: "x".repeat(257), tools: ["read"] }],
   ["the same tool twice", { model: "fake/fake", tools: ["read", "read"] }],
