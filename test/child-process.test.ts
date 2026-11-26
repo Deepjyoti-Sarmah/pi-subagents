@@ -95,20 +95,20 @@ test("what a child wrote just before it died counts", async (t) => {
   assert.equal((await ended(lab)).claim?.summary, "s");
 });
 
-test("what was written for a child is read even when it arrives just after the child is gone", async (t) => {
+test("a leftover descendant is killed when its namespace leader exits, before it can write output", async (t) => {
   const lab = await createLab(t, HANG, {
-    pi: fakePi(t, `const records = [finish(claim), stopped, settled].map(line).join("");
-      spawn("/bin/sh", ["-c", 'sleep 0.1; printf "%s" "$1"', "sh", records], { stdio: ["ignore", "inherit", "inherit"] });
+    pi: fakePi(t, `spawn("/bin/sh", ["-c", 'sleep 25; printf "%s\\n" "$1"', "sh", line(finish(claim))], { stdio: ["ignore", "inherit", "inherit"], detached: true });
       process.exit(0);`),
   });
-  assert.equal((await ended(lab)).claim?.summary, "s", "what a child wrote was lost");
+  const run = await ended(lab);
+  assert.equal(run.state, "crashed", "a descendant's late RPC output was accepted");
+  assert.equal(run.claim, undefined);
+  assert.deepEqual(lab.processes().filter(({ command }) => command.includes("sleep 25")), [], "the leftover descendant survived");
 });
 
 test("a prompt that pi does not take ends the run with pi's exit", async (t) => {
-  const dir = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "pi-subagents-deaf-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const closed = path.join(dir, "closed");
-  const lab = await createLab(t, HANG, { pi: ["sh", "-c", `exec <&-; touch ${closed}; sleep 0.3; exit 3`] });
+  const lab = await createLab(t, HANG, { pi: ["sh", "-c", 'exec <&-; touch "$PI_CODING_AGENT_DIR/closed"; sleep 0.3; exit 3'] });
+  const closed = path.join(path.dirname(lab.root), "agent", "closed");
   lab.supervisor.subscribe(({ state }) => {
     // Nothing else happens here meanwhile, so the prompt is written next, to nobody, and pi is still there.
     if (state === "running") for (const end = Date.now() + 20_000; !fs.existsSync(closed) && Date.now() < end;);
@@ -119,12 +119,13 @@ test("a prompt that pi does not take ends the run with pi's exit", async (t) => 
   assert.match(run.reason ?? "", /^pi exited/); // with its code, unless the prompt was late
 });
 
-test("pi is in the supervisor's process group, so that a signal from the terminal reaches it too", async (t) => {
-  const lab = await createLab(t, HANG, {
-    pi: fakePi(t, `const stat = fs.readFileSync("/proc/self/stat", "utf8").split(") ").at(-1);
-      send(finish({ ...claim, summary: stat.split(" ")[2] })); send(stopped); send(settled)`),
-  });
-  assert.equal((await ended(lab)).claim?.summary, read("/proc/self/stat").split(") ").at(-1)?.split(" ")[2], "pi is in another process group");
+test("cancel reaches an unresponsive child through the supervisor", async (t) => {
+  const lab = await createLab(t, HANG, { pi: ["sleep", "300"] });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  await until(() => lab.processes().some(({ command }) => command.includes("sleep 300")), "the unresponsive child");
+  const [run] = await within(lab.supervisor.cancel([id]), "cancel");
+  assert.equal(run?.state, "cancelled");
+  assert.deepEqual(lab.processes(), []);
 });
 
 test("a child that sends a record without end is stopped, with a clear reason", async (t) => {
@@ -171,13 +172,13 @@ test("a child gets nothing of the supervisor's environment but the allowlist and
 async function withEscaped(t: TestContext, stdio: string[], then: string, use: (lab: Lab) => Promise<void>): Promise<void> {
   const pi = fakePi(t, `
     const kept = spawn("/bin/sh", ["-c", "exec sleep 25"], { stdio: ${JSON.stringify(stdio)}, detached: true });
-    fs.writeFileSync(process.argv[1] + ".pid", String(kept.pid));
+    fs.writeFileSync("escaped.pid", String(kept.pid));
     ${then}`);
   const lab = await createLab(t, HANG, { pi });
   try {
     await use(lab);
   } finally {
-    try { process.kill(Number(read(`${pi[1]}.pid`)), "SIGKILL"); } catch { /* it has ended */ }
+    try { process.kill(Number(read(lab.root, "escaped.pid")), "SIGKILL"); } catch { /* it has ended */ }
   }
 }
 
@@ -204,7 +205,7 @@ const ENDINGS: [string, string, (lab: Lab, id: RunSnapshot["id"]) => Promise<unk
 ];
 for (const [what, state, end] of ENDINGS) {
   test(`${what} ends a run promptly, though an escaped process holds its output and errors`, async (t) => {
-    await withEscaped(t, ["ignore", "inherit", "inherit"], 'fs.writeFileSync(process.argv[1] + ".ready", "")', async (lab) => {
+    await withEscaped(t, ["ignore", "inherit", "inherit"], 'fs.writeFileSync("escaped.ready", "")', async (lab) => {
       const { id } = await lab.supervisor.spawn(lab.assignment({ limits: { wallMs: what === "the wall limit" ? 2000 : 60_000 } }));
       await until(() => lab.processes().some(({ command }) => command.startsWith("sleep 25")), "the escaped process");
       await within(end(lab, id), `ending by ${what}`, 10_000);

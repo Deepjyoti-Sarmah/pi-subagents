@@ -32,7 +32,7 @@ const STAGE_PRIVATE_CONFIG = [
   'file.sha256 = crypto.createHash("sha256").update(bytes).digest("hex");',
   'process.stdout.write(JSON.stringify(file));',
 ].join("\n");
-const CHILD_SETUP = 'if [ -e "$1" ]; then PI_SUBAGENT_CHILD=$(node -e "$4" "$1" "$2" "$3") || exit 1; export PI_SUBAGENT_CHILD; fi; cd "$3" || exit 1; unset PWD; shift 4; exec "$@"';
+const CHILD_SETUP = 'if [ -e "$1" ]; then PI_SUBAGENT_CHILD=$(node -e "$4" "$1" "$2" "$3") || exit 1; export PI_SUBAGENT_CHILD; fi; cd "$3" || exit 1; shift 4; exec /usr/bin/env -u PWD -u OLDPWD -u SHLVL "$@"';
 
 export async function startChild(options: {
   command: readonly string[];
@@ -120,9 +120,10 @@ export async function startChild(options: {
   // Only once what it wrote was read: it may have settled just before it died.
   void pi.ended.then(({ code, signal }) => {
     const bwrapCouldNotExecute = code === 1 && stderr.includes("bwrap: execvp");
-    const shellCouldNotExecute = code === 127 && stderr.includes("not found");
+    const shellCouldNotExecute = (code === 126 || code === 127)
+      && /(not found|not a directory|permission denied|no such file or directory)/i.test(stderr);
     if (options.containment.available && (bwrapCouldNotExecute || shellCouldNotExecute)) {
-      startupFailure = "the child could not start: ENOENT";
+      startupFailure = code === 126 ? "the child could not start: ENOTDIR or EACCES" : "the child could not start: ENOENT";
       settlePrompt({ kind: "refused", reason: startupFailure });
       return;
     }
