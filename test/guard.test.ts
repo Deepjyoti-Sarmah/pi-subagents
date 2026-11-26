@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -43,8 +44,8 @@ test("a child cannot read or write outside its root", async (t) => {
   assert.equal(read(lab.root, "new/in.txt"), "fine");
   for (const result of results.slice(2)) assert.match(result, /outside the assignment root/);
   assert.equal(JSON.stringify(lab.provider.requests).includes("top-secret"), false);
-  const escaped = fs.readdirSync(lab.dir, { recursive: true }).filter((name) => String(name).includes("escaped"));
-  assert.deepEqual(escaped, []);
+  const escaped = execFileSync("find", ["-P", lab.dir, "-name", "*escaped*", "-print"], { encoding: "utf8" }).trim();
+  assert.equal(escaped, "");
 });
 
 test("a child cannot change git metadata, or files outside its scope, but can read them", async (t) => {
@@ -114,7 +115,7 @@ test("pi acts on the path that was judged, not on the one that was asked for", a
   const lab = await createLab(t, ({ n }) => ({ calls: n === 0 ? [["write", { path: "sub/../a.txt", content: "x" }]] : [FINISH] }));
   fs.mkdirSync(path.join(lab.root, "sub"));
   const [result] = await attempt(lab);
-  assert.ok(result?.includes(path.join(lab.root, "a.txt")), result);
+  assert.match(result ?? "", /\/run\/pi-subagent-[0-9a-f-]+\/workspace\/a\.txt$/, result);
 });
 
 const OTHER_NAMES: [string, string, string][] = [

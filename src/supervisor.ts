@@ -7,6 +7,7 @@ import { Value } from "typebox/value";
 import { createRunCommand } from "./adapters/command/run-command.ts";
 import { readInheritedEnvironment } from "./adapters/environment/inherited-environment.ts";
 import { createFrozenTrees } from "./adapters/frozen-trees/frozen-trees.ts";
+import { requireAccepted } from "./adapters/frozen-trees/accepted-directory.ts";
 import { createCompareTo } from "./adapters/frozen-trees/compare-directories.ts";
 import { resolveDirectory } from "./adapters/frozen-trees/resolve-directory.ts";
 import { openJournal } from "./adapters/journal-file/open-journal.ts";
@@ -126,6 +127,14 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
         containment: { path: bwrap.path, available: bwrap.available },
         identify: identifyProcess,
+        rootProblem: async () => {
+          try {
+            await requireAccepted(accepted);
+            return null;
+          } catch (error) {
+            return String(error);
+          }
+        },
         startProcess,
       })),
       removePrivateFile: privateFile.remove,

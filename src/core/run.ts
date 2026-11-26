@@ -32,6 +32,7 @@ export type RunEvent =
   | { type: "child_settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null }
   | { type: "child_refused"; reason: string }
   | { type: "child_died"; reason: string }
+  | { type: "root_changed"; reason: string }
   | { type: "judged"; check: CheckResult }
   /** `problem`: why the root is no longer the judged tree. */
   | { type: "tree_compared"; problem: string | null }
@@ -121,6 +122,8 @@ function fromStarting(event: LifecycleEvent): Step {
       };
     case "child_unstartable":
       return end({ state: "failed", reason: `the child could not start: ${event.reason}` });
+    case "root_changed":
+      return end({ state: "unverified", reason: event.reason });
     case "stop_requested":
       return end(event.ending);
     case "child_settled": case "child_refused": case "child_died": case "judged": case "tree_compared": case "released":
@@ -139,9 +142,11 @@ function fromRunning(event: LifecycleEvent, hasCheck: boolean): Step {
       return end({ state: "failed", reason: event.reason });
     case "child_died":
       return end({ state: "crashed", reason: event.reason });
+    case "root_changed":
+      return end({ state: "unverified", reason: event.reason });
     case "stop_requested":
       return end(event.ending);
-    case "child_started": case "child_unstartable": case "judged": case "tree_compared": case "released":
+    case "child_started": case "child_unstartable": case "root_changed": case "judged": case "tree_compared": case "released":
       return refused;
     default:
       return event satisfies never;
@@ -165,7 +170,7 @@ function fromJudging(claim: Claim, event: LifecycleEvent): Step {
       return judged(claim, event.check);
     case "stop_requested":
       return stopping("judging", { known: "claim", claim }, event.ending);
-    case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died":
+    case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died": case "root_changed":
     case "tree_compared": case "released":
       return refused;
     default:
@@ -200,7 +205,7 @@ function fromConfirming(claim: Claim, check: Passed, event: LifecycleEvent): Ste
       return end(event.problem === null ? { state: "done" } : { state: "unverified", reason: event.problem });
     case "stop_requested":
       return end(event.ending);
-    case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died":
+    case "child_started": case "child_unstartable": case "child_settled": case "child_refused": case "child_died": case "root_changed":
     case "judged": case "released":
       return refused;
     default:

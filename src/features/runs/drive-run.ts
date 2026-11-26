@@ -149,6 +149,8 @@ export function driveRun(needs: RunNeeds): DrivenRun {
         return { type: "child_settled", claim: outcome.claim, stopReason: outcome.stopReason, errorMessage: outcome.errorMessage };
       case "refused":
         return { type: "child_refused", reason: outcome.reason };
+      case "root_changed":
+        return { type: "root_changed", reason: outcome.reason };
       case "died":
         return { type: "child_died", reason: outcome.reason };
       default:

@@ -230,10 +230,17 @@ for (const [what, make, check, unchanged] of MOUNTS) {
   test(`discarding a copy into which a check mounted ${what} changes nothing there`, (t) => {
     const found = runInNamespace(t, make, `
       const before = state();
-      const { id } = await supervisor.spawn({ agent: "a", task: "t", root, check: { command: ["sh", "-c", ${JSON.stringify(check)}, "sh", outside] } });
+      const checkScript = ${JSON.stringify(check)} + "; cat /proc/self/mountinfo > .mountinfo; touch .mounted; while [ ! -e .go ]; do sleep 0.02; done";
+      const { id } = await supervisor.spawn({ agent: "a", task: "t", root, check: { command: ["sh", "-c", checkScript, "sh", outside] } });
       release();
+      const frozen = "state/frozen/" + id;
+      const ready = frozen + "/.mounted";
+      const end = Date.now() + 10000;
+      while (!fs.existsSync(ready) && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 10));
+      const mounts = fs.readFileSync(frozen + "/.mountinfo", "utf8");
+      fs.writeFileSync(frozen + "/.go", "");
       const [run] = await supervisor.wait([id]);
-      report({ verdict: run.state, output: run.check?.output, before, after: state(), mounts: fs.readFileSync("/proc/self/mountinfo", "utf8") });
+      report({ verdict: run.state, output: run.check?.output, before, after: state(), mounts });
     `);
     assert.equal(found.verdict, "done", `control: it was mounted: ${JSON.stringify(found)}`);
     assert.match(found.before ?? "", /d\/f f 400/, "control: there was something to change");
@@ -247,19 +254,30 @@ test("discarding a copy into which a directory was mounted, where the mounts can
   const found = runInNamespace(t, SAME, `
     const { syncBuiltinESMExports } = await import("node:module");
     const { readFile } = fs.promises;
+    const frozen = process.cwd() + "/state/frozen";
     let hidden = 0;
     fs.promises.readFile = async (...args) => {
       const text = await readFile(...args);
-      if (!String(args[0]).startsWith("/proc/self/fdinfo/")) return text;
+      const infoPath = String(args[0]);
+      const fd = infoPath.startsWith("/proc/self/fdinfo/") ? infoPath.slice("/proc/self/fdinfo/".length) : undefined;
+      const target = fd === undefined ? "" : fs.readlinkSync("/proc/self/fd/" + fd);
+      if (!target.startsWith(frozen)) return text;
       hidden++;
       return text.replace(/^mnt_id:.*\\n/m, "");
     };
     syncBuiltinESMExports();
     const before = state();
-    const { id } = await supervisor.spawn({ agent: "a", task: "t", root, check: { command: ["sh", "-c", ${JSON.stringify(BELOW)}, "sh", outside] } });
+    const checkScript = ${JSON.stringify(BELOW)} + "; cat /proc/self/mountinfo > .mountinfo; touch .mounted; while [ ! -e .go ]; do sleep 0.02; done";
+    const { id } = await supervisor.spawn({ agent: "a", task: "t", root, check: { command: ["sh", "-c", checkScript, "sh", outside] } });
     release();
+    const frozenCopy = "state/frozen/" + id;
+    const ready = frozenCopy + "/.mounted";
+    const end = Date.now() + 10000;
+    while (!fs.existsSync(ready) && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 10));
+    const mounts = fs.readFileSync(frozenCopy + "/.mountinfo", "utf8");
+    fs.writeFileSync(frozenCopy + "/.go", "");
     const [run] = await supervisor.wait([id]);
-    report({ verdict: run.state, output: run.check?.output, hidden: String(hidden > 0), before, after: state(), mounts: fs.readFileSync("/proc/self/mountinfo", "utf8") });
+    report({ verdict: run.state, output: run.check?.output, hidden: String(hidden > 0), before, after: state(), mounts });
   `);
   assert.equal(found.verdict, "done", `control: it was mounted: ${JSON.stringify(found)}`);
   assert.equal(found.hidden, "true", "control: the mounts could not be told");
@@ -279,6 +297,21 @@ test("a root over which another filesystem was mounted, whose root has the same 
     report({ verdict: run.state, reason: run.reason, control: before.ino === after.ino && before.dev !== after.dev ? "only dev differs" : "no" });
   `);
   assert.equal(found.control, "only dev differs", "control: the two have one inode number");
-  assert.equal(found.verdict, "unverified", "a replaced root was called done");
+  assert.equal(found.verdict, "unverified", `a replaced root was called done: ${found.reason}`);
+  assert.match(found.reason ?? "", /the root is not the directory that was accepted/);
+});
+
+test("a root over which the same directory was bind-mounted is never done", (t) => {
+  const found = runInNamespace(t, "echo good > root/a.txt", `
+    const { id } = await supervisor.spawn({ agent: "a", task: "t", root, check: { command: ["true"] } });
+    const before = fs.statSync(root);
+    execFileSync("mount", ["--bind", root, root]);
+    const after = fs.statSync(root);
+    release();
+    const [run] = await supervisor.wait([id]);
+    report({ verdict: run.state, reason: run.reason, control: before.ino === after.ino && before.dev === after.dev ? "same device and inode" : "identity changed" });
+  `);
+  assert.equal(found.control, "same device and inode", "control: only the mount identity changed");
+  assert.equal(found.verdict, "unverified", `a replaced root was called done: ${found.reason}`);
   assert.match(found.reason ?? "", /the root is not the directory that was accepted/);
 });

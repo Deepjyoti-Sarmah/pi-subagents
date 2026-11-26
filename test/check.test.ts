@@ -129,7 +129,7 @@ for (const [why, command] of FAULTS) {
     const lab = await createLab(t, writeThenFinish("good"));
     const { id } = await lab.supervisor.spawn(lab.assignment({ check: { command } }));
     const [run] = await within(lab.supervisor.wait([id]), "wait");
-    assert.equal(run?.state, "unverified");
+    assert.equal(run?.state, "unverified", JSON.stringify(run));
     assert.equal(run?.check?.outcome, "unavailable");
     assert.ok(run?.reason);
   });

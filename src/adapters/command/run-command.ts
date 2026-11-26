@@ -1,4 +1,5 @@
 import path from "node:path";
+import { constants as osConstants } from "node:os";
 import type { RunCommand } from "../../ports/command.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
 
@@ -9,11 +10,12 @@ const CHECK_WRAPPER = [
   'const { randomUUID } = require("node:crypto");',
   'const token = randomUUID();',
   'const report = (kind, value, code) => process.stderr.write(`\\nPI_SUBAGENT_STATUS ${token} ${kind} ${value}\\n`, () => process.exit(code));',
-  'const child = spawn(process.argv[1], process.argv.slice(2), { stdio: "inherit" });',
+  'const child = spawn(process.argv[1], process.argv.slice(2), { stdio: ["inherit", "pipe", "pipe"] });',
+  'child.stdout.on("data", data => process.stdout.write(data));',
+  'child.stderr.on("data", data => process.stderr.write(data));',
   'child.once("error", error => report("start", error.code || "UNKNOWN", 127));',
-  'child.once("exit", (code, signal) => signal ? report("signal", signal, code ?? 1) : process.exit(code ?? 1));',
+  'child.once("exit", (code, signal) => { child.stdout.destroy(); child.stderr.destroy(); try { process.kill(-1, "SIGKILL"); } catch {} signal ? report("signal", signal, code ?? 1) : process.exit(code ?? 1); });',
 ].join("\n");
-
 export function createRunCommand(startProcess: StartProcess, env: Readonly<Record<string, string>>): RunCommand {
   return async ({ command, directory, timeoutMs, signal }) => {
     let output = "";
@@ -62,6 +64,8 @@ export function createRunCommand(startProcess: StartProcess, env: Readonly<Recor
       return { kind: "unstartable", reason: output.trim() };
     }
     if (code === null) return { kind: "killed", signal: killedBy ?? "an unknown signal", output };
+    const killedSignal = Object.entries(osConstants.signals).find(([, number]) => number + 128 === code)?.[0];
+    if (killedSignal) return { kind: "killed", signal: killedSignal, output };
     return { kind: "exited", exitCode: code, output };
   };
 }

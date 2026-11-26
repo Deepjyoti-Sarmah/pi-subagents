@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -121,6 +122,7 @@ test("an explicitly allowed uncontained run is recorded", async (t) => {
 });
 
 test("SIGKILL of the supervisor kills a child's escaped process descendant", async (t) => {
+  const marker = randomUUID();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-parent-death-"));
   const root = path.join(dir, "root");
   const agentDir = path.join(dir, "agent");
@@ -132,7 +134,7 @@ test("SIGKILL of the supervisor kills a child's escaped process descendant", asy
   const pi = fakePi(t, `
     spawn("/bin/sh", ["-c", "exec sleep 120"], {
       detached: true,
-      env: { ...process.env, RUN_MARKER: process.cwd() },
+      env: { ...process.env, RUN_MARKER: process.env.PI_SUBAGENT_TEST_MARKER },
       stdio: "ignore",
     });
     fs.writeFileSync(process.cwd() + "/grandchild.started", "yes");`);
@@ -150,6 +152,7 @@ test("SIGKILL of the supervisor kills a child's escaped process descendant", asy
         PI_CODING_AGENT_DIR: ${JSON.stringify(agentDir)},
         PI_OFFLINE: "1",
         PI_TELEMETRY: "0",
+        PI_SUBAGENT_TEST_MARKER: ${JSON.stringify(marker)},
       },
     });
     await supervisor.spawn({ agent: "writer", task: "change a.txt", root: ${JSON.stringify(root)} });
@@ -169,9 +172,11 @@ test("SIGKILL of the supervisor kills a child's escaped process descendant", asy
     stdio: ["ignore", "pipe", "pipe"],
   });
   let stdout = "";
+  let stderr = "";
   supervisorProcess.stdout?.on("data", (data: Buffer) => { stdout += data.toString("utf8"); });
+  supervisorProcess.stderr?.on("data", (data: Buffer) => { stderr += data.toString("utf8"); });
   const pid = supervisorProcess.pid;
-  const descendants = () => markedProcesses(root);
+  const descendants = () => markedProcesses(marker);
   t.after(async () => {
     if (pid !== undefined && supervisorProcess.exitCode === null && supervisorProcess.signalCode === null) {
       try { process.kill(pid, "SIGKILL"); } catch { /* the supervisor exited */ }
@@ -181,7 +186,8 @@ test("SIGKILL of the supervisor kills a child's escaped process descendant", asy
     }
     fs.rmSync(dir, { recursive: true, force: true });
   });
-  await until(() => stdout.includes("READY"), "supervisor startup");
+  await until(() => stdout.includes("READY") || supervisorProcess.exitCode !== null || supervisorProcess.signalCode !== null, "supervisor startup");
+  assert.ok(stdout.includes("READY"), `supervisor startup ended without READY: exit=${supervisorProcess.exitCode} signal=${supervisorProcess.signalCode} stderr=${stderr}`);
   await until(() => fs.existsSync(path.join(root, "grandchild.started")), "grandchild start marker");
   await until(() => descendants().length > 0, "positive control: escaped grandchild is alive", 1000);
   assert.ok(descendants().length > 0, "positive control: the escaped grandchild is alive");
@@ -213,7 +219,7 @@ test("pi that cannot start is failed with the reason", async (t) => {
   assert.match(run?.reason ?? "", /could not start.*ENOENT/);
 });
 
-function markedProcesses(root: string): number[] {
+function markedProcesses(marker: string): number[] {
   const found: number[] = [];
   for (const name of fs.readdirSync("/proc")) {
     const pid = Number(name);
@@ -221,7 +227,7 @@ function markedProcesses(root: string): number[] {
     const readProc = (file: string): string => {
       try { return fs.readFileSync(`/proc/${pid}/${file}`, "utf8"); } catch { return ""; }
     };
-    if (readProc("cmdline").replaceAll("\0", " ").includes("sleep 120") && readProc("environ").includes(`RUN_MARKER=${root}`)) found.push(pid);
+    if (readProc("cmdline").replaceAll("\0", " ").includes("sleep 120") && readProc("environ").includes(`RUN_MARKER=${marker}`)) found.push(pid);
   }
   return found;
 }

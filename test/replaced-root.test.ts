@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { fakePi } from "./support/fake-pi.ts";
@@ -189,15 +190,33 @@ test("a root that is replaced while its copy is made private is not checked", as
 
 test("a root in whose place an identical directory was compared is never done, even if it is put back", async (t) => {
   const { lab, root, release } = await world(t, REPLACEMENTS[1]?.[1] ?? "");
-  const huge = path.join(root, "huge");
-  fs.writeFileSync(huge, "");
-  fs.truncateSync(huge, 2 ** 29); // sparse; takes a while to read
-  const { id } = await lab.supervisor.spawn(lab.assignment({ root, check: sh("true", 60_000) }));
+  const { lstat, open } = fs.promises;
+  let swapped = false;
+  let restorePending = false;
+  let id: RunSnapshot["id"] | undefined;
+  t.mock.method(fs.promises, "lstat", async (...args: Parameters<typeof lstat>) => {
+    const found = await lstat(...args);
+    if (!swapped && id !== undefined && String(args[0]) === root && lab.supervisor.check(id).check !== undefined) {
+      swapped = true;
+      restorePending = true;
+      execFileSync("sh", ["-c", 'mv "$1" "$1-moved" && /usr/bin/cp -a "$1-moved" "$1"', "sh", root]);
+    }
+    return found;
+  });
+  t.mock.method(fs.promises, "open", async (...args: Parameters<typeof open>) => {
+    const handle = await open(...args);
+    if (restorePending && String(args[0]) === root) {
+      execFileSync("sh", ["-c", 'mv "$1" "$1-other" && mv "$1-moved" "$1"', "sh", root]);
+      restorePending = false;
+    }
+    return handle;
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  id = (await lab.supervisor.spawn(lab.assignment({ root, check: sh("true", 60_000) }))).id;
   release();
-  await until(() => openedHere().includes(huge) || lab.supervisor.check(id).state === "unverified", "the comparison");
-  execFileSync("sh", ["-c", 'mv "$1" "$1-moved" && cp -a "$1-moved" "$1"', "sh", root]);
-  execFileSync("sh", ["-c", 'mv "$1" "$1-other" && mv "$1-moved" "$1"', "sh", root]);
   const { state: verdict, reason } = await run(lab, id);
+  assert.equal(swapped, true, "control: the root was replaced and restored during comparison");
   assert.equal(verdict, "unverified", "another directory was compared");
   assert.match(reason ?? "", REPLACED);
 });

@@ -77,7 +77,11 @@ test("records of runs that begin at the same time are written one after the othe
   const spawned = await Promise.all(Array.from({ length: 20 }, () => lab.supervisor.spawn(lab.assignment())));
   await within(lab.supervisor.wait(spawned.map(({ id }) => id)), "wait");
   const raw = chained(read(journalFile(lab.stateDir)));
-  assert.equal(raw.length, 1 + 20 * 2);
+  const types = raw.map((line) => parseLine(line).type).reduce<Record<string, number>>((count, type) => {
+    count[type] = (count[type] ?? 0) + 1;
+    return count;
+  }, {});
+  assert.deepEqual(types, { supervisor_opened: 1, run_accepted: 20, child_started: 20, run_ended: 20 });
 });
 
 test("supervisors that open the same state directory at the same time get a journal segment each", async (t) => {

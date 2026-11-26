@@ -41,6 +41,7 @@ export async function startChild(options: {
   env: Readonly<Record<string, string>>;
   containment: { path: string; available: boolean };
   identify(pid: number): Promise<ProcessIdentity>;
+  rootProblem(): Promise<string | null>;
   startProcess: StartProcess;
 }): Promise<StartOutcome> {
   let gone = false;
@@ -48,7 +49,7 @@ export async function startChild(options: {
   let pending: ((outcome: PromptOutcome) => void) | null = null;
   let progress = nothingYet();
   let onActivity: (activity: ChildActivity) => void = () => {};
-  let startupFailure: string | null = null;
+  const afterExit = Promise.withResolvers<PromptOutcome>();
   let stderr = "";
   let excess: string | null = null;
   const settlePrompt = (outcome: PromptOutcome) => {
@@ -118,16 +119,29 @@ export async function startChild(options: {
   kill = () => pi.kill();
   void pi.exited.then(() => { gone = true; });
   // Only once what it wrote was read: it may have settled just before it died.
-  void pi.ended.then(({ code, signal }) => {
+  void pi.ended.then(async ({ code, signal }) => {
+    if (options.containment.available && stderr.trimStart().startsWith("bwrap:")) {
+      const rootProblem = await options.rootProblem();
+      if (rootProblem !== null) {
+        const outcome: PromptOutcome = { kind: "root_changed", reason: rootProblem };
+        settlePrompt(outcome);
+        afterExit.resolve(outcome);
+        return;
+      }
+    }
     const bwrapCouldNotExecute = code === 1 && stderr.includes("bwrap: execvp");
     const shellCouldNotExecute = (code === 126 || code === 127)
       && /(not found|not a directory|permission denied|no such file or directory)/i.test(stderr);
     if (options.containment.available && (bwrapCouldNotExecute || shellCouldNotExecute)) {
-      startupFailure = code === 126 ? "the child could not start: ENOTDIR or EACCES" : "the child could not start: ENOENT";
-      settlePrompt({ kind: "refused", reason: startupFailure });
+      const reason = code === 126 ? "the child could not start: ENOTDIR or EACCES" : "the child could not start: ENOENT";
+      const outcome: PromptOutcome = { kind: "refused", reason };
+      settlePrompt(outcome);
+      afterExit.resolve(outcome);
       return;
     }
-    settlePrompt({ kind: "died", reason: excess ?? `pi exited (code ${code}, signal ${signal}): ${stderr.trim().slice(-500)}` });
+    const outcome: PromptOutcome = { kind: "died", reason: excess ?? `pi exited (code ${code}, signal ${signal}): ${stderr.trim().slice(-500)}` };
+    settlePrompt(outcome);
+    afterExit.resolve(outcome);
   });
   const identity = await options.identify(pi.pid);
 
@@ -136,9 +150,7 @@ export async function startChild(options: {
     child: {
       identity,
       prompt(message, activity) {
-        if (gone) return Promise.resolve(startupFailure
-          ? { kind: "refused", reason: startupFailure }
-          : { kind: "died", reason: excess ?? `pi exited: ${stderr.trim().slice(-500)}` });
+        if (gone) return afterExit.promise;
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
         onActivity = activity;
