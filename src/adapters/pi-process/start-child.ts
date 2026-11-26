@@ -58,8 +58,8 @@ export async function startChild(options: {
   };
   const onRecord = (record: unknown) => {
     if (Value.Check(AssistantMessageUpdate, record)) onActivity("activity");
-    if (Value.Check(ToolExecutionStarted, record)) onActivity("tool_started");
-    if (Value.Check(ToolExecutionEnded, record)) onActivity("tool_finished");
+    if (Value.Check(ToolExecutionStarted, record)) onActivity({ type: "tool_started", toolCallId: record.toolCallId });
+    if (Value.Check(ToolExecutionEnded, record)) onActivity({ type: "tool_finished", toolCallId: record.toolCallId });
     if (Value.Check(CompactionEnded, record) && !record.aborted && record.errorMessage) {
       progress.stopReason = "error";
       progress.errorMessage = record.errorMessage;

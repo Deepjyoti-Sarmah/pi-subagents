@@ -1,7 +1,10 @@
 import type { Claim } from "../schema/claim.ts";
 import type { ProcessIdentity } from "../schema/run-facts.ts";
 
-export type ChildActivity = "activity" | "tool_started" | "tool_finished";
+export type ChildActivity =
+  | "activity"
+  | { type: "tool_started"; toolCallId: string }
+  | { type: "tool_finished"; toolCallId: string };
 
 export type PromptOutcome =
   /** pi will do nothing more by itself. Its exit code never says whether the work succeeded; stopReason does. */

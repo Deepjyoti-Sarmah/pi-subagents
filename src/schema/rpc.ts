@@ -8,6 +8,7 @@ export const CommandRefused = Type.Object({
 });
 export const FinishAccepted = Type.Object({
   type: Type.Literal("tool_execution_end"),
+  toolCallId: Type.String(),
   toolName: Type.Literal("finish"),
   isError: Type.Literal(false),
   result: Type.Object({ details: Type.Unknown() }),
@@ -29,9 +30,11 @@ export const CompactionEnded = Type.Object({
 export const AssistantMessageUpdate = Type.Object({ type: Type.Literal("message_update") });
 export const ToolExecutionStarted = Type.Object({
   type: Type.Literal("tool_execution_start"),
+  toolCallId: Type.String(),
   toolName: Type.String(),
 });
 export const ToolExecutionEnded = Type.Object({
   type: Type.Literal("tool_execution_end"),
+  toolCallId: Type.String(),
   toolName: Type.String(),
 });

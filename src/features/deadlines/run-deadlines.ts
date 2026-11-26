@@ -31,11 +31,10 @@ export function startRunDeadlines(
 ): RunDeadlines {
   const progress = { previous: clock.read() };
   let responseSeen = false;
-  let toolRunning = false;
+  const runningTools = new Map<string, CancelableTimer>();
   let stopped = false;
   let responseTimer: CancelableTimer | null = startDeadline(clock, progress, suspended, "first-response", limits.firstResponseMs, expire);
   let idleTimer: CancelableTimer | null = null;
-  let toolTimer: CancelableTimer | null = null;
   const wallTimer = startDeadline(clock, progress, suspended, "wall", limits.wallMs, expire);
   let suspendTimer: CancelableTimer;
 
@@ -63,33 +62,30 @@ export function startRunDeadlines(
 
   return {
     activity(kind) {
-      switch (kind) {
-        case "activity":
-          markResponse();
-          if (!toolRunning) startIdle();
-          return;
-        case "tool_started":
-          markResponse();
-          toolRunning = true;
-          idleTimer = clear(idleTimer);
-          toolTimer = clear(toolTimer);
-          toolTimer = startDeadline(clock, progress, suspended, "tool", limits.toolMs, expire);
-          return;
-        case "tool_finished":
-          if (!toolRunning) return;
-          toolRunning = false;
-          toolTimer = clear(toolTimer);
-          startIdle();
-          return;
-        default:
-          return kind satisfies never;
+      if (kind === "activity") {
+        markResponse();
+        if (runningTools.size === 0) startIdle();
+        return;
       }
+      if (kind.type === "tool_started") {
+        markResponse();
+        idleTimer = clear(idleTimer);
+        runningTools.get(kind.toolCallId)?.cancel();
+        runningTools.set(kind.toolCallId, startDeadline(clock, progress, suspended, "tool", limits.toolMs, expire));
+        return;
+      }
+      const timer = runningTools.get(kind.toolCallId);
+      if (!timer) return;
+      timer.cancel();
+      runningTools.delete(kind.toolCallId);
+      if (runningTools.size === 0) startIdle();
     },
     stop() {
       stopped = true;
       responseTimer = clear(responseTimer);
       idleTimer = clear(idleTimer);
-      toolTimer = clear(toolTimer);
+      for (const timer of runningTools.values()) timer.cancel();
+      runningTools.clear();
       wallTimer.cancel();
       suspendTimer.cancel();
     },

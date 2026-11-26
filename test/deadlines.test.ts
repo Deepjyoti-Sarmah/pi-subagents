@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import test from "node:test";
+import { fakePi } from "./support/fake-pi.ts";
 import { createLab, read, until } from "./support/lab.ts";
 import { journalFile } from "./support/journal.ts";
 
@@ -107,6 +108,23 @@ test("idle expires after a tool completes and the child stops responding", async
   assert.equal(lab.provider.requests.length, 2, "positive control: the completed tool led to another model request");
   assert.equal(run?.state, "timed_out");
   assert.match(run?.reason ?? "", /idle limit/i, "the wrong deadline ended the stalled child");
+});
+
+test("overlapping tools keep idle paused until every tool call finishes", async (t) => {
+  const pi = fakePi(t, `
+    send({ type: "tool_execution_start", toolCallId: "slow", toolName: "read" });
+    send({ type: "tool_execution_start", toolCallId: "fast", toolName: "read" });
+    setTimeout(() => send({ type: "tool_execution_end", toolCallId: "fast", toolName: "read" }), 20);
+    setTimeout(() => send({ type: "tool_execution_end", toolCallId: "slow", toolName: "read" }), 600);
+  `);
+  const lab = await createLab(t, () => ({ hang: true }), {
+    pi,
+    deadlines: { firstResponseMs: 5000, idleMs: 100, toolMs: 350, wallMs: 5000 },
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  const [run] = await lab.supervisor.wait([id]);
+  assert.equal(run?.state, "timed_out");
+  assert.match(run?.reason ?? "", /tool limit/i, "the fast call restarted idle while the slow call was running");
 });
 
 test("suspend time extends active deadlines and is recorded", async (t) => {
