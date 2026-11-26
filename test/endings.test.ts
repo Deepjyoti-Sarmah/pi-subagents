@@ -251,9 +251,9 @@ test("an accepted finish with another tool call ends within the hard request lim
       : { text: "continuing" });
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true"), limits: { requests: 2 } }));
   const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(lab.provider.requests.length, 6);
   assert.equal(run?.state, "done");
   assert.equal(run?.check?.outcome, "passed");
-  assert.equal(lab.provider.requests.length, 6);
 });
 
 test("malformed tool arguments reset after a valid tool call", async (t) => {
