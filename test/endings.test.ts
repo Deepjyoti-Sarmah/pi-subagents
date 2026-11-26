@@ -205,6 +205,18 @@ test("a forced finish rejected by its check gets no repair", async (t) => {
   assert.equal(lab.provider.requests.length, 4);
 });
 
+test("a forced blocked claim with a failing check ends without another challenge", async (t) => {
+  const lab = await createLab(t, ({ n }) => n < 3
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : { calls: [["finish", { status: "blocked", summary: "no access", evidence: "tried" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("false"), limits: { requests: 2 } }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "blocked");
+  assert.equal(run?.claim?.status, "blocked");
+  assert.equal(run?.check?.outcome, "failed");
+  assert.equal(lab.provider.requests.length, 4);
+});
+
 test("cancel ends a run as cancelled, exactly once, and returns it ended", async (t) => {
   const lab = await createLab(t, () => ({ hang: true }));
   const announced: string[] = [];
