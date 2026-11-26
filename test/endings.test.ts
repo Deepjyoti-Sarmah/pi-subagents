@@ -150,6 +150,18 @@ test("a blocked claim without a check gets two challenges before ending blocked"
   assert.equal(lab.provider.requests.length, 3);
 });
 
+test("plain text after a blocked challenge gets a reminder instead of another challenge", async (t) => {
+  const lab = await createLab(t, ({ n }) => n === 0 || n === 2 || n === 4
+    ? { calls: [["finish", { status: "blocked", summary: "no access", evidence: "tried" }]] }
+    : { text: "I am still working" });
+  const { id } = await lab.supervisor.spawn(lab.assignment());
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "blocked");
+  const lastUserMessage = lab.provider.requests[4]?.messages.filter((message) => message.role === "user").at(-1)?.text ?? "";
+  assert.match(lastUserMessage, /Continue the assignment/);
+  assert.doesNotMatch(lastUserMessage, /You reported a blocker/);
+});
+
 test("a failing check gives a blocked claim two challenges before ending blocked", async (t) => {
   const lab = await createLab(t, () => ({ calls: [["finish", { status: "blocked", summary: "no access", evidence: "tried" }]] }));
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("false") }));

@@ -9,6 +9,7 @@ import { CHILD_CONFIG_ENV, ChildConfig, PrivateFile } from "../schema/child-conf
 import { StablePath } from "../schema/pi-paths.ts";
 import { Claim } from "../schema/claim.ts";
 import { SystemError } from "../schema/system-error.ts";
+import { finishRequestAt } from "../schema/request-budget.ts";
 
 const PathInput = Type.Object({ path: Type.Optional(Type.String()) });
 
@@ -56,7 +57,7 @@ export default function childExtension(pi: Pi): void {
         { deliverAs: "steer", triggerTurn: false },
       );
     }
-    if (!forcedFinish && requests >= Math.ceil(config.requestBudget * 1.5)) {
+    if (!forcedFinish && requests >= finishRequestAt(config.requestBudget)) {
       forcedFinish = true;
       pi.setActiveTools(["finish"]);
     }

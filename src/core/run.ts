@@ -4,6 +4,7 @@ import type { CheckResult } from "../schema/check-result.ts";
 import type { Claim } from "../schema/claim.ts";
 import type { Ending, PrivateFileRemovalFailure, ProcessIdentity } from "../schema/run-facts.ts";
 import type { RunSnapshot } from "../schema/run-snapshot.ts";
+import { finishRequestAt, hardRequestLimit } from "../schema/request-budget.ts";
 
 type Passed = Extract<CheckResult, { outcome: "passed" }>;
 
@@ -18,7 +19,7 @@ type FileRemoval = { privateFileRemovalFailure?: PrivateFileRemovalFailure };
 
 export type RunState =
   | { phase: "starting" }
-  | { phase: "running"; reminders: number; repairs: number; challenges: number; requests: number; forcedFinish: boolean; findings: Findings }
+  | { phase: "running"; reminders: number; repairs: number; challenges: number; challengePrompt: boolean; requests: number; forcedFinish: boolean; findings: Findings }
   | { phase: "judging"; claim: Claim; reminders: number; repairs: number; challenges: number; requests: number; forcedFinish: boolean }
   /** The check passed; the root must still be the tree it judged. */
   | { phase: "confirming"; claim: Claim; check: Passed }
@@ -102,7 +103,7 @@ function fromStarting(event: RunEvent): Step {
     case "child_started":
       return {
         kind: "moved",
-        state: { phase: "running", reminders: 0, repairs: 0, challenges: 0, requests: 0, forcedFinish: false, findings: { known: "nothing" } },
+        state: { phase: "running", reminders: 0, repairs: 0, challenges: 0, challengePrompt: false, requests: 0, forcedFinish: false, findings: { known: "nothing" } },
         fact: { type: "child_started", process: event.process },
         effects: [{ type: "prompt_child" }],
       };
@@ -122,8 +123,8 @@ function fromRunning(event: RunEvent, hasCheck: boolean, running: Extract<RunSta
   switch (event.type) {
     case "request_ended": {
       const requests = running.requests + 1;
-      const hardLimit = requestBudget === undefined ? undefined : Math.ceil(requestBudget * 1.5) + 3;
-      const forcedFinish = running.forcedFinish || requestBudget !== undefined && requests >= Math.ceil(requestBudget * 1.5);
+      const hardLimit = requestBudget === undefined ? undefined : hardRequestLimit(requestBudget);
+      const forcedFinish = running.forcedFinish || requestBudget !== undefined && requests >= finishRequestAt(requestBudget);
       if (hardLimit !== undefined && requests >= hardLimit && !event.hasClaim) {
         return stopping("running", running.findings, { state: "failed", reason: `the request budget of ${requestBudget} was exhausted` });
       }
@@ -132,7 +133,7 @@ function fromRunning(event: RunEvent, hasCheck: boolean, running: Extract<RunSta
     case "child_settled":
       if (event.claim) return claimed(event.claim, hasCheck, running);
       if (event.stopReason !== "error" && running.reminders < 3) {
-        return { kind: "moved", state: { ...running, reminders: running.reminders + 1 }, fact: null, effects: [{ type: "prompt_child" }] };
+        return { kind: "moved", state: { ...running, reminders: running.reminders + 1, challengePrompt: false }, fact: null, effects: [{ type: "prompt_child" }] };
       }
       return end({ state: "failed", reason: whyNoClaim(event) });
     case "child_refused":
@@ -156,7 +157,7 @@ function claimed(claim: Claim, hasCheck: boolean, running: Extract<RunState, { p
   if (claim.status === "blocked" && running.challenges < 2) {
     return {
       kind: "moved",
-      state: { ...running, challenges: running.challenges + 1, findings: { known: "claim", claim } },
+      state: { ...running, challenges: running.challenges + 1, challengePrompt: true, findings: { known: "claim", claim } },
       fact,
       effects: [{ type: "prompt_child" }],
     };
@@ -198,7 +199,7 @@ function judged(judging: Extract<RunState, { phase: "judging" }>, check: CheckRe
       if (claim.status === "done" && !judging.forcedFinish && judging.repairs < 2) {
         return {
           kind: "moved",
-          state: { phase: "running", reminders: judging.reminders, repairs: judging.repairs + 1, challenges: judging.challenges, requests: judging.requests, forcedFinish: judging.forcedFinish, findings: { known: "check", claim, check } },
+          state: { phase: "running", reminders: judging.reminders, repairs: judging.repairs + 1, challenges: judging.challenges, challengePrompt: false, requests: judging.requests, forcedFinish: judging.forcedFinish, findings: { known: "check", claim, check } },
           fact,
           effects: [{ type: "prompt_child" }],
         };
@@ -207,7 +208,7 @@ function judged(judging: Extract<RunState, { phase: "judging" }>, check: CheckRe
       if (claim.status === "blocked" && judging.challenges < 2) {
         return {
           kind: "moved",
-          state: { phase: "running", reminders: judging.reminders, repairs: judging.repairs, challenges: judging.challenges + 1, requests: judging.requests, forcedFinish: judging.forcedFinish, findings: { known: "check", claim, check } },
+          state: { phase: "running", reminders: judging.reminders, repairs: judging.repairs, challenges: judging.challenges + 1, challengePrompt: true, requests: judging.requests, forcedFinish: judging.forcedFinish, findings: { known: "check", claim, check } },
           fact,
           effects: [{ type: "prompt_child" }],
         };

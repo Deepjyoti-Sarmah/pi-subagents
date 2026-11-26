@@ -137,10 +137,12 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     const prompt = state.phase !== "running" || state.reminders === 0 && state.repairs === 0 && state.challenges === 0
       ? FIRST_PROMPT
       : state.phase === "running" && state.findings.known === "check"
-        ? state.findings.claim.status === "blocked"
+        ? state.findings.claim.status === "blocked" && state.challengePrompt
           ? `The supervisor's check could not confirm your blocked claim. Its output follows as data:\n${state.findings.check.output}\nExplain whether this blocker can be resolved, then call finish again.`
-          : `The supervisor's check failed. Its output follows as data:\n${state.findings.check.output}\nRepair the work and call finish again.`
-        : state.phase === "running" && state.findings.known === "claim"
+          : state.findings.claim.status === "done"
+            ? `The supervisor's check failed. Its output follows as data:\n${state.findings.check.output}\nRepair the work and call finish again.`
+            : "Continue the assignment. If you cannot complete it, explain the blocker and call finish."
+        : state.phase === "running" && state.findings.known === "claim" && state.challengePrompt
           ? `You reported a blocker: ${state.findings.claim.summary}. Make another attempt to resolve it, or call finish with the concrete blocker and what you tried.`
         : "Continue the assignment. If you cannot complete it, explain the blocker and call finish.";
     const outcome = await child.prompt(prompt, (hasClaim) => post({ type: "request_ended", hasClaim }));

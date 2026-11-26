@@ -23,6 +23,7 @@ import type { AcceptedRoot } from "./ports/frozen-trees.ts";
 import { WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
+import { hardRequestLimit } from "./schema/request-budget.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
 
 export type { AgentType, Assignment, Check, ToolName } from "./schema/assignment.ts";
@@ -111,7 +112,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
         identify: identifyProcess,
         startProcess,
-        ...(assignment.limits?.requests === undefined ? {} : { requestLimit: Math.ceil(assignment.limits.requests * 1.5) + 3 }),
+        ...(assignment.limits?.requests === undefined ? {} : { requestLimit: hardRequestLimit(assignment.limits.requests) }),
       })),
       removePrivateFile: privateFile.remove,
       judge: (signal) => judging.judge({ check: checkOf(assignment), root: accepted, name: id, signal }),
