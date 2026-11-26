@@ -18,6 +18,7 @@ export const AssistantMessageEnded = Type.Object({
     role: Type.Literal("assistant"),
     stopReason: Type.String(),
     errorMessage: Type.Optional(Type.String()),
+    content: Type.Optional(Type.Array(Type.Unknown())),
   }),
 });
 export const AgentSettled = Type.Object({ type: Type.Literal("agent_settled") });

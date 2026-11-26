@@ -183,6 +183,17 @@ test("a request budget warns, forces finish tools, then hard stops after three m
   for (const request of lab.provider.requests.slice(3)) assert.deepEqual(request.tools, ["finish"]);
 });
 
+test("a finish on the last hard-budget request is accepted and checked", async (t) => {
+  const lab = await createLab(t, ({ n }) => n < 5
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true"), limits: { requests: 2 } }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(run?.check?.outcome, "passed");
+  assert.equal(lab.provider.requests.length, 6);
+});
+
 test("a forced finish rejected by its check gets no repair", async (t) => {
   const lab = await createLab(t, ({ n }) => n < 3
     ? { calls: [["read", { path: "a.txt" }]] }

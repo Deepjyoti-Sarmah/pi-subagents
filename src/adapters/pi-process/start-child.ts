@@ -1,4 +1,5 @@
 // One pi RPC process. Everything it sends is untrusted input; everything about its lifetime lives here.
+import { Type } from "typebox";
 import { Value } from "typebox/value";
 import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
@@ -40,8 +41,10 @@ export async function startChild(options: {
       requests += 1;
       progress.stopReason = record.message.stopReason;
       progress.errorMessage = record.message.errorMessage ?? null;
-      reportRequestEnded(progress.claim !== null);
-      if (options.requestLimit !== undefined && requests >= options.requestLimit && progress.claim === null) kill();
+      const finishing = (record.message.content ?? []).some((part) =>
+        Value.Check(Type.Object({ type: Type.Literal("toolCall"), name: Type.Literal("finish") }), part));
+      reportRequestEnded(progress.claim !== null || finishing);
+      if (options.requestLimit !== undefined && requests >= options.requestLimit && progress.claim === null && !finishing) kill();
     } else if (Value.Check(CommandRefused, record)) {
       settlePrompt({ kind: "refused", reason: `pi refused the prompt: ${record.error ?? "no reason given"}` });
     } else if (Value.Check(AgentSettled, record)) {
