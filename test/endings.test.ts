@@ -88,6 +88,17 @@ test("a malformed tool argument is retried by pi and can reach a valid finish", 
   assert.equal(lab.provider.requests.length, 2);
 });
 
+test("three malformed tool-argument retries fail without a request budget", async (t) => {
+  const lab = await createLab(t, ({ n }) => n < 4
+    ? { rawCall: ["finish", "{"] }
+    : { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.match(run?.reason ?? "", /three consecutive malformed tool arguments/);
+  assert.equal(lab.provider.requests.length, 3);
+});
+
 test("a truncated provider stream ends failed after pi's retries", async (t) => {
   const lab = await createLab(t, () => ({ truncated: true }));
   const { id } = await lab.supervisor.spawn(lab.assignment());

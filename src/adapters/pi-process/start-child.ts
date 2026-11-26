@@ -12,6 +12,7 @@ type Settled = Extract<PromptOutcome, { kind: "settled" }>;
 
 const STOP_GRACE_MS = 1500;
 const STDERR_TAIL = 2000;
+const MalformedToolCall = Type.Object({ type: Type.Literal("toolCall"), argumentsError: Type.String() });
 
 export async function startChild(options: {
   command: readonly string[];
@@ -29,6 +30,7 @@ export async function startChild(options: {
   let stderr = "";
   let excess: string | null = null;
   let requests = 0;
+  let malformedArgumentsInARow = 0;
   const settlePrompt = (outcome: PromptOutcome) => {
     pending?.(outcome);
     pending = null;
@@ -44,6 +46,15 @@ export async function startChild(options: {
       const finishing = (record.message.content ?? []).some((part) =>
         Value.Check(Type.Object({ type: Type.Literal("toolCall"), name: Type.Literal("finish") }), part));
       reportRequestEnded(progress.claim !== null || finishing);
+      const malformedCount = (record.message.content ?? []).filter((part) => Value.Check(MalformedToolCall, part)).length;
+      malformedArgumentsInARow = malformedCount === 0 ? 0 : malformedArgumentsInARow + malformedCount;
+      if (malformedArgumentsInARow >= 3) {
+        progress.stopReason = "error";
+        progress.errorMessage = "three consecutive malformed tool arguments";
+        settlePrompt(progress);
+        kill();
+        return;
+      }
       if (options.requestLimit !== undefined && requests >= options.requestLimit && progress.claim === null && !finishing) kill();
     } else if (Value.Check(CommandRefused, record)) {
       settlePrompt({ kind: "refused", reason: `pi refused the prompt: ${record.error ?? "no reason given"}` });
