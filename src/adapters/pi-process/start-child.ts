@@ -24,6 +24,7 @@ export async function startChild(options: {
 }): Promise<StartOutcome> {
   let gone = false;
   let kill = () => {};
+  let abort = () => {};
   let pending: ((outcome: PromptOutcome) => void) | null = null;
   let reportRequestEnded: (hasClaim: boolean) => void = () => {};
   let progress = nothingYet();
@@ -40,18 +41,20 @@ export async function startChild(options: {
     if (Value.Check(FinishAccepted, record)) {
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
+      if (progress.claim !== null) abort();
       if (pendingHardLimitRequest) {
         reportRequestEnded(progress.claim !== null);
         pendingHardLimitRequest = false;
-      }
-      if (progress.claim !== null) {
-        settlePrompt(progress);
-        kill();
       }
     } else if (Value.Check(AssistantMessageEnded, record)) {
       requests += 1;
       progress.stopReason = record.message.stopReason;
       progress.errorMessage = record.message.errorMessage ?? null;
+      if (progress.claim !== null) {
+        reportRequestEnded(true);
+        abort();
+        return;
+      }
       const validFinish = (record.message.content ?? []).some((part) => Value.Check(FinishToolCall, part));
       const atHardLimit = options.requestLimit !== undefined && requests === options.requestLimit;
       const pastHardLimit = options.requestLimit !== undefined && requests > options.requestLimit;
@@ -59,6 +62,8 @@ export async function startChild(options: {
         if (pendingHardLimitRequest) {
           reportRequestEnded(false);
           pendingHardLimitRequest = false;
+        } else {
+          reportRequestEnded(false);
         }
         kill();
         return;
@@ -100,6 +105,7 @@ export async function startChild(options: {
   if (start.kind === "unstartable") return start;
   const { process: pi } = start;
   kill = () => pi.kill();
+  abort = () => pi.write(JSON.stringify({ id: "finish-abort", type: "abort" }) + "\n");
   void pi.exited.then(() => { gone = true; });
   // Only once what it wrote was read: it may have settled just before it died.
   void pi.ended.then(({ code, signal }) =>

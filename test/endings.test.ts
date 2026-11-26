@@ -243,17 +243,25 @@ test("a malformed finish on the hard-limit request ends for the request budget",
   assert.equal(lab.provider.requests.length, 6);
 });
 
-test("an accepted finish with another tool call ends within the hard request limit", async (t) => {
+test("a finish with another tool call allows at most one follow-up request", async (t) => {
   const lab = await createLab(t, ({ n }) => n < 5
     ? { calls: [["read", { path: "a.txt" }]] }
-    : n === 5
-      ? { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }], ["read", { path: "a.txt" }]] }
-      : { text: "continuing" });
+    : { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }], ["read", { path: "a.txt" }]] });
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true"), limits: { requests: 2 } }));
   const [run] = await within(lab.supervisor.wait([id]), "wait");
-  assert.equal(lab.provider.requests.length, 6);
+  assert.equal(lab.provider.requests.length, 7);
   assert.equal(run?.state, "done");
   assert.equal(run?.check?.outcome, "passed");
+});
+
+test("a valid finish with a read is bounded without a request budget", async (t) => {
+  const lab = await createLab(t, ({ n }) => n < 2
+    ? { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }], ["read", { path: "a.txt" }]] }
+    : { text: "continuing" });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(lab.provider.requests.length, 1);
+  assert.equal(run?.state, "done");
 });
 
 test("malformed tool arguments reset after a valid tool call", async (t) => {
