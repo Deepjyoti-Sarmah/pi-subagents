@@ -28,7 +28,7 @@ process.stdin.on("data", (chunk) => {
     if (newline < 0) return;
     const command = JSON.parse(input.slice(0, newline));
     input = input.slice(newline + 1);
-    if (command.type === "prompt") ${onPrompt}
+    if (command.type === "prompt") { ${onPrompt} }
   }
 });
 process.stdin.on("end", () => { ${onEnd}; process.exit(0); });
