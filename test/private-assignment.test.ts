@@ -109,6 +109,15 @@ test("the assignment is in the system prompt of the requests after a compaction"
   assert.ok(holds(systemText(lab, after), task), "the task did not survive compaction");
 });
 
+test("a failed compaction ends with a reason", async (t) => {
+  const pi = fakePi(t, 'send({ type: "compaction_end", reason: "overflow", aborted: false, willRetry: false, errorMessage: "Context overflow recovery failed: injected summary error" }); send(settled)');
+  const lab = await createLab(t, () => ({ hang: true }), { pi });
+  const run = await runToEnd(lab);
+  assert.equal(run.state, "failed");
+  assert.match(run.reason ?? "", /Context overflow recovery failed: injected summary error/i);
+  assert.ok(run.reason?.trim(), "the failed compaction has no reason");
+});
+
 test("a task above the bound, or that UTF-8 cannot carry, is refused and starts nothing", async (t) => {
   const lab = await createLab(t, () => ({ hang: true }));
   await assert.rejects(lab.supervisor.spawn(lab.assignment({ task: "漢".repeat((MAX_TASK_BYTES - 1) / 3) + "xx" })), /task.*262144/);

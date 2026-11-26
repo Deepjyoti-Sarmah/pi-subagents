@@ -11,7 +11,7 @@ import type { ProcessIdentity } from "../../schema/run-facts.ts";
 import { createRecordReader } from "./read-records.ts";
 import {
   AgentSettled, AssistantMessageEnded, AssistantMessageUpdate, CommandRefused,
-  FinishAccepted, ToolExecutionEnded, ToolExecutionStarted,
+  CompactionEnded, FinishAccepted, ToolExecutionEnded, ToolExecutionStarted,
 } from "../../schema/rpc.ts";
 import { CHILD_CONFIG_ENV, PrivateFile } from "../../schema/child-config.ts";
 
@@ -60,6 +60,10 @@ export async function startChild(options: {
     if (Value.Check(AssistantMessageUpdate, record)) onActivity("activity");
     if (Value.Check(ToolExecutionStarted, record)) onActivity("tool_started");
     if (Value.Check(ToolExecutionEnded, record)) onActivity("tool_finished");
+    if (Value.Check(CompactionEnded, record) && !record.aborted && record.errorMessage) {
+      progress.stopReason = "error";
+      progress.errorMessage = record.errorMessage;
+    }
     if (Value.Check(FinishAccepted, record)) {
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;

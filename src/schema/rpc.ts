@@ -21,6 +21,11 @@ export const AssistantMessageEnded = Type.Object({
   }),
 });
 export const AgentSettled = Type.Object({ type: Type.Literal("agent_settled") });
+export const CompactionEnded = Type.Object({
+  type: Type.Literal("compaction_end"),
+  aborted: Type.Boolean(),
+  errorMessage: Type.Optional(Type.String()),
+});
 export const AssistantMessageUpdate = Type.Object({ type: Type.Literal("message_update") });
 export const ToolExecutionStarted = Type.Object({
   type: Type.Literal("tool_execution_start"),
