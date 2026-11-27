@@ -20,6 +20,23 @@ test("a child that stops without calling finish is failed", async (t) => {
   assert.match(run?.reason ?? "", /without calling finish/);
 });
 
+test("cancel racing a finish claim during its check records one cancelled ending", async (t) => {
+  const lab = await createLab(t, () => ({
+    calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]],
+  }));
+  const claimSeen = Promise.withResolvers<void>();
+  const unsubscribe = lab.supervisor.subscribe((snapshot) => {
+    if (snapshot.claim) claimSeen.resolve();
+  });
+  t.after(unsubscribe);
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("sleep 10") }));
+  await within(claimSeen.promise, "finish claim");
+  await until(() => lab.processes().find(({ command }) => command.includes("sleep 10")), "check process");
+  const [cancelled] = await within(lab.supervisor.cancel([id]), "cancel");
+  assert.equal(cancelled?.state, "cancelled");
+  assert.deepEqual(endingsInJournal(lab, id), ["cancelled"]);
+});
+
 test("text without finish gets three reminders before failure", async (t) => {
   const lab = await createLab(t, ({ n }) => n < 4
     ? { text: "still working" }
