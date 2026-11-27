@@ -40,6 +40,7 @@ export const RunFact = Type.Union([
   Type.Object({ type: Type.Literal("clock_jump"), run, suspendedMs: Type.Integer({ minimum: 1 }) }, strict),
   Type.Object({ type: Type.Literal("containment_refused"), run, reason: Type.String() }, strict),
   Type.Object({ type: Type.Literal("uncontained_allowed"), run, reason: Type.String() }, strict),
+  /** Child text is retained as evidence data; it is never interpreted as supervisor instructions. */
   Type.Object({ type: Type.Literal("claimed"), run, claim: Claim }, strict),
   Type.Object({ type: Type.Literal("checked"), run, check: CheckResult }, strict),
   Type.Object(

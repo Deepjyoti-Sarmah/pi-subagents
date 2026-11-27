@@ -18,7 +18,7 @@ export type AgentType = Static<typeof AgentType>;
 
 /** A command the supervisor runs itself, in a frozen copy of the root. Exit 0 passes. */
 export const Check = Type.Object(
-  { command: Type.Array(Type.String({ maxLength: MAX_ARGUMENT }), { minItems: 1, maxItems: 4096 }), timeoutMs: Type.Optional(Duration) },
+  { command: Type.Array(Type.String({ maxLength: MAX_ARGUMENT }), { minItems: 1, maxItems: 4096 }), timeoutMs: Type.Optional(Duration), minTests: Type.Optional(Type.Integer({ minimum: 0 })) },
   strict,
 );
 export type Check = Static<typeof Check>;
