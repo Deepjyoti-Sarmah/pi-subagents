@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { Type } from "typebox";
 import { Value } from "typebox/value";
 import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
 import type { ChildActivity } from "../../ports/child-process.ts";
@@ -11,7 +12,7 @@ import type { ProcessIdentity } from "../../schema/run-facts.ts";
 import { createRecordReader } from "./read-records.ts";
 import {
   AgentSettled, AssistantMessageEnded, AssistantMessageUpdate, CommandRefused,
-  CompactionEnded, FinishAccepted, ToolExecutionEnded, ToolExecutionStarted,
+  CompactionEnded, FinishAccepted, FinishToolCall, ToolExecutionEnded, ToolExecutionStarted,
 } from "../../schema/rpc.ts";
 import { CHILD_CONFIG_ENV, PrivateFile } from "../../schema/child-config.ts";
 
@@ -33,6 +34,7 @@ const STAGE_PRIVATE_CONFIG = [
   'process.stdout.write(JSON.stringify(file));',
 ].join("\n");
 const CHILD_SETUP = 'if [ -e "$1" ]; then PI_SUBAGENT_CHILD=$(node -e "$4" "$1" "$2" "$3") || exit 1; export PI_SUBAGENT_CHILD; fi; cd "$3" || exit 1; shift 4; exec /usr/bin/env -u PWD -u OLDPWD -u SHLVL "$@"';
+const MalformedToolCall = Type.Object({ type: Type.Literal("toolCall"), argumentsError: Type.String() });
 
 export async function startChild(options: {
   command: readonly string[];
@@ -43,15 +45,21 @@ export async function startChild(options: {
   identify(pid: number): Promise<ProcessIdentity>;
   rootProblem(): Promise<string | null>;
   startProcess: StartProcess;
+  requestLimit?: number;
 }): Promise<StartOutcome> {
   let gone = false;
   let kill = () => {};
+  let abort = () => {};
   let pending: ((outcome: PromptOutcome) => void) | null = null;
+  let reportRequestEnded: (hasClaim: boolean) => void = () => {};
   let progress = nothingYet();
   let onActivity: (activity: ChildActivity) => void = () => {};
   const afterExit = Promise.withResolvers<PromptOutcome>();
   let stderr = "";
   let excess: string | null = null;
+  let requests = 0;
+  let malformedArgumentsInARow = 0;
+  let pendingHardLimitRequest = false;
   const settlePrompt = (outcome: PromptOutcome) => {
     pending?.(outcome);
     pending = null;
@@ -67,12 +75,55 @@ export async function startChild(options: {
     if (Value.Check(FinishAccepted, record)) {
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
+      if (progress.claim !== null) abort();
+      if (pendingHardLimitRequest) {
+        reportRequestEnded(progress.claim !== null);
+        pendingHardLimitRequest = false;
+      }
     } else if (Value.Check(AssistantMessageEnded, record)) {
+      requests += 1;
       progress.stopReason = record.message.stopReason;
       progress.errorMessage = record.message.errorMessage ?? null;
+      if (progress.claim !== null) {
+        reportRequestEnded(true);
+        abort();
+        return;
+      }
+      const validFinish = (record.message.content ?? []).some((part) => Value.Check(FinishToolCall, part));
+      const atHardLimit = options.requestLimit !== undefined && requests === options.requestLimit;
+      const pastHardLimit = options.requestLimit !== undefined && requests > options.requestLimit;
+      if (pastHardLimit) {
+        if (pendingHardLimitRequest) {
+          reportRequestEnded(false);
+          pendingHardLimitRequest = false;
+        } else {
+          reportRequestEnded(false);
+        }
+        kill();
+        return;
+      }
+      if (atHardLimit && validFinish && progress.claim === null) pendingHardLimitRequest = true;
+      else reportRequestEnded(progress.claim !== null);
+      if (atHardLimit && !validFinish && progress.claim === null) {
+        kill();
+        return;
+      }
+      const malformedCount = (record.message.content ?? []).filter((part) => Value.Check(MalformedToolCall, part)).length;
+      malformedArgumentsInARow = malformedCount === 0 ? 0 : malformedArgumentsInARow + malformedCount;
+      if (malformedArgumentsInARow >= 3) {
+        progress.stopReason = "error";
+        progress.errorMessage = "three consecutive malformed tool arguments";
+        settlePrompt(progress);
+        kill();
+        return;
+      }
     } else if (Value.Check(CommandRefused, record)) {
       settlePrompt({ kind: "refused", reason: `pi refused the prompt: ${record.error ?? "no reason given"}` });
     } else if (Value.Check(AgentSettled, record)) {
+      if (pendingHardLimitRequest) {
+        reportRequestEnded(progress.claim !== null);
+        pendingHardLimitRequest = false;
+      }
       settlePrompt(progress);
     }
   };
@@ -121,6 +172,7 @@ export async function startChild(options: {
   if (start.kind === "unstartable") return start;
   const { process: pi } = start;
   kill = () => pi.kill();
+  abort = () => pi.write(JSON.stringify({ id: "finish-abort", type: "abort" }) + "\n");
   void pi.exited.then(() => { gone = true; });
   // Only once what it wrote was read: it may have settled just before it died.
   void pi.ended.then(async ({ code, signal }) => {
@@ -153,11 +205,13 @@ export async function startChild(options: {
     kind: "started",
     child: {
       identity,
-      prompt(message, activity) {
+      prompt(message, activity, requestEnded) {
         if (gone) return afterExit.promise;
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
         onActivity = activity;
+        pendingHardLimitRequest = false;
+        reportRequestEnded = requestEnded;
         pending = resolve;
         pi.write(JSON.stringify({ id: "prompt", type: "prompt", message }) + "\n");
         return promise;

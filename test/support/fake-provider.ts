@@ -19,6 +19,8 @@ export type Reply =
   | { chunks: readonly string[]; intervalMs: number }
   /** `tokens`: the prompt size to report, as a provider does in its usage. */
   | { calls: readonly ToolCall[]; tokens?: number }
+  | { rawCall: readonly [name: string, arguments: string] }
+  | { truncated: true }
   | { status: number }
   | { hang: true };
 
@@ -105,6 +107,16 @@ async function send(res: http.ServerResponse, n: number, reply: Reply): Promise<
     }
   } else {
     event({ role: "assistant", content: "text" in reply ? reply.text : "" });
+  }
+  if ("rawCall" in reply) {
+    event({ tool_calls: [{ index: 0, id: `call_${n}_0`, type: "function", function: { name: reply.rawCall[0], arguments: reply.rawCall[1] } }] });
+    event({}, "tool_calls");
+    res.end();
+    return;
+  }
+  if ("truncated" in reply) {
+    res.end();
+    return;
   }
   calls.forEach(([name, args], index) =>
     event({ tool_calls: [{ index, id: `call_${n}_${index}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] }),

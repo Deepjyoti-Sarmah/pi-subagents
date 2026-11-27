@@ -16,7 +16,7 @@ export type PromptOutcome =
 export interface ChildProcess {
   readonly identity: ProcessIdentity;
   /** One at a time. */
-  prompt(message: string, onActivity: (activity: ChildActivity) => void): Promise<PromptOutcome>;
+  prompt(message: string, onActivity: (activity: ChildActivity) => void, requestEnded: (hasClaim: boolean) => void): Promise<PromptOutcome>;
   /** Ends the process. Resolves once it is gone. */
   stop(): Promise<void>;
 }

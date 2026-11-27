@@ -132,13 +132,13 @@ test("a check whose shell may not execute its command is unverified, never faile
   assert.equal(run.state, "unverified", "a command that could not run was called a failed check");
 });
 
-test("a run whose child is blocked is not judged", async (t) => {
+test("a blocked claim is judged, and a passing check makes it done", async (t) => {
   const lab = await createLab(t, () => ({ calls: [["finish", { status: "blocked", summary: "no access", evidence: "e" }]] }));
   const marker = path.join(lab.dir, "judged");
   const run = await judged(lab, `touch ${marker}`);
-  assert.equal(run.state, "blocked");
-  assert.equal(run.check, undefined);
-  assert.equal(fs.existsSync(marker), false);
+  assert.equal(run.state, "done");
+  assert.equal(run.claim?.status, "blocked");
+  assert.equal(fs.existsSync(marker), true);
 });
 
 test("a run whose check waits for another's can be cancelled", async (t) => {

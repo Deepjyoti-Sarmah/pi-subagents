@@ -28,6 +28,7 @@ import type { Clock } from "./ports/clock.ts";
 import { WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
+import { hardRequestLimit } from "./schema/request-budget.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
 
 export type { AgentType, Assignment, Check, ToolName } from "./schema/assignment.ts";
@@ -81,11 +82,11 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   await mkdir(frozenDir, { recursive: true, mode: 0o700 });
 
   const inherited = readInheritedEnvironment();
+  const bwrap = probeBwrap(options.containment?.bwrapPath);
   const trees = createFrozenTrees(frozenDir, startProcess, inherited);
-  const judging = createJudge(trees, createRunCommand(startProcess, inherited));
+  const judging = createJudge(trees, createRunCommand(startProcess, inherited, bwrap));
   const privateFiles = createPrivateFiles(path.join(stateDir, "assignments"));
   const compareToState = createCompareTo(stateDir);
-  const bwrap = probeBwrap(options.containment?.bwrapPath);
   const runs = new Map<RunId, DrivenRun>();
   /** Runs that have not ended, including those not yet accepted. */
   const active = new Set<DrivenRun>();
@@ -111,7 +112,10 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, rootDirectoryFd?: number): DrivenRun {
     const { task, root } = assignment;
     const privateFile = privateFiles.prepare(`${id}.json`);
-    const config: ChildConfig = { task, root, tools: agent.tools, scope: assignment.scope ?? ["."] };
+    const config: ChildConfig = {
+      task, root, tools: agent.tools, scope: assignment.scope ?? ["."],
+      ...(assignment.limits?.requests === undefined ? {} : { requestBudget: assignment.limits.requests }),
+    };
     const limits: DeadlineLimits = {
       firstResponseMs: assignment.limits?.firstResponseMs ?? options.deadlines?.firstResponseMs ?? 120_000,
       idleMs: assignment.limits?.idleMs ?? options.deadlines?.idleMs ?? 180_000,
@@ -136,6 +140,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
           }
         },
         startProcess,
+        ...(assignment.limits?.requests === undefined ? {} : { requestLimit: hardRequestLimit(assignment.limits.requests) }),
       })),
       removePrivateFile: privateFile.remove,
       judge: (signal) => judging.judge({ check: checkOf(assignment), root: accepted, name: id, signal }),

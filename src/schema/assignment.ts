@@ -46,6 +46,7 @@ export const Assignment = Type.Object(
       idleMs: Type.Optional(Duration),
       toolMs: Type.Optional(Duration),
       wallMs: Type.Optional(Duration),
+      requests: Type.Optional(Type.Integer({ minimum: 1, maximum: 2 ** 31 - 1 })),
     }, strict)),
   },
   strict,
