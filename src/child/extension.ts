@@ -1,6 +1,6 @@
 // Loaded by pi inside the child only: the assignment, the `finish` tool and the path guard.
 // The guard is a control on tool calls, not an OS boundary.
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Type } from "typebox";
@@ -72,6 +72,7 @@ export default function childExtension(pi: Pi): void {
     if ((toolName === "write" || toolName === "edit") && !inScope(config.scope, relative)) {
       return blocked(`${relative} is outside the scope of this assignment`);
     }
+    if ((toolName === "write" || toolName === "edit") && fs.existsSync(real)) detachHardLink(real);
     input.path = real; // pi acts on exactly the path that was judged
     return undefined;
   });
@@ -154,3 +155,18 @@ const inScope = (scope: readonly string[], relative: string): boolean =>
     const allowed = path.normalize(entry).replace(/\/$/, "");
     return allowed === "." || relative === allowed || relative.startsWith(allowed + path.sep);
   });
+
+/** Give the child a private inode before a pi file tool writes through a pre-existing hard link. */
+function detachHardLink(file: string): void {
+  const found = fs.statSync(file);
+  if (!found.isFile() || found.nlink < 2) return;
+  const replacement = `${file}.pi-subagents-${randomUUID()}`;
+  try {
+    fs.copyFileSync(file, replacement, fs.constants.COPYFILE_EXCL);
+    fs.chmodSync(replacement, found.mode & 0o7777);
+    fs.renameSync(replacement, file);
+  } catch (error) {
+    fs.rmSync(replacement, { force: true });
+    throw error;
+  }
+}

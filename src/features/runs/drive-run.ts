@@ -23,6 +23,7 @@ export interface RunNeeds {
   /** Calls `expire` after the run's wall limit, unless the returned function is called first. */
   startWallLimit(expire: (ending: Ending) => void): () => void;
   announce(snapshot: RunSnapshot): void;
+  redact(text: string): string;
 }
 
 export interface DrivenRun {
@@ -49,12 +50,12 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   let endWallLimit = () => {};
 
   const snapshot = (): RunSnapshot =>
-    structuredClone({ id, agent: assignment.agent, task: assignment.task, root: assignment.root, ...describe(state) });
+    structuredClone({ id, agent: needs.redact(assignment.agent), task: needs.redact(assignment.task), root: needs.redact(assignment.root), ...describe(state) });
 
   // Events are handled one at a time, in the order they were posted.
   let tail: Promise<void>;
   function post(event: RunEvent): void {
-    tail = tail.then(() => handle(event)).catch(giveUp);
+    tail = tail.then(() => handle(redactEvent(event, needs.redact))).catch(giveUp);
   }
 
   async function handle(event: RunEvent): Promise<void> {
@@ -152,7 +153,20 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     return needs.compareTree(tree, abandon.signal);
   }
 
-  const accepted = needs.journal.append({ type: "run_accepted", run: id, assignment, agent: needs.agent }).then(() => {
+  const safeAssignment: Assignment = {
+    ...assignment,
+    task: needs.redact(assignment.task),
+    root: needs.redact(assignment.root),
+    ...(assignment.scope === undefined ? {} : { scope: assignment.scope.map(needs.redact) }),
+    ...(assignment.check === undefined ? {} : {
+      check: {
+        ...assignment.check,
+        command: assignment.check.command.map(needs.redact),
+      },
+    }),
+  };
+  const safeAgent: AgentType = { ...needs.agent, model: needs.redact(needs.agent.model) };
+  const accepted = needs.journal.append({ type: "run_accepted", run: id, assignment: safeAssignment, agent: safeAgent }).then(() => {
     for (const effect of initial.effects) perform(effect);
   });
   tail = accepted;
@@ -169,3 +183,24 @@ export function driveRun(needs: RunNeeds): DrivenRun {
 }
 
 const withRun = (run: RunId, fact: Recorded): RunFact => ({ run, ...fact });
+
+function redactEvent(event: RunEvent, redact: (text: string) => string): RunEvent {
+  switch (event.type) {
+    case "child_settled":
+      return { ...event, claim: event.claim && { ...event.claim, summary: redact(event.claim.summary), evidence: redact(event.claim.evidence) }, stopReason: event.stopReason && redact(event.stopReason), errorMessage: event.errorMessage && redact(event.errorMessage) };
+    case "child_unstartable": case "child_refused": case "child_died":
+      return { ...event, reason: redact(event.reason) };
+    case "judged":
+      return { ...event, check: event.check.outcome === "unavailable"
+        ? { ...event.check, reason: redact(event.check.reason), output: redact(event.check.output) }
+        : { ...event.check, output: redact(event.check.output) } };
+    case "tree_compared":
+      return { ...event, problem: event.problem && redact(event.problem) };
+    case "stop_requested":
+      return { ...event, ending: { ...event.ending, ...(event.ending.reason === undefined ? {} : { reason: redact(event.ending.reason) }) } };
+    case "child_started": case "released":
+      return event;
+    default:
+      return event satisfies never;
+  }
+}

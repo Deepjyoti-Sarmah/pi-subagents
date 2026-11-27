@@ -31,7 +31,7 @@ export function createJudge(trees: FrozenTrees, runCommand: RunCommand): Judge {
     try {
       const left = Math.max(1, Math.ceil(deadline - performance.now()));
       const outcome = await runCommand({ command: check.command, directory: frozen.directory, timeoutMs: left, signal });
-      return conclude(outcome, frozen.tree, timeoutMs);
+      return conclude(outcome, frozen.tree, timeoutMs, check.minTests);
     } finally {
       await frozen.discard();
     }
@@ -65,10 +65,10 @@ export function createJudge(trees: FrozenTrees, runCommand: RunCommand): Judge {
   return { judge: judgeInTurn, compare };
 }
 
-function conclude(outcome: CommandOutcome, tree: string, timeoutMs: number): CheckResult {
+function conclude(outcome: CommandOutcome, tree: string, timeoutMs: number, minTests?: number): CheckResult {
   switch (outcome.kind) {
     case "exited":
-      return concludeExit(outcome.exitCode, tree, outcome.output);
+      return concludeExit(outcome.exitCode, tree, outcome.output, minTests);
     case "killed":
       return unavailable(tree, `the check was killed by ${outcome.signal}`, outcome.output);
     case "timed_out":
@@ -82,7 +82,12 @@ function conclude(outcome: CommandOutcome, tree: string, timeoutMs: number): Che
   }
 }
 
-function concludeExit(exitCode: number, tree: string, output: string): CheckResult {
+function concludeExit(exitCode: number, tree: string, output: string, minTests?: number): CheckResult {
+  if (exitCode === 0 && minTests !== undefined) {
+    const reported = /^ℹ pass (\d+)$/m.exec(output)?.[1];
+    if (reported === undefined) return { outcome: "failed", exitCode: 1, tree, output: `${output}\nminimum test count requires a Node test summary`, };
+    if (Number(reported) < minTests) return { outcome: "failed", exitCode: 1, tree, output: `${output}\nminimum test count ${minTests} not met: ${reported} passed` };
+  }
   if (exitCode === 0) return { outcome: "passed", exitCode, tree, output };
   // By shell convention: the command could not be executed, or was not found.
   if (exitCode === 126 || exitCode === 127) return unavailable(tree, `the check could not start (exit ${exitCode})`, output);
