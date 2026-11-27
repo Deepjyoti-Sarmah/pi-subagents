@@ -13,7 +13,7 @@ export interface RunNeeds {
   assignment: Assignment;
   agent: AgentType;
   journal: Pick<Journal, "append">;
-  startChild(onActivity: () => void, onProgress: () => void): Promise<StartOutcome>;
+  startChild(onActivity: () => void, onProgress: () => void, onLoopStop: (reason: string) => void): Promise<StartOutcome>;
   /** Removes what `startChild` left on disk for the child. Says why it is still there, or null. */
   removePrivateFile(): Promise<PrivateFileRemovalFailure | null>;
   /** Resolves only once nothing of the check is alive, whether it finished or was stopped by `signal`. */
@@ -122,7 +122,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   function perform(effect: RunEffect): void {
     switch (effect.type) {
       case "start_child":
-        return begin(() => startChild(onActivity, onProgress));
+        return begin(() => startChild(onActivity, onProgress, (reason) => post({ type: "stop_requested", ending: { state: "failed", reason } })));
       case "prompt_child":
         return begin(promptChild);
       case "end_wall_limit":
@@ -139,8 +139,8 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }
   }
 
-  async function startChild(activity: () => void, progress: () => void): Promise<RunEvent> {
-    const started = await needs.startChild(activity, progress);
+  async function startChild(activity: () => void, progress: () => void, onLoopStop: (reason: string) => void): Promise<RunEvent> {
+    const started = await needs.startChild(activity, progress, onLoopStop);
     if (started.kind === "unstartable") return { type: "child_unstartable", reason: started.reason };
     child = started.child;
     endWallLimit = needs.startWallLimit((ending) => post({ type: "stop_requested", ending }));

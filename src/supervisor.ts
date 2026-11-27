@@ -120,7 +120,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     };
     return driveRun({
       id, assignment, agent, journal, announce,
-      startChild: (onActivity, onProgress) => startWithPrivateFile(privateFile, JSON.stringify(config), (written) => startChild({
+      startChild: (onActivity, onProgress, onLoopStop) => startWithPrivateFile(privateFile, JSON.stringify(config), (written) => startChild({
         command: buildPiCommand(options.pi ?? ["pi"], agent),
         directory: root,
         env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
@@ -128,6 +128,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         startProcess,
         onActivity,
         onProgress,
+        onLoopStop,
         ...(assignment.limits?.requests === undefined ? {} : { requestLimit: hardRequestLimit(assignment.limits.requests) }),
       })),
       removePrivateFile: privateFile.remove,
