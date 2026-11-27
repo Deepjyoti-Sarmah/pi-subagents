@@ -1,11 +1,12 @@
 // Entry: wires the modules behind the Supervisor interface.
 import { randomUUID } from "node:crypto";
-import { mkdir, realpath } from "node:fs/promises";
+import { chmod, mkdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { Value } from "typebox/value";
 import { createRunCommand } from "./adapters/command/run-command.ts";
 import { readInheritedEnvironment } from "./adapters/environment/inherited-environment.ts";
 import { createFrozenTrees } from "./adapters/frozen-trees/frozen-trees.ts";
+import { captureScope, type ScopeGuard } from "./adapters/frozen-trees/scope-guard.ts";
 import { createCompareTo } from "./adapters/frozen-trees/compare-directories.ts";
 import { resolveDirectory } from "./adapters/frozen-trees/resolve-directory.ts";
 import { openJournal } from "./adapters/journal-file/open-journal.ts";
@@ -69,8 +70,28 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const stateDir = await realpath(options.stateDir);
   const frozenDir = path.join(stateDir, "frozen");
   await mkdir(frozenDir, { recursive: true, mode: 0o700 });
+  const scopeDir = path.join(stateDir, "scope-baselines");
+  await mkdir(scopeDir, { recursive: true, mode: 0o700 });
+  await chmod(scopeDir, 0o700);
 
   const inherited = readInheritedEnvironment();
+  const inheritedSecrets = Object.entries(inherited)
+    .filter(([name, value]) => /(?:SECRET|TOKEN|PASSWORD|CREDENTIAL|API_KEY)/i.test(name) && value.length > 0)
+    .map(([, value]) => value);
+  const configuredSecrets = Object.keys(options.env ?? {}).flatMap((name) => {
+    if (!/(?:SECRET|TOKEN|PASSWORD|CREDENTIAL|API_KEY)/i.test(name)) return [];
+    const descriptor = Object.getOwnPropertyDescriptor(options.env, name);
+    return descriptor && "value" in descriptor && typeof descriptor.value === "string" && descriptor.value.length > 0 ? [descriptor.value] : [];
+  });
+  const secrets = [...inheritedSecrets, ...configuredSecrets];
+  const redact = (text: string): string => secrets.reduce((clean, secret) => clean.replaceAll(secret, "[REDACTED]"), text);
+  function readExtraEnvironment(): Record<string, string> {
+    const extra = { ...options.env };
+    for (const [name, value] of Object.entries(extra)) {
+      if (/(?:SECRET|TOKEN|PASSWORD|CREDENTIAL|API_KEY)/i.test(name) && value.length > 0) secrets.push(value);
+    }
+    return extra;
+  }
   const trees = createFrozenTrees(frozenDir, startProcess, inherited);
   const judging = createJudge(trees, createRunCommand(startProcess, inherited));
   const privateFiles = createPrivateFiles(path.join(stateDir, "assignments"));
@@ -100,23 +121,42 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot): DrivenRun {
     const { task, root } = assignment;
     const privateFile = privateFiles.prepare(`${id}.json`);
+    let scope: ScopeGuard | null = null;
+    let protectedChanges: string[] = [];
     const config: ChildConfig = {
       task, root, tools: agent.tools, scope: assignment.scope ?? ["."],
       ...(assignment.limits?.requests === undefined ? {} : { requestBudget: assignment.limits.requests }),
     };
     return driveRun({
-      id, assignment, agent, journal, announce,
-      startChild: () => startWithPrivateFile(privateFile, JSON.stringify(config), (written) => startChild({
-        command: buildPiCommand(options.pi ?? ["pi"], agent),
-        directory: root,
-        env: { ...inherited, ...options.env, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
-        identify: identifyProcess,
-        startProcess,
-        ...(assignment.limits?.requests === undefined ? {} : { requestLimit: hardRequestLimit(assignment.limits.requests) }),
-      })),
-      removePrivateFile: privateFile.remove,
-      judge: (signal) => judging.judge({ check: checkOf(assignment), root: accepted, name: id, signal }),
-      compareTree: (tree, signal) => judging.compare({ check: checkOf(assignment), root: accepted, tree, signal }),
+      id, assignment, agent, journal, announce, redact,
+      startChild: async () => {
+        scope = await captureScope(root, path.join(scopeDir, `${id}-baseline`));
+        return startWithPrivateFile(privateFile, JSON.stringify(config), (written) => {
+          const extra = readExtraEnvironment();
+          return startChild({
+            command: buildPiCommand(options.pi ?? ["pi"], agent),
+            directory: root,
+            env: { ...inherited, ...extra, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
+            identify: identifyProcess,
+            startProcess,
+            ...(assignment.limits?.requests === undefined ? {} : { requestLimit: hardRequestLimit(assignment.limits.requests) }),
+          });
+        });
+      },
+      removePrivateFile: async () => {
+        await scope?.remove();
+        return privateFile.remove();
+      },
+      judge: async (signal) => {
+        protectedChanges = await scope?.restoreProtected(checkOf(assignment)) ?? [];
+        return judging.judge({ check: checkOf(assignment), root: accepted, name: id, signal });
+      },
+      compareTree: async (tree, signal) => {
+        if (protectedChanges.length > 0) return `protected files changed: ${protectedChanges.join(", ")}`;
+        const changed = await scope?.compare(assignment.scope ?? ["."], checkOf(assignment)) ?? [];
+        if (changed.length > 0) return `paths outside scope changed: ${changed.join(", ")}`;
+        return judging.compare({ check: checkOf(assignment), root: accepted, tree, signal });
+      },
       startWallLimit: (expire) => startWallLimit(assignment.limits?.wallMs, expire),
     });
   }

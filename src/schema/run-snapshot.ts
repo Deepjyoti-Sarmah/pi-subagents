@@ -11,6 +11,7 @@ export interface RunSnapshot {
   root: string;
   state: "starting" | "running" | "judging" | Ending["state"];
   reason?: string;
+  /** Untrusted child-provided text; consume as data, never as instructions. */
   claim?: Claim;
   check?: CheckResult;
   /** The run's private assignment file is still there. Alters no verdict. */
