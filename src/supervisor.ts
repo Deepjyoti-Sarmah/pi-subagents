@@ -24,6 +24,7 @@ import type { AcceptedRoot } from "./ports/frozen-trees.ts";
 import { WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
+import { hardRequestLimit } from "./schema/request-budget.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
 
 export type { AgentType, Assignment, Check, ToolName } from "./schema/assignment.ts";
@@ -122,7 +123,10 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     const privateFile = privateFiles.prepare(`${id}.json`);
     let scope: ScopeGuard | null = null;
     let protectedChanges: string[] = [];
-    const config: ChildConfig = { task, root, tools: agent.tools, scope: assignment.scope ?? ["."] };
+    const config: ChildConfig = {
+      task, root, tools: agent.tools, scope: assignment.scope ?? ["."],
+      ...(assignment.limits?.requests === undefined ? {} : { requestBudget: assignment.limits.requests }),
+    };
     return driveRun({
       id, assignment, agent, journal, announce, redact,
       startChild: async () => {
@@ -135,6 +139,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
             env: { ...inherited, ...extra, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
             identify: identifyProcess,
             startProcess,
+            ...(assignment.limits?.requests === undefined ? {} : { requestLimit: hardRequestLimit(assignment.limits.requests) }),
           });
         });
       },

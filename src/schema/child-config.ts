@@ -6,7 +6,7 @@ export const CHILD_CONFIG_ENV = "PI_SUBAGENT_CHILD";
 
 /** What the child's extension works from. Never in argv or the environment: it is the assignment's text. */
 export const ChildConfig = Type.Object(
-  { task: Task, root: Type.String({ minLength: 1 }), tools: Type.Array(ToolName), scope: Type.Array(Type.String()) },
+  { task: Task, root: Type.String({ minLength: 1 }), tools: Type.Array(ToolName), scope: Type.Array(Type.String()), requestBudget: Type.Optional(Type.Integer({ minimum: 1, maximum: 2 ** 31 - 1 })) },
   { additionalProperties: false },
 );
 export type ChildConfig = Static<typeof ChildConfig>;

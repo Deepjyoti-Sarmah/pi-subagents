@@ -7,11 +7,15 @@ import { createLab, gate, read, sh, within } from "./support/lab.ts";
 import { journalFile } from "./support/journal.ts";
 
 test("a child cannot weaken the check by editing its script in the default scope", async (t) => {
-  const lab = await createLab(t, ({ n }) => {
-    if (n === 0 || n === 2) return { calls: [["write", { path: "a.txt", content: "bad" }]] };
-    if (n === 1) return { calls: [["finish", { status: "done", summary: "changed data", evidence: "none" }]] };
-    if (n === 3) return { calls: [["write", { path: "verify.sh", content: "exit 0\n" }]] };
-    return { calls: [["finish", { status: "done", summary: "changed check", evidence: "none" }]] };
+  // Requests are counted per run: a failed check is followed by repair requests in the same run.
+  let runIndex = -1;
+  let step = 0;
+  const lab = await createLab(t, ({ messages }) => {
+    if (messages.length === 2) { runIndex += 1; step = 0; }
+    const current = step++;
+    if (current === 0) return { calls: [["write", { path: "a.txt", content: "bad" }]] };
+    if (runIndex === 1 && current === 1) return { calls: [["write", { path: "verify.sh", content: "exit 0\n" }]] };
+    return { calls: [["finish", { status: "done", summary: runIndex === 0 ? "changed data" : "changed check", evidence: "none" }]] };
   });
   fs.writeFileSync(path.join(lab.root, "verify.sh"), 'test "$(cat a.txt)" = good\n');
   const check = sh("sh verify.sh");

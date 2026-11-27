@@ -9,11 +9,14 @@ import { CHILD_CONFIG_ENV, ChildConfig, PrivateFile } from "../schema/child-conf
 import { StablePath } from "../schema/pi-paths.ts";
 import { Claim } from "../schema/claim.ts";
 import { SystemError } from "../schema/system-error.ts";
+import { finishRequestAt } from "../schema/request-budget.ts";
 
 const PathInput = Type.Object({ path: Type.Optional(Type.String()) });
 
 /** The part of pi's extension API used here (docs/extensions.md). */
 interface Pi {
+  setActiveTools(names: string[]): void;
+  sendMessage(message: { customType: string; content: string; display: boolean }, options: { deliverAs: "steer"; triggerTurn: boolean }): void;
   registerTool(tool: {
     name: string;
     label: string;
@@ -26,6 +29,7 @@ interface Pi {
     }>;
   }): void;
   on(event: "before_agent_start", handler: (event: { systemPromptOptions: { sections: Record<string, string> } }) => void): void;
+  on(event: "message_end", handler: (event: { message: { role: string } }) => void): void;
   on(
     event: "tool_call",
     handler: (event: { toolName: string; input: unknown }) => { block: true; reason: string } | undefined,
@@ -39,6 +43,25 @@ export default function childExtension(pi: Pi): void {
   // Throwing here makes pi exit: a child without its guard, or its exact assignment, never runs.
   // Later would be too late: pi only reports what an event handler throws, and goes on.
   const config = readConfig();
+  let requests = 0;
+  let warned = false;
+  let forcedFinish = false;
+
+  pi.on("message_end", ({ message }) => {
+    if (message.role !== "assistant" || config.requestBudget === undefined) return;
+    requests += 1;
+    if (!warned && requests >= config.requestBudget) {
+      warned = true;
+      pi.sendMessage(
+        { customType: "pi-subagents-budget", content: `The supervisor's soft request budget (${config.requestBudget}) has been reached. Finish the assignment promptly.`, display: true },
+        { deliverAs: "steer", triggerTurn: false },
+      );
+    }
+    if (!forcedFinish && requests >= finishRequestAt(config.requestBudget)) {
+      forcedFinish = true;
+      pi.setActiveTools(["finish"]);
+    }
+  });
 
   // pi renders it as <assignment>, unchanged. In the system prompt it survives compaction; measured, a user prompt does not.
   pi.on("before_agent_start", ({ systemPromptOptions }) => {
