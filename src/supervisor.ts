@@ -1,11 +1,12 @@
 // Entry: wires the modules behind the Supervisor interface.
 import { randomUUID } from "node:crypto";
-import { chmod, mkdir, realpath } from "node:fs/promises";
+import { chmod, mkdir, open, realpath } from "node:fs/promises";
 import path from "node:path";
 import { Value } from "typebox/value";
 import { createRunCommand } from "./adapters/command/run-command.ts";
 import { readInheritedEnvironment } from "./adapters/environment/inherited-environment.ts";
 import { createFrozenTrees } from "./adapters/frozen-trees/frozen-trees.ts";
+import { openStateLock } from "./adapters/state-lock/state-lock.ts";
 import { captureScope, type ScopeGuard } from "./adapters/frozen-trees/scope-guard.ts";
 import { createCompareTo } from "./adapters/frozen-trees/compare-directories.ts";
 import { resolveDirectory } from "./adapters/frozen-trees/resolve-directory.ts";
@@ -21,6 +22,7 @@ import { startWallLimit } from "./features/deadlines/wall-limit.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
 import type { AcceptedRoot } from "./ports/frozen-trees.ts";
+import type { Journal } from "./ports/journal.ts";
 import { WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
@@ -65,9 +67,21 @@ function checkOf(assignment: Assignment): Check {
 export async function createSupervisor(options: SupervisorOptions): Promise<Supervisor> {
   const problem = problemWithAgents(options.agents);
   if (problem) throw new Error(problem);
-  const journal = await openJournal(options.stateDir);
-  await journal.append({ type: "supervisor_opened", format: 1, process: await identifyProcess(process.pid) });
+  const created = await mkdir(options.stateDir, { recursive: true, mode: 0o700 });
+  if (created !== undefined) {
+    const parent = await open(path.dirname(created), "r");
+    try { await parent.sync(); } finally { await parent.close(); }
+  }
   const stateDir = await realpath(options.stateDir);
+  const stateLock = await openStateLock(stateDir);
+  let journal: Journal;
+  try {
+    journal = await openJournal(stateDir);
+    await journal.append({ type: "supervisor_opened", format: 1, process: await identifyProcess(process.pid) });
+  } catch (error) {
+    await stateLock.close();
+    throw error;
+  }
   const frozenDir = path.join(stateDir, "frozen");
   await mkdir(frozenDir, { recursive: true, mode: 0o700 });
   const scopeDir = path.join(stateDir, "scope-baselines");
@@ -165,8 +179,12 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     for (const run of active) run.requestStop({ state: "cancelled", reason: "the supervisor was closed" });
     await Promise.allSettled([...active].map((run) => run.ended));
     await Promise.allSettled([...runs.values()].map((run) => run.idle()));
-    await journal.append({ type: "supervisor_closed" }).catch(() => {}); // a failed journal was reported by its runs
-    await journal.close();
+    try {
+      await journal.append({ type: "supervisor_closed" }).catch(() => {}); // a failed journal was reported by its runs
+      await journal.close();
+    } finally {
+      await stateLock.close();
+    }
   }
 
   return {

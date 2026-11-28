@@ -80,12 +80,14 @@ test("records of runs that begin at the same time are written one after the othe
   assert.equal(raw.length, 1 + 20 * 2);
 });
 
-test("supervisors that open the same state directory at the same time get a journal segment each", async (t) => {
+test("a state directory has one live supervisor owner", async (t) => {
   const lab = await createLab(t, () => ({ hang: true }));
-  const open = () => createSupervisor({ stateDir: lab.stateDir, agents: {} });
-  const others = await Promise.all([open(), open(), open(), open(), open()]);
-  await Promise.all(others.map((other) => other.close()));
+  await assert.rejects(createSupervisor({ stateDir: lab.stateDir, agents: {} }), /already owned/);
+  await lab.supervisor.close();
+  const successor = await createSupervisor({ stateDir: lab.stateDir, agents: {} });
+  await successor.close();
   const dir = path.join(lab.stateDir, "journal");
   const types = fs.readdirSync(dir).sort().map((name) => chained(read(dir, name)).map((line) => parseLine(line).type));
-  assert.deepEqual(types, [["supervisor_opened"], ...others.map(() => ["supervisor_opened", "supervisor_closed"])], "a segment was shared");
+  assert.equal(types.length, 2);
+  assert.deepEqual(types, [["supervisor_opened", "supervisor_closed"], ["supervisor_opened", "supervisor_closed"]]);
 });
