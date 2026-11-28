@@ -6,7 +6,7 @@ import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
 import { Claim } from "../../schema/claim.ts";
 import type { ProcessIdentity } from "../../schema/run-facts.ts";
-import { emptyLoopHistory, observeTool } from "../../core/loops.ts";
+import { canonical, emptyLoopHistory, observeTool } from "../../schema/tool-loops.ts";
 import { createRecordReader } from "./read-records.ts";
 import {
   AgentSettled, AssistantMessageEnded, CommandRefused, FinishAccepted, MessageUpdate,
@@ -41,8 +41,6 @@ export async function startChild(options: {
   const observations = new Map<string, { tool: string; args: unknown; result: unknown; isError: boolean }>();
   let loopHistory = emptyLoopHistory;
   let loopStopped = false;
-  let steer = (_message: string) => {};
-  let queuedSteering: string[] = [];
   let stderr = "";
   let excess: string | null = null;
   let requests = 0;
@@ -82,11 +80,6 @@ export async function startChild(options: {
       requests += 1;
       progress.stopReason = record.message.stopReason;
       progress.errorMessage = record.message.errorMessage ?? null;
-      if (queuedSteering.length > 0) {
-        const message = queuedSteering.join("\n");
-        queuedSteering = [];
-        setImmediate(() => { if (!gone && !loopStopped) steer(message); });
-      }
       if (progress.claim !== null) {
         reportRequestEnded(true);
         abort();
@@ -136,9 +129,8 @@ export async function startChild(options: {
     const decision = observeTool(loopHistory, key, !isError && (tool === "write" || tool === "edit"));
     loopHistory = decision.history;
     if (decision.progress) options.onProgress();
-    if (decision.warning !== null) {
-      queuedSteering.push(`The supervisor detected ${decision.warning} identical tool calls. Choose a different action that makes progress.`);
-    }
+    // The repeat-3/5 warning is steered by the child extension: pi takes steering in-process before the next
+    // request, and anything written to its stdin after tool_execution_end arrives too late.
     if (decision.stop !== null && !loopStopped) {
       loopStopped = true;
       abort();
@@ -160,7 +152,6 @@ export async function startChild(options: {
   if (start.kind === "unstartable") return start;
   const { process: pi } = start;
   kill = () => pi.kill();
-  steer = (message) => pi.write(JSON.stringify({ type: "steer", message }) + "\n");
   abort = () => pi.write(JSON.stringify({ id: "finish-abort", type: "abort" }) + "\n");
   void pi.exited.then(() => { gone = true; });
   // Only once what it wrote was read: it may have settled just before it died.
@@ -194,22 +185,6 @@ export async function startChild(options: {
 }
 
 const nothingYet = (): Settled => ({ kind: "settled", claim: null, stopReason: null, errorMessage: null });
-
-function canonical(value: unknown): string {
-  if (value === null) return "null";
-  if (typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
-  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "null";
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (typeof value === "object" && isRecord(value)) {
-    return `{${Object.keys(value).sort((a, b) => a < b ? -1 : a > b ? 1 : 0).map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`;
-  }
-  return "null";
-}
-
-
-function isRecord(value: object): value is Record<string, unknown> {
-  return !Array.isArray(value);
-}
 
 function isToolExecutionEnd(value: unknown): value is { type: "tool_execution_end"; toolCallId: string; toolName: string; result: unknown; isError: boolean } {
   return typeof value === "object" && value !== null && "type" in value && value.type === "tool_execution_end"

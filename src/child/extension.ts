@@ -10,6 +10,7 @@ import { StablePath } from "../schema/pi-paths.ts";
 import { Claim } from "../schema/claim.ts";
 import { SystemError } from "../schema/system-error.ts";
 import { finishRequestAt } from "../schema/request-budget.ts";
+import { canonical, emptyLoopHistory, observeTool } from "../schema/tool-loops.ts";
 
 const PathInput = Type.Object({ path: Type.Optional(Type.String()) });
 
@@ -34,6 +35,8 @@ interface Pi {
     event: "tool_call",
     handler: (event: { toolName: string; input: unknown }) => { block: true; reason: string } | undefined,
   ): void;
+  on(event: "tool_execution_start", handler: (event: { toolCallId: string; toolName: string; args: unknown }) => void): void;
+  on(event: "tool_execution_end", handler: (event: { toolCallId: string; toolName: string; result: unknown; isError: boolean }) => void): void;
   on(event: "tool_result", handler: (event: { toolName: string; content: Content[] }) => { content: Content[] } | undefined): void;
 }
 
@@ -61,6 +64,27 @@ export default function childExtension(pi: Pi): void {
       forcedFinish = true;
       pi.setActiveTools(["finish"]);
     }
+  });
+
+  // Steered from here, in-process: pi takes steering before the next request, which a steer sent over RPC
+  // after tool_execution_end misses. The supervisor makes the same observations and decides the stop.
+  const started = new Map<string, { tool: string; args: unknown }>();
+  let loopHistory = emptyLoopHistory;
+  pi.on("tool_execution_start", ({ toolCallId, toolName, args }) => {
+    started.set(toolCallId, { tool: toolName, args });
+  });
+  pi.on("tool_execution_end", ({ toolCallId, toolName, result, isError }) => {
+    const call = started.get(toolCallId);
+    started.delete(toolCallId);
+    if (!call || call.tool !== toolName) return;
+    const key = createHash("sha256").update(canonical([call.tool, call.args, [result, isError], isError])).digest("hex");
+    const decision = observeTool(loopHistory, key, !isError && (toolName === "write" || toolName === "edit"));
+    loopHistory = decision.history;
+    if (decision.warning === null) return;
+    pi.sendMessage(
+      { customType: "pi-subagents-repeat", content: `The supervisor detected ${decision.warning} identical tool calls. Choose a different action that makes progress.`, display: true },
+      { deliverAs: "steer", triggerTurn: false },
+    );
   });
 
   // pi renders it as <assignment>, unchanged. In the system prompt it survives compaction; measured, a user prompt does not.

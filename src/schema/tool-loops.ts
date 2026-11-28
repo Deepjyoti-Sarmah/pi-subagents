@@ -25,3 +25,19 @@ export function observeTool(history: LoopHistory, key: string, resetCycle: boole
     stop: repeatCount >= 8 ? "repeat" : alternating ? "cycle" : null,
   };
 }
+
+/** Stable text for a JSON-like value: object keys sorted. */
+export function canonical(value: unknown): string {
+  if (value === null) return "null";
+  if (typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "null";
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (typeof value === "object" && isRecord(value)) {
+    return `{${Object.keys(value).sort((a, b) => a < b ? -1 : a > b ? 1 : 0).map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`;
+  }
+  return "null";
+}
+
+function isRecord(value: object): value is Record<string, unknown> {
+  return !Array.isArray(value);
+}
