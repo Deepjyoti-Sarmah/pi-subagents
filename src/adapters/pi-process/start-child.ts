@@ -63,42 +63,20 @@ export async function startChild(options: {
       }
     } else if (Value.Check(ToolExecutionUpdate, record)) {
       options.onActivity();
-    } else if (isToolExecutionEnd(record)) {
-      options.onActivity();
-      const call = startedCalls.get(record.toolCallId);
-      startedCalls.delete(record.toolCallId);
-      if (call && call.tool === record.toolName) {
-        const result = { result: record.result, isError: record.isError };
-        results.set(record.toolCallId, result);
-        observations.set(record.toolCallId, { ...call, ...result });
-        if (observations.size > 64) {
-          const oldest = observations.keys().next().value;
-          if (oldest !== undefined) observations.delete(oldest);
-        }
-        if (results.size > 64) {
-          const oldest = results.keys().next().value;
-          if (oldest !== undefined) results.delete(oldest);
-        }
-      }
     } else if (Value.Check(FinishAccepted, record)) {
       options.onActivity();
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
-      if (progress.claim !== null) {
-        for (const part of record.message.content ?? []) {
-          if (!isToolCall(part)) continue;
-          const observation = observations.get(part.id);
-          if (observation && observation.tool === part.name) recordObservation(observation.tool, observation.args, observation.result, observation.isError);
-          startedCalls.delete(part.id);
-          results.delete(part.id);
-          observations.delete(part.id);
-        }
-      }
       if (progress.claim !== null) abort();
       if (pendingHardLimitRequest) {
         reportRequestEnded(progress.claim !== null);
         pendingHardLimitRequest = false;
       }
+    } else if (isToolExecutionEnd(record)) {
+      options.onActivity();
+      const call = startedCalls.get(record.toolCallId);
+      startedCalls.delete(record.toolCallId);
+      if (call && call.tool === record.toolName) recordObservation(call.tool, call.args, [record.result, record.isError]);
     } else if (Value.Check(AssistantMessageEnded, record)) {
       requests += 1;
       progress.stopReason = record.message.stopReason;
@@ -233,7 +211,4 @@ function isToolExecutionEnd(value: unknown): value is { type: "tool_execution_en
     && "result" in value && "isError" in value && typeof value.isError === "boolean";
 }
 
-function isToolCall(value: unknown): value is { id: string; name: string } {
-  return typeof value === "object" && value !== null && "type" in value && value.type === "toolCall"
-    && "id" in value && typeof value.id === "string" && "name" in value && typeof value.name === "string";
-}
+
