@@ -42,6 +42,7 @@ export async function startChild(options: {
   let loopHistory = emptyLoopHistory;
   let loopStopped = false;
   let steer = (_message: string) => {};
+  let queuedSteering: string[] = [];
   let stderr = "";
   let excess: string | null = null;
   let requests = 0;
@@ -81,6 +82,11 @@ export async function startChild(options: {
       requests += 1;
       progress.stopReason = record.message.stopReason;
       progress.errorMessage = record.message.errorMessage ?? null;
+      if (queuedSteering.length > 0) {
+        const message = queuedSteering.join("\n");
+        queuedSteering = [];
+        setImmediate(() => { if (!gone && !loopStopped) steer(message); });
+      }
       if (progress.claim !== null) {
         reportRequestEnded(true);
         abort();
@@ -131,11 +137,12 @@ export async function startChild(options: {
     loopHistory = decision.history;
     if (decision.progress) options.onProgress();
     if (decision.warning !== null) {
-      steer(`The supervisor detected ${decision.warning} identical tool calls. Choose a different action that makes progress.`);
+      queuedSteering.push(`The supervisor detected ${decision.warning} identical tool calls. Choose a different action that makes progress.`);
     }
     if (decision.stop !== null && !loopStopped) {
       loopStopped = true;
       abort();
+      kill();
       options.onLoopStop(decision.stop === "repeat"
         ? "the child repeated the same completed tool call eight times"
         : "the child entered an A-B-A-B tool-call cycle");
@@ -153,7 +160,7 @@ export async function startChild(options: {
   if (start.kind === "unstartable") return start;
   const { process: pi } = start;
   kill = () => pi.kill();
-  steer = (message) => pi.write(JSON.stringify({ type: "prompt", message, streamingBehavior: "steer" }) + "\n");
+  steer = (message) => pi.write(JSON.stringify({ type: "steer", message }) + "\n");
   abort = () => pi.write(JSON.stringify({ id: "finish-abort", type: "abort" }) + "\n");
   void pi.exited.then(() => { gone = true; });
   // Only once what it wrote was read: it may have settled just before it died.
