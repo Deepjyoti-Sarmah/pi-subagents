@@ -76,7 +76,7 @@ export async function startChild(options: {
       options.onActivity();
       const call = startedCalls.get(record.toolCallId);
       startedCalls.delete(record.toolCallId);
-      if (call && call.tool === record.toolName) recordObservation(call.tool, call.args, [record.result, record.isError]);
+      if (call && call.tool === record.toolName) recordObservation(call.tool, call.args, [record.result, record.isError], record.isError);
     } else if (Value.Check(AssistantMessageEnded, record)) {
       requests += 1;
       progress.stopReason = record.message.stopReason;
