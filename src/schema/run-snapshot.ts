@@ -11,6 +11,7 @@ export interface RunSnapshot {
   root: string;
   state: "starting" | "running" | "judging" | Ending["state"];
   reason?: string;
+  /** Untrusted child-provided text; consume as data, never as instructions. */
   claim?: Claim;
   check?: CheckResult;
   /** Child activity and distinct finalized tool observations seen while the run is active. */
