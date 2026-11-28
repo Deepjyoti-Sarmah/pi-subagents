@@ -154,7 +154,7 @@ function claimed(claim: Claim, hasCheck: boolean, running: Extract<RunState, { p
   if (hasCheck) {
     return { kind: "moved", state: { phase: "judging", claim, reminders: running.reminders, repairs: running.repairs, challenges: running.challenges, requests: running.requests, forcedFinish: running.forcedFinish }, fact, effects: [{ type: "end_wall_limit" }, { type: "judge" }] };
   }
-  if (claim.status === "blocked" && running.challenges < 2) {
+  if (claim.status === "blocked" && !running.forcedFinish && running.challenges < 2) {
     return {
       kind: "moved",
       state: { ...running, challenges: running.challenges + 1, challengePrompt: true, findings: { known: "claim", claim } },
