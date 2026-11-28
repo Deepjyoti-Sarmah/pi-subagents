@@ -10,6 +10,7 @@ This runs in production and at scale. Prefer boring, small and provable.
 - Test only at the seams: S1 and S2 in the spec are the product's, and S3 is the command line of the tools (`TESTING.md`). Run the real pi binary; fake only the model provider and the clock. Never mock our own modules.
 - Tests never call a real model, never read `~/.pi/agent/auth.json`, and never write outside a temp directory or this repo. Every test child gets its own `PI_CODING_AGENT_DIR`.
 - Kill only processes you started, by pid. Never `pkill`/`killall` by name. Never touch `~/Documents/Assigment` or `~/.pi`.
+- Never signal pid `-1` or `0` (`kill(-1)` outside a PID namespace logs out the whole desktop). A negative pid only for a process group you started. `kill(-1)` only in code that provably runs as pid 1 inside `bwrap --unshare-pid`; every path that can run without bwrap must skip it, and a test of an uncontained path must assert no such signal is sent. No `loginctl`, `systemctl --user stop/kill`, or anything else that ends a session.
 - No fixed sleeps as assertions: wait for an event with a deadline.
 - A verifier timeout is `unverified`, not a failure and not a pass.
 - Every safety rule needs a mutant: break the rule, show a test fails, restore it.
