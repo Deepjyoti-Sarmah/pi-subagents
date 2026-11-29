@@ -71,13 +71,28 @@ test("two runs are independent, and their checks run one at a time", async (t) =
   });
   const second = path.join(lab.dir, "second");
   fs.mkdirSync(second);
-  const lock = path.join(lab.dir, "lock");
-  const check = sh(`mkdir ${lock} || exit 1; sleep 0.7; rmdir ${lock}`);
+  const check = sh("sleep 0.7");
+  const active = new Set<number>();
+  let most = 0;
+  const observeChecks = () => {
+    const checks = lab.processes().filter((process) =>
+      process.command.includes("bwrap") && process.command.includes("sleep 0.7"));
+    for (const process of checks) active.add(process.pid);
+    most = Math.max(most, checks.length);
+  };
+  const observe = setInterval(() => {
+    observeChecks();
+  }, 10);
+  t.after(() => clearInterval(observe));
   const ids = await Promise.all(
     [lab.root, second].map(async (root) => (await lab.supervisor.spawn(lab.assignment({ root, check }))).id),
   );
   const runs = await within(lab.supervisor.wait(ids), "wait");
-  assert.deepEqual(runs.map((r) => r.state), ["done", "done"]);
+  observeChecks();
+  clearInterval(observe);
+  assert.deepEqual(runs.map((r) => r.state), ["done", "done"], JSON.stringify(runs));
+  assert.equal(active.size, 2, "both checks ran");
+  assert.equal(most, 1, "checks overlapped");
   assert.deepEqual(runs.map((r) => r.root), [lab.root, second]);
   assert.equal(read(second, "a.txt"), "good");
 });

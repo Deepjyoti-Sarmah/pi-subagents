@@ -23,6 +23,57 @@ test("a check gets nothing of the environment that the child was given", async (
   assert.equal(run.state, "done", "the check saw the child's environment");
 });
 
+test("a check can write its frozen copy but cannot write the live root by absolute path", async (t) => {
+  const lab = await claiming(t);
+  const liveFile = path.join(lab.root, "a.txt");
+  const script = `printf frozen > check-control || exit 42; if printf escaped > ${JSON.stringify(liveFile)}; then exit 43; else exit 0; fi`;
+  const run = await judged(lab, script);
+  assert.equal(run.state, "done", "absolute live root was writable by the check");
+  assert.equal(read(lab.root, "a.txt"), "old", "the live root changed during the check");
+});
+
+test("a check cannot write through git configuration, metadata links, bare repos or paths back to the live root", async (t) => {
+  const lab = await claiming(t);
+  execFileSync("git", ["init", "-q", lab.root]);
+  const gitDir = path.join(lab.root, ".git");
+  const external = path.join(lab.dir, "external");
+  const hooks = path.join(external, "hooks");
+  const includeFile = path.join(external, "included.config");
+  const moduleWorktree = path.join(external, "module-worktree");
+  const bareRepo = path.join(lab.dir, "bare.git");
+  fs.mkdirSync(hooks, { recursive: true });
+  fs.mkdirSync(moduleWorktree, { recursive: true });
+  fs.writeFileSync(path.join(hooks, "pre-commit"), "old");
+  fs.writeFileSync(includeFile, "old");
+  fs.writeFileSync(path.join(moduleWorktree, "file"), "old");
+  execFileSync("git", ["init", "--bare", "-q", bareRepo]);
+  execFileSync("git", ["-C", lab.root, "config", "--local", "core.hooksPath", hooks]);
+  execFileSync("git", ["-C", lab.root, "config", "--local", "--add", "include.path", includeFile]);
+  fs.writeFileSync(path.join(gitDir, "objects/info/alternates"), `${path.join(bareRepo, "objects")}\n`);
+  fs.symlinkSync(external, path.join(gitDir, "objects/escape"));
+  const moduleConfig = path.join(gitDir, "modules/child/config");
+  fs.mkdirSync(path.dirname(moduleConfig), { recursive: true });
+  fs.writeFileSync(moduleConfig, `[core]\n\tworktree = ${moduleWorktree}\n`);
+  const pathBackToRoot = path.join(lab.dir, "back-to-root");
+  fs.symlinkSync(lab.root, pathBackToRoot);
+  const outsideObject = path.join(external, "object");
+  fs.writeFileSync(outsideObject, "old");
+  const targets = [
+    path.join(lab.root, "a.txt"),
+    path.join(hooks, "pre-commit"),
+    includeFile,
+    path.join(gitDir, "objects/escape/object"),
+    path.join(moduleWorktree, "file"),
+    path.join(bareRepo, "HEAD"),
+    path.join(pathBackToRoot, "a.txt"),
+    outsideObject,
+  ];
+  const attempts = targets.map((target) => `if printf escaped > ${JSON.stringify(target)} 2>/dev/null; then exit 43; fi`).join("; ");
+  const run = await judged(lab, `printf frozen > check-control || exit 42; ${attempts}; exit 0`);
+  assert.equal(run.state, "done", "a filesystem escape remained writable by the check");
+  assert.equal(read(lab.root, "a.txt"), "old", "a Git path changed the live root");
+});
+
 test("git, run by a check, finds no repository above the frozen copy", async (t) => {
   const lab = await claiming(t);
   execFileSync("git", ["init", "-q", lab.dir]);
@@ -38,32 +89,30 @@ test("what a check started in the background is ended with it", async (t) => {
 
 test("a check's result does not wait for a process that escaped it and holds its output open", async (t) => {
   const lab = await claiming(t);
-  const pidFile = path.join(lab.dir, "pid");
-  t.after(() => { try { process.kill(Number(read(pidFile)), "SIGKILL"); } catch { /* it has ended */ } });
   const started = Date.now();
-  const run = await judged(lab, `setsid sh -c 'echo $$ > ${pidFile}; exec sleep 20' & while ! test -s ${pidFile}; do sleep 0.1; done`, 15_000);
-  process.kill(Number(read(pidFile)), "SIGKILL");
+  const run = await judged(lab, `setsid sh -c 'exec sleep 20' & child=$!; while ! kill -0 "$child" 2>/dev/null; do :; done; echo child=$child; exit 0`, 15_000);
   assert.equal(run.state, "done");
   assert.ok(Date.now() - started < 10_000, "the result waited for an escaped process");
+  assert.match(run.check?.output ?? "", /child=\d+/, "positive control: the escaped process started");
+  assert.deepEqual(lab.processes(), [], "an escaped check process survived its result");
 });
 
-/** Shell: waits, in a process that escaped, until the one that started it is gone. */
-const UNTIL_GONE = "while kill -0 $0 2>/dev/null; do :; done";
-
-test("what a check wrote is kept when it arrives just after the check is gone", async (t) => {
+test("an escaped check process cannot write or output after its check exits", async (t) => {
   const lab = await claiming(t);
-  const started = path.join(lab.dir, "started");
-  const { check } = await judged(lab, `rm -f ${started}; setsid sh -c 'touch ${started}; ${UNTIL_GONE}; echo late' $$ & while ! test -e ${started}; do :; done; exit 1`);
+  const started = "check-child-started";
+  const { check } = await judged(lab, `setsid sh -c 'touch "$2"; while kill -0 "$1" 2>/dev/null; do :; done; echo late' sh "$$" ${started} & while ! test -e ${started}; do :; done; exit 1`);
   assert.equal(check?.outcome, "failed");
-  assert.match(check?.output ?? "", /late/, "output was lost");
+  assert.doesNotMatch(check?.output ?? "", /late/, "a process of the check ran after the check exited");
+  assert.deepEqual(lab.processes(), [], "an escaped check process survived its result");
 });
 
-test("what a check left in its group is ended at once, not only when it lets go of the output", async (t) => {
+test("a process left by a check cannot write after the check exits", async (t) => {
   const lab = await claiming(t);
-  const [started, marker] = [path.join(lab.dir, "started"), path.join(lab.dir, "marker")];
-  const run = await judged(lab, `sh -c 'touch ${started}; ${UNTIL_GONE}; sleep 0.3; touch ${marker}' $$ & while ! test -e ${started}; do :; done`);
+  const started = "check-child-started";
+  const run = await judged(lab, `sh -c 'touch "$2"; while kill -0 "$1" 2>/dev/null; do :; done; sleep 0.3; echo late' sh "$$" ${started} & while ! test -e ${started}; do :; done`);
   assert.equal(run.state, "done");
-  assert.equal(fs.existsSync(marker), false, "a process of the check went on after it");
+  assert.doesNotMatch(run.check?.output ?? "", /late/, "a process of the check went on after it");
+  assert.deepEqual(lab.processes(), [], "a process of the check survived");
 });
 
 test("a character that arrives in pieces, between words on the other stream, is read as it was written", async (t) => {
@@ -85,11 +134,11 @@ test("a check whose shell may not execute its command is unverified, never faile
 
 test("a blocked claim is judged, and a passing check makes it done", async (t) => {
   const lab = await createLab(t, () => ({ calls: [["finish", { status: "blocked", summary: "no access", evidence: "e" }]] }));
-  const marker = path.join(lab.dir, "judged");
-  const run = await judged(lab, `touch ${marker}`);
+  const run = await judged(lab, "touch judged && test -f judged");
   assert.equal(run.state, "done");
   assert.equal(run.claim?.status, "blocked");
-  assert.equal(fs.existsSync(marker), true);
+  assert.equal(run.check?.outcome, "passed");
+  assert.equal(fs.existsSync(path.join(lab.root, "judged")), false, "the check wrote outside its frozen copy");
 });
 
 test("a run whose check waits for another's can be cancelled", async (t) => {

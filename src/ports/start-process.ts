@@ -23,6 +23,8 @@ export type StartProcess = (options: {
   directory: string;
   env: Readonly<Record<string, string>>;
   input: "pipe" | "none";
+  /** Optional directory descriptor exposed as fd 3 to a sandbox launcher. */
+  rootDirectoryFd?: number;
   /** Whether it leads a process group of its own. */
   group: "own" | "ours";
   onOutput(data: Uint8Array): void;
