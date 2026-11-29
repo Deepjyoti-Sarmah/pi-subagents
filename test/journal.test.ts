@@ -84,12 +84,68 @@ test("records of runs that begin at the same time are written one after the othe
   assert.deepEqual(types, { supervisor_opened: 1, run_accepted: 20, child_started: 20, run_ended: 20 });
 });
 
-test("supervisors that open the same state directory at the same time get a journal segment each", async (t) => {
+test("a state directory has one live supervisor owner", async (t) => {
   const lab = await createLab(t, () => ({ hang: true }));
-  const open = () => createSupervisor({ stateDir: lab.stateDir, agents: {} });
-  const others = await Promise.all([open(), open(), open(), open(), open()]);
-  await Promise.all(others.map((other) => other.close()));
+  await assert.rejects(createSupervisor({ stateDir: lab.stateDir, agents: {} }), /already owned/);
+  await lab.supervisor.close();
+  const successor = await createSupervisor({ stateDir: lab.stateDir, agents: {} });
+  await successor.close();
   const dir = path.join(lab.stateDir, "journal");
   const types = fs.readdirSync(dir).sort().map((name) => chained(read(dir, name)).map((line) => parseLine(line).type));
-  assert.deepEqual(types, [["supervisor_opened"], ...others.map(() => ["supervisor_opened", "supervisor_closed"])], "a segment was shared");
+  assert.equal(types.length, 2);
+  assert.deepEqual(types, [["supervisor_opened", "supervisor_closed"], ["supervisor_opened", "supervisor_closed"]]);
+});
+
+
+test("startup ignores an unterminated tail and refuses corruption in a complete record", async (t) => {
+  const lab = await createLab(t, () => ({ hang: true }));
+  await lab.supervisor.close();
+  const original = read(journalFile(lab.stateDir));
+  fs.appendFileSync(journalFile(lab.stateDir), '{"seq":2,"torn":');
+  const successor = await createSupervisor({ stateDir: lab.stateDir, agents: {} });
+  await successor.close();
+  const segments = fs.readdirSync(path.join(lab.stateDir, "journal")).sort();
+  assert.equal(segments.length, 2);
+  assert.equal(read(path.join(lab.stateDir, "journal", segments[0] ?? "")), original + '{"seq":2,"torn":');
+
+  const secondState = path.join(lab.dir, "corrupt-state");
+  const first = await createSupervisor({ stateDir: secondState, agents: {} });
+  await first.close();
+  const damaged = journalFile(secondState);
+  const bytes = fs.readFileSync(damaged);
+  bytes[bytes.indexOf('"type":"supervisor_opened"') + 8] = 88;
+  fs.writeFileSync(damaged, bytes);
+  const before = fs.readFileSync(damaged);
+  await assert.rejects(createSupervisor({ stateDir: secondState, agents: {} }), /journal corruption/);
+  assert.deepEqual(fs.readFileSync(damaged), before);
+});
+
+test("list restores a completed run from the journal after restart", async (t) => {
+  const lab = await createLab(t, writeThenFinish());
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  await lab.supervisor.wait([id]);
+  await lab.supervisor.close();
+
+  const successor = await createSupervisor({ stateDir: lab.stateDir, agents: {} });
+  t.after(() => successor.close());
+  assert.deepEqual(successor.list().map(({ id: restored, state }) => [restored, state]), [[id, "done"]]);
+});
+
+test("an accepted run without a durable ending is recorded as interrupted on restart", async (t) => {
+  const lab = await createLab(t, writeThenFinish());
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  await lab.supervisor.wait([id]);
+  await lab.supervisor.close();
+
+  const file = journalFile(lab.stateDir);
+  const raw = chained(read(file));
+  const claimIndex = raw.findIndex((line) => parseLine(line).type === "claimed");
+  assert.ok(claimIndex > 0);
+  fs.writeFileSync(file, `${raw.slice(0, claimIndex + 1).join("\n")}\n`);
+
+  const successor = await createSupervisor({ stateDir: lab.stateDir, agents: {} });
+  t.after(() => successor.close());
+  assert.deepEqual(successor.list().map(({ id: restored, state }) => [restored, state]), [[id, "interrupted"]]);
+  assert.deepEqual(endings(read(path.join(lab.stateDir, "journal", fs.readdirSync(path.join(lab.stateDir, "journal")).sort().at(-1) ?? "")), id), ["interrupted"]);
+  assert.equal(lab.provider.requests.length, 2);
 });
