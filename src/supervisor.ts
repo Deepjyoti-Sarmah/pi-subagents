@@ -28,6 +28,9 @@ import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
 import { hardRequestLimit } from "./schema/request-budget.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
+import { Claim as ClaimSchema } from "./schema/claim.ts";
+import { CheckResult as CheckResultSchema } from "./schema/check-result.ts";
+import { Ending as EndingSchema } from "./schema/run-facts.ts";
 
 export type { AgentType, Assignment, Check, ToolName } from "./schema/assignment.ts";
 export type { CheckResult } from "./schema/check-result.ts";
@@ -76,6 +79,46 @@ function resultKey(assignment: Assignment, agent: AgentType): string {
   return JSON.stringify([liveKey(assignment), agent.model, [...agent.tools].sort()]);
 }
 
+async function restoreRuns(journal: Journal): Promise<Map<RunId, RunSnapshot>> {
+  const restored = new Map<RunId, RunSnapshot>();
+  const unfinished = new Set<RunId>();
+  for (const record of journal.records) {
+    if (record.type === "run_accepted" && Value.Check(RunId, record.run)
+      && typeof record.assignment === "object" && record.assignment !== null
+      && "agent" in record.assignment && typeof record.assignment.agent === "string"
+      && "task" in record.assignment && typeof record.assignment.task === "string"
+      && "root" in record.assignment && typeof record.assignment.root === "string") {
+      const id = Value.Parse(RunId, record.run);
+      restored.set(id, {
+        id, agent: record.assignment.agent, task: record.assignment.task, root: record.assignment.root,
+        state: "interrupted", reason: "supervisor stopped before recording an ending",
+        liveness: { activityCount: 0, progressCount: 0 },
+      });
+      unfinished.add(id);
+      continue;
+    }
+    if (!Value.Check(RunId, record.run)) continue;
+    const id = Value.Parse(RunId, record.run);
+    const snapshot = restored.get(id);
+    if (!snapshot) continue;
+    if (record.type === "claimed" && Value.Check(ClaimSchema, record.claim)) {
+      snapshot.claim = Value.Parse(ClaimSchema, record.claim);
+    } else if (record.type === "checked" && Value.Check(CheckResultSchema, record.check)) {
+      snapshot.check = Value.Parse(CheckResultSchema, record.check);
+    } else if (record.type === "run_ended" && Value.Check(EndingSchema, record.ending)) {
+      const ending = Value.Parse(EndingSchema, record.ending);
+      snapshot.state = ending.state;
+      if (ending.reason !== undefined) snapshot.reason = ending.reason;
+      unfinished.delete(id);
+    }
+  }
+  for (const id of unfinished) await journal.append({
+    type: "run_ended", run: id,
+    ending: { state: "interrupted", reason: "supervisor stopped before recording an ending" },
+  });
+  return restored;
+}
+
 export async function createSupervisor(options: SupervisorOptions): Promise<Supervisor> {
   const problem = problemWithAgents(options.agents);
   if (problem) throw new Error(problem);
@@ -87,9 +130,11 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const stateDir = await realpath(options.stateDir);
   const stateLock = await openStateLock(stateDir);
   let journal: Journal;
+  let restoredRuns = new Map<RunId, RunSnapshot>();
   try {
     journal = await openJournal(stateDir);
     await journal.append({ type: "supervisor_opened", format: 1, process: await identifyProcess(process.pid) });
+    restoredRuns = await restoreRuns(journal);
   } catch (error) {
     await stateLock.close();
     throw error;
@@ -278,7 +323,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       await Promise.all(cancelled.map((run) => run.ended));
       return cancelled.map((run) => run.snapshot());
     },
-    list: () => [...runs.values()].map((run) => run.snapshot()),
+    list: () => [...restoredRuns.values(), ...[...runs.values()].map((run) => run.snapshot())],
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

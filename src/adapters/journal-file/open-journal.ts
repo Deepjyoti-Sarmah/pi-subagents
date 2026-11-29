@@ -13,6 +13,7 @@ import * as fs from "node:fs/promises";
 import path from "node:path";
 import { Value } from "typebox/value";
 import type { Journal } from "../../ports/journal.ts";
+import { RunFact, SupervisorFact } from "../../schema/run-facts.ts";
 import { SystemError } from "../../schema/system-error.ts";
 
 class JournalFailed extends Error {}
@@ -20,6 +21,7 @@ class JournalFailed extends Error {}
 export async function openJournal(stateDir: string): Promise<Journal> {
   const dir = path.join(stateDir, "journal");
   await makeDurableDirectory(dir);
+  const records = await validateSegments(dir);
   const file = await createSegment(dir);
   await syncDirectory(dir);
 
@@ -44,6 +46,7 @@ export async function openJournal(stateDir: string): Promise<Journal> {
   }
 
   return {
+    records,
     append(fact) {
       const written = tail.then(() => write(fact));
       tail = written.catch(() => {});
@@ -54,6 +57,45 @@ export async function openJournal(stateDir: string): Promise<Journal> {
       await file.close();
     },
   };
+}
+
+async function validateSegments(dir: string): Promise<Record<string, unknown>[]> {
+  const records: Record<string, unknown>[] = [];
+  const names = (await fs.readdir(dir)).filter((name) => /^\d{6}\.jsonl$/.test(name)).sort();
+  for (const name of names) {
+    const data = await fs.readFile(path.join(dir, name), "utf8");
+    const complete = data.endsWith("\n") ? data : data.slice(0, data.lastIndexOf("\n") + 1);
+    const lines = complete.split("\n").filter(Boolean);
+    let previous = "0".repeat(64);
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index] ?? "";
+      const match = /^(\{.*),"sum":"([0-9a-f]{64})"\}$/.exec(line);
+      if (!match || createHash("sha256").update(`${match[1]}}`).digest("hex") !== match[2]) {
+        throw new Error(`journal corruption in ${name} record ${index + 1}`);
+      }
+      let record: unknown;
+      try { record = parseJson(line); } catch { throw new Error(`journal corruption in ${name} record ${index + 1}`); }
+      if (typeof record !== "object" || record === null || !("seq" in record) || !("prev" in record)
+        || record.seq !== index + 1 || record.prev !== previous) {
+        throw new Error(`journal corruption in ${name} record ${index + 1}`);
+      }
+      const fact: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(record)) {
+        if (key !== "seq" && key !== "prev" && key !== "t" && key !== "sum") fact[key] = value;
+      }
+      if (!Value.Check(RunFact, fact) && !Value.Check(SupervisorFact, fact)) {
+        throw new Error(`journal corruption in ${name} record ${index + 1}`);
+      }
+      records.push(record);
+      previous = match[2];
+    }
+  }
+  return records;
+}
+
+function parseJson(text: string): unknown {
+  const parsed: unknown = JSON.parse(text);
+  return parsed;
 }
 
 async function createSegment(dir: string): Promise<fs.FileHandle> {
