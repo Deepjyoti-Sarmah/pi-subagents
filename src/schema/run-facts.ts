@@ -35,7 +35,7 @@ export type PrivateFileRemovalFailure = Static<typeof PrivateFileRemovalFailure>
 
 const run = RunId;
 export const RunFact = Type.Union([
-  Type.Object({ type: Type.Literal("run_accepted"), run, assignment: Assignment, agent: AgentType }, strict),
+  Type.Object({ type: Type.Literal("run_accepted"), run, assignment: Assignment, agent: AgentType, tree: Type.Optional(Type.String()), resumes: Type.Optional(run) }, strict),
   Type.Object({ type: Type.Literal("child_started"), run, process: ProcessIdentity }, strict),
   /** Child text is retained as evidence data; it is never interpreted as supervisor instructions. */
   Type.Object({ type: Type.Literal("claimed"), run, claim: Claim }, strict),

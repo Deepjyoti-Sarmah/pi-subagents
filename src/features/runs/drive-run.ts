@@ -10,6 +10,8 @@ import type { RunSnapshot } from "../../schema/run-snapshot.ts";
 
 export interface RunNeeds {
   id: RunId;
+  acceptedTree?: string;
+  resumes?: RunId;
   assignment: Assignment;
   agent: AgentType;
   journal: Pick<Journal, "append">;
@@ -53,7 +55,8 @@ export function driveRun(needs: RunNeeds): DrivenRun {
 
   const snapshot = (): RunSnapshot =>
     structuredClone({
-      id, agent: needs.redact(assignment.agent), task: needs.redact(assignment.task), root: needs.redact(assignment.root),
+      id, ...(needs.resumes === undefined ? {} : { resumes: needs.resumes }),
+      agent: needs.redact(assignment.agent), task: needs.redact(assignment.task), root: needs.redact(assignment.root),
       ...describe(state), liveness: { activityCount, progressCount },
     });
 
@@ -192,7 +195,11 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }),
   };
   const safeAgent: AgentType = { ...needs.agent, model: needs.redact(needs.agent.model) };
-  const accepted = needs.journal.append({ type: "run_accepted", run: id, assignment: safeAssignment, agent: safeAgent }).then(() => {
+  const accepted = needs.journal.append({
+    type: "run_accepted", run: id, assignment: safeAssignment, agent: safeAgent,
+    ...(needs.acceptedTree === undefined ? {} : { tree: needs.acceptedTree }),
+    ...(needs.resumes === undefined ? {} : { resumes: needs.resumes }),
+  }).then(() => {
     for (const effect of initial.effects) perform(effect);
   });
   tail = accepted;

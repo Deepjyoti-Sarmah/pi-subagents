@@ -12,6 +12,7 @@ const Line = Type.Object({
   ending: Type.Optional(Type.Object({ state: Type.String(), reason: Type.Optional(Type.String()) })),
   privateFileRemovalFailure: Type.Optional(Type.Object({ code: Type.String() })),
   claim: Type.Optional(Type.Object({ summary: Type.String() })),
+  process: Type.Optional(Type.Object({ pid: Type.Integer() })),
   event: Type.Optional(Type.String()),
 });
 export type Line = Static<typeof Line>;
