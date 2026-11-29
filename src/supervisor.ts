@@ -146,7 +146,6 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       wallMs: assignment.limits?.wallMs ?? options.deadlines?.wallMs ?? 30 * 60_000,
     };
     return driveRun({
-      id, assignment, agent, journal, announce,
       id, assignment, agent, journal, announce, redact,
       startChild: async () => {
         scope = await captureScope(root, path.join(scopeDir, `${id}-baseline`));

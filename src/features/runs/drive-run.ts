@@ -212,7 +212,7 @@ function redactEvent(event: RunEvent, redact: (text: string) => string): RunEven
   switch (event.type) {
     case "child_settled":
       return { ...event, claim: event.claim && { ...event.claim, summary: redact(event.claim.summary), evidence: redact(event.claim.evidence) }, stopReason: event.stopReason && redact(event.stopReason), errorMessage: event.errorMessage && redact(event.errorMessage) };
-    case "child_unstartable": case "child_refused": case "child_died":
+    case "child_unstartable": case "child_refused": case "child_died": case "root_changed":
       return { ...event, reason: redact(event.reason) };
     case "judged":
       return { ...event, check: event.check.outcome === "unavailable"
@@ -222,7 +222,7 @@ function redactEvent(event: RunEvent, redact: (text: string) => string): RunEven
       return { ...event, problem: event.problem && redact(event.problem) };
     case "stop_requested":
       return { ...event, ending: { ...event.ending, ...(event.ending.reason === undefined ? {} : { reason: redact(event.ending.reason) }) } };
-    case "child_started": case "released": case "request_ended":
+    case "child_started": case "released": case "request_ended": case "clock_jump":
       return event;
     default:
       return event satisfies never;

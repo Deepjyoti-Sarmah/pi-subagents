@@ -3,9 +3,13 @@ import { constants as osConstants } from "node:os";
 import type { RunCommand } from "../../ports/command.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
 
+type BwrapCapability = { available: true; path: string } | { available: false; path: string; reason: string };
+
 const OUTPUT_TAIL = 64 * 1024;
 const STATUS_MARKER = /\nPI_SUBAGENT_STATUS ([0-9a-f-]{36}) (signal|start) ([A-Z0-9]+)\n/g;
-const CHECK_WRAPPER = [
+// kill(-1) ends everything left in bwrap's PID namespace. Outside one it would kill every
+// process the user owns (it logged the whole desktop out), so the uncontained wrapper never sends it.
+const checkWrapper = (contained: boolean) => [
   'const { spawn } = require("node:child_process");',
   'const { randomUUID } = require("node:crypto");',
   'const token = randomUUID();',
@@ -14,22 +18,23 @@ const CHECK_WRAPPER = [
   'child.stdout.on("data", data => process.stdout.write(data));',
   'child.stderr.on("data", data => process.stderr.write(data));',
   'child.once("error", error => report("start", error.code || "UNKNOWN", 127));',
-  'child.once("exit", (code, signal) => { child.stdout.destroy(); child.stderr.destroy(); try { process.kill(-1, "SIGKILL"); } catch {} signal ? report("signal", signal, code ?? 1) : process.exit(code ?? 1); });',
+  `child.once("exit", (code, signal) => { child.stdout.destroy(); child.stderr.destroy(); ${contained ? 'try { process.kill(-1, "SIGKILL"); } catch {} ' : ""}signal ? report("signal", signal, code ?? 1) : process.exit(code ?? 1); });`,
 ].join("\n");
-export function createRunCommand(startProcess: StartProcess, env: Readonly<Record<string, string>>): RunCommand {
+export function createRunCommand(startProcess: StartProcess, env: Readonly<Record<string, string>>, containment: BwrapCapability): RunCommand {
   return async ({ command, directory, timeoutMs, signal }) => {
     let output = "";
     const collector = () => {
       const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
       return (data: Uint8Array) => { output = (output + decoder.decode(data, { stream: true })).slice(-OUTPUT_TAIL); };
     };
+    const checkCommand = [process.execPath, "-e", checkWrapper(containment.available), ...command];
     const start = await startProcess({
-      command: [
-        "bwrap", "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "/", "/",
+      command: containment.available ? [
+        containment.path, "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "/", "/",
         "--bind", directory, directory, "--proc", "/proc", "--dev", "/dev",
-        "--chdir", directory, "--", process.execPath, "-e", CHECK_WRAPPER, ...command,
-      ],
-      directory: "/", input: "none",
+        "--chdir", directory, "--", ...checkCommand,
+      ] : checkCommand,
+      directory: containment.available ? "/" : directory, input: "none",
       // Without the ceiling, git in a copy that has no .git would find a repository above it.
       env: { ...env, GIT_CEILING_DIRECTORIES: path.dirname(directory) },
       group: "own", // so that ending it ends what it started (a setsid descendant escapes: ticket 03)

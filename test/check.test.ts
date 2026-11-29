@@ -15,6 +15,31 @@ test("a passing check makes the run done", async (t) => {
   assert.equal(run?.check?.output, "looks right\n");
 });
 
+test("an explicitly allowed uncontained check runs without bwrap", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"), {
+    containment: { bwrapPath: "/missing/bwrap", allowUncontained: true },
+  });
+  const marker = path.join(lab.dir, "uncontained-check-ran");
+  const { id } = await lab.supervisor.spawn(
+    lab.assignment({ check: sh(`test "$(cat a.txt)" = good && printf ran > ${JSON.stringify(marker)}`) }),
+  );
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(run?.check?.outcome, "passed");
+  assert.equal(fs.readFileSync(marker, "utf8"), "ran", "the check did not run uncontained");
+});
+
+test("an uncontained check wrapper never sends kill(-1)", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"), {
+    containment: { bwrapPath: "/missing/bwrap", allowUncontained: true },
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("exit 0") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(run?.check?.outcome, "passed");
+  assert.doesNotMatch(run?.check?.output ?? "", /process\.kill\s*\(\s*-1\s*,/);
+});
+
 test("a failing check never gives done, whatever the child claims", async (t) => {
   const lab = await createLab(t, writeThenFinish("wrong"));
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh('test "$(cat a.txt)" = good || { echo bad content >&2; exit 3; }') }));
