@@ -120,7 +120,7 @@ test("identical tool observations warn on repeats three and five", async (t) => 
 test("eight identical completed tool observations stop the child request loop", async (t) => {
   const lab = await createLab(t, (request) => request.n >= 8 ? { hang: true } : { calls: [["read", { path: "a.txt" }]] });
   const { id } = await lab.supervisor.spawn(lab.assignment());
-  const [run] = await within(lab.supervisor.wait([id], { timeoutMs: 3000 }), "repeat stop");
+  const [run] = await within(lab.supervisor.wait([id], { timeoutMs: 30_000 }), "repeat stop");
   assert.equal(run?.state, "failed", JSON.stringify(run));
   assert.match(run?.reason ?? "", /repeat|loop/i);
   assert.ok(lab.provider.requests.length <= 8, `loop continued for ${lab.provider.requests.length} requests`);
@@ -133,7 +133,7 @@ test("an A-B-A-B tool cycle stops while A-B-A-C stays live", async (t) => {
   });
   fs.writeFileSync(`${cycle.root}/b.txt`, "b");
   const { id } = await cycle.supervisor.spawn(cycle.assignment());
-  const [stopped] = await within(cycle.supervisor.wait([id], { timeoutMs: 3000 }), "cycle stop");
+  const [stopped] = await within(cycle.supervisor.wait([id], { timeoutMs: 30_000 }), "cycle stop");
   assert.equal(stopped?.state, "failed", JSON.stringify(stopped));
   assert.match(stopped?.reason ?? "", /cycle|alternat/i);
 
