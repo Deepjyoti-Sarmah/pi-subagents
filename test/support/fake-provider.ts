@@ -29,6 +29,7 @@ export interface ProviderRequest {
   n: number;
   tools: string[];
   messages: { role: string; text: string }[];
+  rawMessages: unknown[];
 }
 
 export interface FakeProvider {
@@ -60,6 +61,7 @@ export async function startFakeProvider(
           role,
           text: Array.isArray(content) ? content.map((part) => part.text ?? "").join("") : (content ?? ""),
         })),
+        rawMessages: body.messages,
       };
       requests.push(request);
       for (const resolve of waiting.get(request.n) ?? []) resolve(request);
