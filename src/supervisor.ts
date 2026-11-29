@@ -1,5 +1,6 @@
 // Entry: wires the modules behind the Supervisor interface.
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
 import { chmod, mkdir, open, realpath } from "node:fs/promises";
 import path from "node:path";
 import { Value } from "typebox/value";
@@ -7,12 +8,15 @@ import { createRunCommand } from "./adapters/command/run-command.ts";
 import { readInheritedEnvironment } from "./adapters/environment/inherited-environment.ts";
 import { createFrozenTrees } from "./adapters/frozen-trees/frozen-trees.ts";
 import { openStateLock } from "./adapters/state-lock/state-lock.ts";
+import { requireAccepted } from "./adapters/frozen-trees/accepted-directory.ts";
 import { captureScope, type ScopeGuard } from "./adapters/frozen-trees/scope-guard.ts";
 import { createCompareTo } from "./adapters/frozen-trees/compare-directories.ts";
 import { resolveDirectory } from "./adapters/frozen-trees/resolve-directory.ts";
 import { openJournal } from "./adapters/journal-file/open-journal.ts";
 import { buildPiCommand } from "./adapters/pi-process/pi-command.ts";
 import { startChild } from "./adapters/pi-process/start-child.ts";
+import { probeBwrap } from "./adapters/containment/probe-bwrap.ts";
+import { systemClock } from "./adapters/clock/system-clock.ts";
 import { createPrivateFiles } from "./adapters/private-files/private-files.ts";
 import { removeDeadAssignments } from "./adapters/private-files/remove-dead-assignments.ts";
 import { identifyProcess } from "./adapters/process-identity/identify-process.ts";
@@ -20,10 +24,11 @@ import { reapProcess } from "./adapters/process-identity/reap-process.ts";
 import { startProcess } from "./adapters/process/start-process.ts";
 import { admitAssignment, problemWithAgents } from "./features/admission/admit-assignment.ts";
 import { createJudge, DEFAULT_TIMEOUT_MS } from "./features/checks/create-judge.ts";
-import { startWallLimit } from "./features/deadlines/wall-limit.ts";
+import { startRunDeadlines, type DeadlineLimits } from "./features/deadlines/run-deadlines.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
 import type { AcceptedRoot } from "./ports/frozen-trees.ts";
+import type { Clock } from "./ports/clock.ts";
 import type { Journal } from "./ports/journal.ts";
 import { AgentType as AgentTypeSchema, Assignment as AssignmentSchema, WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
@@ -64,6 +69,12 @@ export interface SupervisorOptions {
   pi?: readonly string[];
   /** Environment added to the allowlist every child gets. Never journaled. */
   env?: Readonly<Record<string, string>>;
+  /** PID namespace containment. Uncontained children require an explicit opt-in. */
+  containment?: { bwrapPath?: string; allowUncontained?: boolean };
+  /** Defaults are first response 120 s, idle 180 s, tool 15 min and total child time 30 min. */
+  deadlines?: Partial<DeadlineLimits>;
+  /** Injectable timer scheduler. The default uses Node timers. */
+  clock?: Clock;
 }
 
 function checkOf(assignment: Assignment): Check {
@@ -196,6 +207,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   await chmod(scopeDir, 0o700);
 
   const inherited = readInheritedEnvironment();
+  const bwrap = probeBwrap(options.containment?.bwrapPath);
   const inheritedSecrets = Object.entries(inherited)
     .filter(([name, value]) => /(?:SECRET|TOKEN|PASSWORD|CREDENTIAL|API_KEY)/i.test(name) && value.length > 0)
     .map(([, value]) => value);
@@ -214,7 +226,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     return extra;
   }
   const trees = createFrozenTrees(frozenDir, startProcess, inherited);
-  const judging = createJudge(trees, createRunCommand(startProcess, inherited));
+  const judging = createJudge(trees, createRunCommand(startProcess, inherited, bwrap));
   const privateFiles = createPrivateFiles(path.join(stateDir, "assignments"));
   const compareToState = createCompareTo(stateDir);
   const runs = new Map<RunId, DrivenRun>();
@@ -242,7 +254,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     }
   }
 
-  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, acceptedTree?: string, resumes?: RunId): DrivenRun {
+  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, acceptedTree?: string, resumes?: RunId, rootDirectoryFd?: number): DrivenRun {
     const { task, root } = assignment;
     const privateFile = privateFiles.prepare(`${id}.json`);
     let scope: ScopeGuard | null = null;
@@ -250,6 +262,12 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     const config: ChildConfig = {
       task, root, tools: agent.tools, scope: assignment.scope ?? ["."],
       ...(assignment.limits?.requests === undefined ? {} : { requestBudget: assignment.limits.requests }),
+    };
+    const limits: DeadlineLimits = {
+      firstResponseMs: assignment.limits?.firstResponseMs ?? options.deadlines?.firstResponseMs ?? 120_000,
+      idleMs: assignment.limits?.idleMs ?? options.deadlines?.idleMs ?? 180_000,
+      toolMs: assignment.limits?.toolMs ?? options.deadlines?.toolMs ?? 15 * 60_000,
+      wallMs: assignment.limits?.wallMs ?? options.deadlines?.wallMs ?? 30 * 60_000,
     };
     return driveRun({
       id, assignment, agent, ...(acceptedTree === undefined ? {} : { acceptedTree }),
@@ -261,8 +279,18 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
           return startChild({
             command: buildPiCommand(options.pi ?? ["pi"], agent),
             directory: root,
+            ...(rootDirectoryFd === undefined ? {} : { rootDirectoryFd }),
             env: { ...inherited, ...extra, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
+            containment: { path: bwrap.path, available: bwrap.available },
             identify: identifyProcess,
+            rootProblem: async () => {
+              try {
+                await requireAccepted(accepted);
+                return null;
+              } catch (error) {
+                return String(error);
+              }
+            },
             startProcess,
             onActivity,
             onProgress,
@@ -285,7 +313,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         if (changed.length > 0) return `paths outside scope changed: ${changed.join(", ")}`;
         return judging.compare({ check: checkOf(assignment), root: accepted, tree, signal });
       },
-      startWallLimit: (expire) => startWallLimit(assignment.limits?.wallMs, expire),
+      startDeadlines: (expire, suspended) => startRunDeadlines(options.clock ?? systemClock, limits, expire, suspended),
     });
   }
 
@@ -332,10 +360,23 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         }
       }
       const id = Value.Parse(RunId, randomUUID());
-      const run = begin(id, admission.assignment, admission.agent, admission.root, acceptedTree ?? undefined, resumes);
+      if (!bwrap.available && !options.containment?.allowUncontained) {
+        await journal.append({ type: "containment_refused", run: id, reason: bwrap.reason });
+        throw new Error(bwrap.reason);
+      }
+      if (!bwrap.available) await journal.append({ type: "uncontained_allowed", run: id, reason: bwrap.reason });
+      let rootDirectoryFd: number | undefined;
+      if (bwrap.available) {
+        try { rootDirectoryFd = fs.openSync(admission.root.path, fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW); }
+        catch (error) { throw new Error(`the accepted root could not be opened: ${String(error)}`); }
+      }
+      let run: DrivenRun;
+      try { run = begin(id, admission.assignment, admission.agent, admission.root, acceptedTree ?? undefined, resumes, rootDirectoryFd); }
+      catch (error) { if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd); throw error; }
       active.add(run);
       const forget = () => {
         void active.delete(run);
+        if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd);
         if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
       };
       run.ended.then(forget, forget);

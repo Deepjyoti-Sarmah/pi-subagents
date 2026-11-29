@@ -15,6 +15,7 @@ export const CommandRefused = Type.Object({
 });
 export const FinishAccepted = Type.Object({
   type: Type.Literal("tool_execution_end"),
+  toolCallId: Type.String(),
   toolName: Type.Literal("finish"),
   isError: Type.Literal(false),
   result: Type.Object({ details: Type.Unknown() }),
@@ -29,22 +30,25 @@ export const AssistantMessageEnded = Type.Object({
   }),
 });
 export const AgentSettled = Type.Object({ type: Type.Literal("agent_settled") });
-export const MessageUpdate = Type.Object({ type: Type.Literal("message_update") });
-export const ToolExecutionStart = Type.Object({
+export const CompactionEnded = Type.Object({
+  type: Type.Literal("compaction_end"),
+  aborted: Type.Boolean(),
+  errorMessage: Type.Optional(Type.String()),
+});
+export const AssistantMessageUpdate = Type.Object({ type: Type.Literal("message_update") });
+export const ToolExecutionStarted = Type.Object({
   type: Type.Literal("tool_execution_start"),
   toolCallId: Type.String(),
   toolName: Type.String(),
   args: Type.Unknown(),
 });
-export const ToolExecutionUpdate = Type.Object({
-  type: Type.Literal("tool_execution_update"),
-  toolCallId: Type.String(),
-  toolName: Type.String(),
-});
-export const ToolExecutionEnd = Type.Object({
+export const ToolExecutionEnded = Type.Object({
   type: Type.Literal("tool_execution_end"),
   toolCallId: Type.String(),
   toolName: Type.String(),
   result: Type.Unknown(),
   isError: Type.Boolean(),
+});
+export const ToolExecutionUpdate = Type.Object({
+  type: Type.Literal("tool_execution_update"), toolCallId: Type.String(), toolName: Type.String(),
 });

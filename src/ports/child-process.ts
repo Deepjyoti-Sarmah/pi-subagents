@@ -1,16 +1,22 @@
 import type { Claim } from "../schema/claim.ts";
 import type { ProcessIdentity } from "../schema/run-facts.ts";
 
+export type ChildActivity =
+  | "activity"
+  | { type: "tool_started"; toolCallId: string }
+  | { type: "tool_finished"; toolCallId: string };
+
 export type PromptOutcome =
   /** pi will do nothing more by itself. Its exit code never says whether the work succeeded; stopReason does. */
   | { kind: "settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null }
   | { kind: "refused"; reason: string }
+  | { kind: "root_changed"; reason: string }
   | { kind: "died"; reason: string };
 
 export interface ChildProcess {
   readonly identity: ProcessIdentity;
   /** One at a time. */
-  prompt(message: string, requestEnded: (hasClaim: boolean) => void): Promise<PromptOutcome>;
+  prompt(message: string, onActivity: (activity: ChildActivity) => void, requestEnded: (hasClaim: boolean) => void): Promise<PromptOutcome>;
   /** Ends the process. Resolves once it is gone. */
   stop(): Promise<void>;
 }

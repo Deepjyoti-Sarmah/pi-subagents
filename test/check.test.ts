@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -13,6 +13,41 @@ test("a passing check makes the run done", async (t) => {
   assert.equal(run?.check?.outcome, "passed");
   assert.equal(run?.check?.exitCode, 0);
   assert.equal(run?.check?.output, "looks right\n");
+});
+
+test("an explicitly allowed uncontained check runs without bwrap", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"), {
+    containment: { bwrapPath: "/missing/bwrap", allowUncontained: true },
+  });
+  const marker = path.join(lab.dir, "uncontained-check-ran");
+  const { id } = await lab.supervisor.spawn(
+    lab.assignment({ check: sh(`test "$(cat a.txt)" = good && printf ran > ${JSON.stringify(marker)}`) }),
+  );
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(run?.check?.outcome, "passed");
+  assert.equal(fs.readFileSync(marker, "utf8"), "ran", "the check did not run uncontained");
+});
+
+test("an uncontained check wrapper never sends kill(-1)", async (t) => {
+  const sentinel = spawn("sleep", ["300"], { stdio: "ignore" });
+  t.after(() => { try { sentinel.kill("SIGKILL"); } catch { /* it already exited */ } });
+  await new Promise<void>((resolve, reject) => {
+    sentinel.once("spawn", resolve);
+    sentinel.once("error", reject);
+  });
+  const sentinelPid = sentinel.pid;
+  if (sentinelPid === undefined || sentinelPid < 1) throw new Error("the sentinel has no process id");
+  process.kill(sentinelPid, 0); // positive control: this unrelated process is alive
+  const lab = await createLab(t, writeThenFinish("good"), {
+    containment: { bwrapPath: "/missing/bwrap", allowUncontained: true },
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("exit 0") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "done");
+  assert.equal(run?.check?.outcome, "passed");
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.doesNotThrow(() => process.kill(sentinelPid, 0), "the uncontained wrapper signalled an unrelated process");
 });
 
 test("a failing check never gives done, whatever the child claims", async (t) => {
@@ -39,10 +74,12 @@ test("judging leaves the root unchanged, even when the check writes where it run
 
 test("the check judges a frozen copy: a change to the root while it runs is not seen, and is never called done", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
-  const started = path.join(lab.dir, "started");
-  const go = path.join(lab.dir, "go");
-  const script = `touch ${started}; until [ -e ${go} ]; do sleep 0.02; done; cat a.txt; ls; test "$(cat a.txt)" = good`;
+  fs.mkdirSync(path.join(lab.root, ".control"));
+  const script = `touch .control/started; until [ -e .control/go ]; do sleep 0.02; done; cat a.txt; ls; test "$(cat a.txt)" = good`;
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(script) }));
+  const frozen = path.join(lab.stateDir, "frozen", id);
+  const started = path.join(frozen, ".control", "started");
+  const go = path.join(frozen, ".control", "go");
   await until(() => fs.existsSync(started), "check start");
   fs.writeFileSync(path.join(lab.root, "a.txt"), "changed later");
   fs.writeFileSync(path.join(lab.root, "late.txt"), "late");
@@ -100,18 +137,21 @@ test("a tree that cannot be copied faithfully is unverified, not failed", async 
 
 test("a check that times out is unverified, never failed, and nothing it started survives", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
-  const pidFile = path.join(lab.dir, "pid");
+  const marker = `pi-subagents-check-descendant-${path.basename(lab.dir)}`;
   const { id } = await lab.supervisor.spawn(
-    lab.assignment({ check: sh(`sleep 300 & echo $! > ${pidFile}; echo partial; wait`, 3000) }),
+    lab.assignment({ check: sh(`bash -c 'exec -a "$1" sleep 300' child ${marker} & echo partial; wait`, 3000) }),
   );
+  const markedProcesses = () => fs.readdirSync("/proc").filter((name) => /^\d+$/.test(name)).filter((name) => {
+    try { return fs.readFileSync(`/proc/${name}/cmdline`, "utf8").includes(marker); } catch { return false; }
+  });
+  await until(() => markedProcesses().length > 0, "positive control: the check's descendant is alive");
+  assert.ok(markedProcesses().length > 0, "positive control: the check's descendant is alive");
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   assert.equal(run?.state, "unverified");
   assert.equal(run?.check?.outcome, "unavailable");
   assert.equal(run?.check?.output, "partial\n");
   assert.match(run?.reason ?? "", /timed out after 3000 ms/);
-  const pid = Number(read(pidFile));
-  assert.ok(pid > 0);
-  await until(() => !fs.existsSync(`/proc/${pid}`), "the check's descendant to be gone", 2000);
+  await until(() => markedProcesses().length === 0, "the check's descendant to be gone", 10_000);
 });
 
 const FAULTS: [string, string[]][] = [
@@ -125,7 +165,7 @@ for (const [why, command] of FAULTS) {
     const lab = await createLab(t, writeThenFinish("good"));
     const { id } = await lab.supervisor.spawn(lab.assignment({ check: { command } }));
     const [run] = await within(lab.supervisor.wait([id]), "wait");
-    assert.equal(run?.state, "unverified");
+    assert.equal(run?.state, "unverified", JSON.stringify(run));
     assert.equal(run?.check?.outcome, "unavailable");
     assert.ok(run?.reason);
   });

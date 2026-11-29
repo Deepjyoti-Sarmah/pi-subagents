@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 const line = (record) => JSON.stringify(record) + "\\n";
 const send = (record) => fs.writeSync(1, line(record));
-const finish = (details, isError = false) => ({ type: "tool_execution_end", toolName: "finish", isError, result: { details } });
+const finish = (details, isError = false) => ({ type: "tool_execution_end", toolCallId: "finish", toolName: "finish", isError, result: { details } });
 const stopped = { type: "message_end", message: { role: "assistant", stopReason: "stop" } };
 const settled = { type: "agent_settled" };
 const claim = ${JSON.stringify(CLAIM)};

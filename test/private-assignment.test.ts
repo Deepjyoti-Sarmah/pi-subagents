@@ -47,7 +47,7 @@ test("no assignment text is in the argv or environment of the child or its desce
   }, { pi: ["sh", "-c", '"$@"; exit $?', "sh", ...PI_COMMAND] }); // so that the child has a descendant
   const run = await runToEnd(lab, { task: `${MARK} change a.txt`, scope: ["a.txt", `${MARK}.txt`], check: sh(`true ${MARK}`) });
   assert.equal(run.state, "done");
-  assert.deepEqual(seen.map((s) => s.processes), [2, 2]);
+  assert.deepEqual(seen.map((s) => s.processes), [3, 3]); // bwrap launcher, child and its descendant
   assert.deepEqual(seen.flatMap((s) => s.leaks), [], "assignment text found in argv or environment");
 });
 
@@ -58,7 +58,7 @@ test("control: text put in argv on purpose is found by the same search", async (
     return writeThenFinish()(request);
   }, { pi: ["sh", "-c", '"$@"; exit $?', MARK, ...PI_COMMAND] });
   await runToEnd(lab);
-  assert.deepEqual(seen[0], ["cmdline"]);
+  assert.deepEqual(seen[0], ["cmdline", "cmdline"]); // launcher and child both receive the configured argument
 });
 
 test("control: text in the environment is found in the child and in its descendant", async (t) => {
@@ -67,7 +67,7 @@ test("control: text in the environment is found in the child and in its descenda
   await lab.supervisor.spawn(lab.assignment());
   await within(lab.provider.arrived(0), "first request");
   seen.push(leaks(lab, MARK));
-  assert.deepEqual(seen[0], ["environ", "environ"]);
+  assert.deepEqual(seen[0], ["environ", "environ", "environ"]); // launcher, child and descendant
 });
 
 const TASKS: [string, (lab: Lab) => string][] = [
@@ -107,6 +107,15 @@ test("the assignment is in the system prompt of the requests after a compaction"
   const after = lab.provider.requests.findIndex((r) => r.tools.length > 0 && r.messages.some((m) => m.text.includes("SUMMARY-MARK")));
   assert.ok(after > 0, "there was no compaction"); // control
   assert.ok(holds(systemText(lab, after), task), "the task did not survive compaction");
+});
+
+test("a failed compaction ends with a reason", async (t) => {
+  const pi = fakePi(t, 'send({ type: "compaction_end", reason: "overflow", aborted: false, willRetry: false, errorMessage: "Context overflow recovery failed: injected summary error" }); send(settled)');
+  const lab = await createLab(t, () => ({ hang: true }), { pi });
+  const run = await runToEnd(lab);
+  assert.equal(run.state, "failed");
+  assert.match(run.reason ?? "", /Context overflow recovery failed: injected summary error/i);
+  assert.ok(run.reason?.trim(), "the failed compaction has no reason");
 });
 
 test("a task above the bound, or that UTF-8 cannot carry, is refused and starts nothing", async (t) => {
@@ -152,9 +161,11 @@ test("the child's tools can neither read nor change its private files, which are
     };
   });
   const files: string[] = [];
-  const started = path.join(lab.dir, "started");
-  const done = path.join(lab.dir, "go");
-  const { id } = await lab.supervisor.spawn(lab.assignment({ task: MARK, check: sh(`touch ${started}; until [ -e ${done} ]; do sleep 0.02; done`) }));
+  fs.mkdirSync(path.join(lab.root, ".control"));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ task: MARK, check: sh("touch .control/started; until [ -e .control/go ]; do sleep 0.02; done") }));
+  const copy = path.join(lab.stateDir, "frozen", id, ".control");
+  const started = path.join(copy, "started");
+  const done = path.join(copy, "go");
   await until(() => fs.existsSync(started), "check start");
   const during = filesHolding(lab, MARK);
   fs.writeFileSync(done, "");
@@ -227,11 +238,11 @@ for (const [what, damage] of DAMAGE) {
 
 test("control: the script that damages files finds one to damage, and starts pi", async (t) => {
   const lab = await createLab(t, writeThenFinish(), {
-    piWith: (stateDir) => ["sh", "-c", 'grep -rl xyzzyMARK "$0" --exclude-dir=journal > "$0/../found"; exec "$@"', stateDir, ...PI_COMMAND],
+    piWith: (stateDir) => ["sh", "-c", 'grep -rl xyzzyMARK "$0" --exclude-dir=journal > found; exec "$@"', stateDir, ...PI_COMMAND],
   });
   const run = await runToEnd(lab, { task: MARK, scope: ["a.txt", MARK] });
   assert.equal(run.state, "unverified");
-  assert.equal(tryRead(path.join(lab.dir, "found")).trim().split("\n").filter(Boolean).length, 1);
+  assert.equal(tryRead(path.join(lab.root, "found")).trim().split("\n").filter(Boolean).length, 1);
 });
 
 test("a planted link is not followed: the run fails and nothing is written through it", async (t) => {
@@ -277,13 +288,13 @@ test("a root inside the state directory is refused", async (t) => {
 });
 
 test("the private file is there for as long as the child lives, also while it is stopped", async (t) => {
-  const witness = `fs.writeFileSync(process.argv[1] + ".seen", String(fs.existsSync(JSON.parse(process.env.PI_SUBAGENT_CHILD).file)))`;
-  const pi = fakePi(t, 'fs.writeFileSync(process.argv[1] + ".loaded", "")', witness);
+  const witness = `fs.writeFileSync("private.seen", String(fs.existsSync(JSON.parse(process.env.PI_SUBAGENT_CHILD).file)))`;
+  const pi = fakePi(t, 'fs.writeFileSync("private.loaded", "")', witness);
   const lab = await createLab(t, () => ({ hang: true }), { pi });
   const { id } = await lab.supervisor.spawn(lab.assignment());
-  await until(() => fs.existsSync(`${pi[1]}.loaded`), "the child to be prompted");
+  await until(() => fs.existsSync(path.join(lab.root, "private.loaded")), "the child to be prompted");
   await lab.supervisor.cancel([id]);
-  assert.equal(tryRead(`${pi[1]}.seen`), "true", "the private file was removed from a living child");
+  assert.equal(tryRead(path.join(lab.root, "private.seen")), "true", "the private file was removed from a living child");
 });
 
 test("the private file is gone if starting the child throws", async (t) => {

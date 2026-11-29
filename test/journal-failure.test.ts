@@ -17,13 +17,14 @@ test("if the journal cannot be written, nobody is told the run ended, and nothin
   t.after(() => process.off("unhandledRejection", failOnUnhandledRejection));
   const lab = await createLab(t, writeThenFinish("good"));
   const journal = path.join(lab.stateDir, "journal", "000001.jsonl");
-  const started = path.join(lab.dir, "started");
-  const go = path.join(lab.dir, "go");
   const heard: string[] = [];
   lab.supervisor.subscribe((run) => heard.push(run.state));
   const { id } = await lab.supervisor.spawn(
-    lab.assignment({ check: sh(`touch ${started}; until [ -e ${go} ]; do sleep 0.02; done`) }),
+    lab.assignment({ check: sh(`touch started; until [ -e go ]; do sleep 0.02; done`) }),
   );
+  const frozen = path.join(lab.stateDir, "frozen", id);
+  const started = path.join(frozen, "started");
+  const go = path.join(frozen, "go");
   await until(() => fs.existsSync(started), "check start");
   const before = fs.statSync(journal).size;
   t.after(() => limitFileSize("unlimited"));

@@ -1,11 +1,31 @@
 // What a directory is, whatever leads to it by name: a path can be given to something else at any time.
-import { lstat, realpath } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, open, readFile, realpath } from "node:fs/promises";
 import type { AcceptedRoot } from "../../ports/frozen-trees.ts";
 
 /** The identity of the directory that `path` itself is. Throws if it is something else, such as a link to one. */
 export async function directoryId(path: string): Promise<string> {
-  const { dev, ino } = await lstatDirectory(path);
-  return `${dev}:${ino}`;
+  const found = await lstatDirectory(path);
+  const mount = await mountId(path, found);
+  return `${found.dev}:${found.ino}:${mount}`;
+}
+
+export async function mountId(path: string, expected?: Awaited<ReturnType<typeof lstatDirectory>>): Promise<string> {
+  const handle = await lstatDirectory(path);
+  const fd = await open(path, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
+  try {
+    const info = await readFile(`/proc/self/fdinfo/${fd.fd}`, "utf8");
+    const [, mount] = /^mnt_id:\s*(\d+)$/m.exec(info) ?? [];
+    if (mount === undefined) throw new Error(`cannot tell which mount contains ${path}`);
+    const opened = await fd.stat({ bigint: true });
+    if (opened.dev !== handle.dev || opened.ino !== handle.ino ||
+      (expected !== undefined && (opened.dev !== expected.dev || opened.ino !== expected.ino))) {
+      throw new Error(`${path} changed while its mount was identified`);
+    }
+    return mount;
+  } finally {
+    await fd.close();
+  }
 }
 
 export async function lstatDirectory(path: string) {

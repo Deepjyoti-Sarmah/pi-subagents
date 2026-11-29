@@ -27,12 +27,14 @@ export type RunState =
   | { phase: "ended"; findings: Findings; ending: Ending; removal: FileRemoval };
 
 export type RunEvent =
+  | { type: "clock_jump"; suspendedMs: number }
   | { type: "child_started"; process: ProcessIdentity }
   | { type: "child_unstartable"; reason: string }
   | { type: "child_settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null }
   | { type: "request_ended"; hasClaim: boolean }
   | { type: "child_refused"; reason: string }
   | { type: "child_died"; reason: string }
+  | { type: "root_changed"; reason: string }
   | { type: "judged"; check: CheckResult }
   /** `problem`: why the root is no longer the judged tree. */
   | { type: "tree_compared"; problem: string | null }
@@ -42,6 +44,7 @@ export type RunEvent =
 
 /** Durable before the new state is visible. The driver adds the run's id. */
 export type Recorded =
+  | { type: "clock_jump"; suspendedMs: number }
   | { type: "child_started"; process: ProcessIdentity }
   | { type: "claimed"; claim: Claim }
   | { type: "checked"; check: CheckResult }
@@ -50,7 +53,7 @@ export type Recorded =
 export type RunEffect =
   | { type: "start_child" }
   | { type: "prompt_child" }
-  | { type: "end_wall_limit" }
+  | { type: "end_deadlines" }
   | { type: "judge" }
   /** Stop the child, so that it cannot change what was judged, then compare the root with `tree`. */
   | { type: "compare_tree"; tree: string }
@@ -69,6 +72,20 @@ export const initial: { state: RunState; effects: readonly RunEffect[] } = {
 };
 
 export function transition(state: RunState, event: RunEvent, hasCheck: boolean, requestBudget?: number): Step {
+  if (event.type === "clock_jump") {
+    switch (state.phase) {
+      case "starting": case "running": case "judging": case "confirming":
+        return { kind: "moved", state, fact: event, effects: [] };
+      case "stopping": case "ended":
+        return refused;
+      default:
+        return state satisfies never;
+    }
+  }
+  return transitionLifecycle(state, event, hasCheck, requestBudget);
+}
+
+function transitionLifecycle(state: RunState, event: LifecycleEvent, hasCheck: boolean, requestBudget?: number): Step {
   switch (state.phase) {
     case "starting":
       return fromStarting(event);
@@ -97,7 +114,9 @@ function ended({ findings, ending }: { findings: Findings; ending: Ending }, fai
   };
 }
 
-function fromStarting(event: RunEvent): Step {
+type LifecycleEvent = Exclude<RunEvent, { type: "clock_jump" }>;
+
+function fromStarting(event: LifecycleEvent): Step {
   const end = (ending: Ending) => stopping("starting", { known: "nothing" }, ending);
   switch (event.type) {
     case "child_started":
@@ -109,6 +128,8 @@ function fromStarting(event: RunEvent): Step {
       };
     case "child_unstartable":
       return end({ state: "failed", reason: `the child could not start: ${event.reason}` });
+    case "root_changed":
+      return end({ state: "unverified", reason: event.reason });
     case "stop_requested":
       return end(event.ending);
     case "child_settled": case "request_ended": case "child_refused": case "child_died": case "judged": case "tree_compared": case "released":
@@ -118,7 +139,7 @@ function fromStarting(event: RunEvent): Step {
   }
 }
 
-function fromRunning(event: RunEvent, hasCheck: boolean, running: Extract<RunState, { phase: "running" }>, requestBudget?: number): Step {
+function fromRunning(event: LifecycleEvent, hasCheck: boolean, running: Extract<RunState, { phase: "running" }>, requestBudget?: number): Step {
   const end = (ending: Ending) => stopping("running", running.findings, ending);
   switch (event.type) {
     case "request_ended": {
@@ -140,6 +161,8 @@ function fromRunning(event: RunEvent, hasCheck: boolean, running: Extract<RunSta
       return end({ state: "failed", reason: event.reason });
     case "child_died":
       return end({ state: "crashed", reason: event.reason });
+    case "root_changed":
+      return end({ state: "unverified", reason: event.reason });
     case "stop_requested":
       return end(event.ending);
     case "child_started": case "child_unstartable": case "judged": case "tree_compared": case "released":
@@ -152,7 +175,7 @@ function fromRunning(event: RunEvent, hasCheck: boolean, running: Extract<RunSta
 function claimed(claim: Claim, hasCheck: boolean, running: Extract<RunState, { phase: "running" }>): Step {
   const fact: Recorded = { type: "claimed", claim };
   if (hasCheck) {
-    return { kind: "moved", state: { phase: "judging", claim, reminders: running.reminders, repairs: running.repairs, challenges: running.challenges, requests: running.requests, forcedFinish: running.forcedFinish }, fact, effects: [{ type: "end_wall_limit" }, { type: "judge" }] };
+    return { kind: "moved", state: { phase: "judging", claim, reminders: running.reminders, repairs: running.repairs, challenges: running.challenges, requests: running.requests, forcedFinish: running.forcedFinish }, fact, effects: [{ type: "end_deadlines" }, { type: "judge" }] };
   }
   if (claim.status === "blocked" && !running.forcedFinish && running.challenges < 2) {
     return {
@@ -168,7 +191,7 @@ function claimed(claim: Claim, hasCheck: boolean, running: Extract<RunState, { p
   return stopping("judging", { known: "claim", claim }, ending, fact);
 }
 
-function fromJudging(judging: Extract<RunState, { phase: "judging" }>, event: RunEvent): Step {
+function fromJudging(judging: Extract<RunState, { phase: "judging" }>, event: LifecycleEvent): Step {
   const { claim } = judging;
   switch (event.type) {
     case "judged":
@@ -176,6 +199,7 @@ function fromJudging(judging: Extract<RunState, { phase: "judging" }>, event: Ru
     case "stop_requested":
       return stopping("judging", { known: "claim", claim }, event.ending);
     case "child_started": case "child_unstartable": case "child_settled": case "request_ended": case "child_refused": case "child_died":
+    case "root_changed":
     case "tree_compared": case "released":
       return refused;
     default:
@@ -222,7 +246,7 @@ function judged(judging: Extract<RunState, { phase: "judging" }>, check: CheckRe
   }
 }
 
-function fromConfirming(claim: Claim, check: Passed, event: RunEvent): Step {
+function fromConfirming(claim: Claim, check: Passed, event: LifecycleEvent): Step {
   const end = (ending: Ending) => stopping("judging", { known: "check", claim, check }, ending);
   switch (event.type) {
     case "tree_compared":
@@ -230,6 +254,7 @@ function fromConfirming(claim: Claim, check: Passed, event: RunEvent): Step {
     case "stop_requested":
       return end(event.ending);
     case "child_started": case "child_unstartable": case "child_settled": case "request_ended": case "child_refused": case "child_died":
+    case "root_changed":
     case "judged": case "released":
       return refused;
     default:

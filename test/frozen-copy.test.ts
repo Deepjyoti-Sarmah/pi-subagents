@@ -117,8 +117,11 @@ for (const [what, change] of CHANGES) {
     fs.mkdirSync(path.join(lab.root, "dir"));
     fs.chmodSync(path.join(lab.root, "dir"), 0o755);
     fs.symlinkSync("a.txt", path.join(lab.root, "ln"));
-    const [started, go] = ["started", "go"].map((name) => path.join(lab.dir, name));
-    const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`touch ${started}; until [ -e ${go} ]; do sleep 0.02; done`) }));
+    fs.mkdirSync(path.join(lab.root, ".control"));
+    const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("touch .control/started; until [ -e .control/go ]; do sleep 0.02; done") }));
+    const frozen = path.join(lab.stateDir, "frozen", id);
+    const started = path.join(frozen, ".control", "started");
+    const go = path.join(frozen, ".control", "go");
     await until(() => fs.existsSync(`${started}`), "check start");
     change(lab.root);
     fs.writeFileSync(`${go}`, "");
@@ -197,7 +200,7 @@ test("a copy is discarded, read-only directories included, though a file in it w
   fs.writeFileSync(path.join(fixed, "g"), "");
   fs.chmodSync(fixed, 0o555);
   const { readdir } = fs.promises;
-  const checked = path.join(lab.dir, "checked");
+  let checked = "";
   let gone = false;
   t.mock.method(fs.promises, "readdir", async (...args: Parameters<typeof readdir>) => {
     const directory = String(args[0]);
@@ -211,7 +214,10 @@ test("a copy is discarded, read-only directories included, though a file in it w
   });
   syncBuiltinESMExports();
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
-  const run = await judged(lab, sh(`touch ${checked}`));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("touch z-checked") }));
+  checked = path.join(lab.stateDir, "frozen", id, "z-checked");
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  if (!run) throw new Error("no run");
   fs.chmodSync(fixed, 0o755);
   assert.equal(run.state, "done", run.reason);
   assert.ok(gone, "control: a file went away after it was listed");
@@ -383,14 +389,19 @@ const SWAPS: [string, string, RegExp][] = [
 for (const [what, swap, reason] of SWAPS) {
   test(`a file that becomes ${what} after it was listed ends the judging without done`, async (t) => {
     const lab = await createLab(t, writeThenFinish("good"));
-    const [huge, swapped, marker] = ["b-huge", "z"].map((name) => path.join(lab.root, name)).concat(path.join(lab.dir, "checked"));
-    if (!huge || !swapped || !marker) throw new Error("no names");
+    const [huge, swapped] = ["b-huge", "z"].map((name) => path.join(lab.root, name));
+    if (!huge || !swapped) throw new Error("no names");
     fs.writeFileSync(huge, "");
     fs.truncateSync(huge, 2 ** 30); // sparse; read before z, which takes a while
     fs.writeFileSync(swapped, "z");
-    const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`touch ${marker}`, 60_000) }));
-    await until(() => openedHere().includes(huge), "the reading of the live root"); // so it was listed
+    fs.mkdirSync(path.join(lab.root, ".control"));
+    const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("touch .control/started; until [ -e .control/go ]; do sleep 0.02; done", 60_000) }));
+    const control = path.join(lab.stateDir, "frozen", id, ".control");
+    const marker = path.join(control, "started");
+    await until(() => fs.existsSync(marker), "check start");
     assert.ok(fs.existsSync(marker), "control: the check ran");
+    fs.writeFileSync(path.join(control, "go"), "");
+    await until(() => openedHere().includes(huge), "the reading of the live root"); // so it was listed
     fs.rmSync(swapped);
     execFileSync("sh", ["-c", swap, swapped]);
     try {

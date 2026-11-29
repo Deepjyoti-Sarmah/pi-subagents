@@ -1,29 +1,51 @@
 // One pi RPC process. Everything it sends is untrusted input; everything about its lifetime lives here.
+import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 import { createHash } from "node:crypto";
 import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
+import type { ChildActivity } from "../../ports/child-process.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
 import { Claim } from "../../schema/claim.ts";
 import type { ProcessIdentity } from "../../schema/run-facts.ts";
 import { canonical, emptyLoopHistory, observeTool } from "../../schema/tool-loops.ts";
 import { createRecordReader } from "./read-records.ts";
 import {
-  AgentSettled, AssistantMessageEnded, CommandRefused, FinishAccepted, MessageUpdate,
-  ToolExecutionStart, ToolExecutionUpdate, FinishToolCall,
+  AgentSettled, AssistantMessageEnded, AssistantMessageUpdate, CommandRefused,
+  CompactionEnded, FinishAccepted, FinishToolCall, ToolExecutionEnded, ToolExecutionStarted, ToolExecutionUpdate,
 } from "../../schema/rpc.ts";
+import { CHILD_CONFIG_ENV, PrivateFile } from "../../schema/child-config.ts";
 
 type Settled = Extract<PromptOutcome, { kind: "settled" }>;
 
 const STOP_GRACE_MS = 1500;
 const STDERR_TAIL = 2000;
+const STAGE_PRIVATE_CONFIG = [
+  'const fs = require("node:fs");',
+  'const crypto = require("node:crypto");',
+  'const [source, destination, root] = process.argv.slice(1);',
+  'const config = JSON.parse(fs.readFileSync(source, "utf8"));',
+  'config.root = root;',
+  'const bytes = Buffer.from(JSON.stringify(config));',
+  'fs.writeFileSync(destination, bytes, { mode: 0o600 });',
+  'const file = JSON.parse(process.env.PI_SUBAGENT_CHILD);',
+  'file.bytes = bytes.length;',
+  'file.sha256 = crypto.createHash("sha256").update(bytes).digest("hex");',
+  'process.stdout.write(JSON.stringify(file));',
+].join("\n");
+const CHILD_SETUP = 'if [ -e "$1" ]; then PI_SUBAGENT_CHILD=$(node -e "$4" "$1" "$2" "$3") || exit 1; export PI_SUBAGENT_CHILD; fi; cd "$3" || exit 1; shift 4; exec /usr/bin/env -u PWD -u OLDPWD -u SHLVL "$@"';
 const MalformedToolCall = Type.Object({ type: Type.Literal("toolCall"), argumentsError: Type.String() });
 
 export async function startChild(options: {
   command: readonly string[];
   directory: string;
+  rootDirectoryFd?: number;
   env: Readonly<Record<string, string>>;
+  containment: { path: string; available: boolean };
   identify(pid: number): Promise<ProcessIdentity>;
+  rootProblem(): Promise<string | null>;
   startProcess: StartProcess;
   onActivity(): void;
   onProgress(): void;
@@ -36,9 +58,9 @@ export async function startChild(options: {
   let pending: ((outcome: PromptOutcome) => void) | null = null;
   let reportRequestEnded: (hasClaim: boolean) => void = () => {};
   let progress = nothingYet();
+  let onActivity: (activity: ChildActivity) => void = () => {};
+  const afterExit = Promise.withResolvers<PromptOutcome>();
   const startedCalls = new Map<string, { tool: string; args: unknown }>();
-  const results = new Map<string, { result: unknown; isError: boolean }>();
-  const observations = new Map<string, { tool: string; args: unknown; result: unknown; isError: boolean }>();
   let loopHistory = emptyLoopHistory;
   let loopStopped = false;
   let stderr = "";
@@ -51,18 +73,31 @@ export async function startChild(options: {
     pending = null;
   };
   const onRecord = (record: unknown) => {
-    if (Value.Check(MessageUpdate, record)) {
-      options.onActivity();
-    } else if (Value.Check(ToolExecutionStart, record)) {
+    if (Value.Check(AssistantMessageUpdate, record)) onActivity("activity");
+    if (Value.Check(ToolExecutionStarted, record)) {
+      onActivity({ type: "tool_started", toolCallId: record.toolCallId });
       options.onActivity();
       startedCalls.set(record.toolCallId, { tool: record.toolName, args: record.args });
       if (startedCalls.size > 64) {
         const oldest = startedCalls.keys().next().value;
         if (oldest !== undefined) startedCalls.delete(oldest);
       }
-    } else if (Value.Check(ToolExecutionUpdate, record)) {
-      options.onActivity();
-    } else if (Value.Check(FinishAccepted, record)) {
+    }
+    if (Value.Check(ToolExecutionUpdate, record)) options.onActivity();
+    if (Value.Check(ToolExecutionEnded, record)) {
+      onActivity({ type: "tool_finished", toolCallId: record.toolCallId });
+      if (record.toolName !== "finish") {
+        options.onActivity();
+        const call = startedCalls.get(record.toolCallId);
+        startedCalls.delete(record.toolCallId);
+        if (call && call.tool === record.toolName) recordObservation(call.tool, call.args, [record.result, record.isError], record.isError);
+      }
+    }
+    if (Value.Check(CompactionEnded, record) && !record.aborted && record.errorMessage) {
+      progress.stopReason = "error";
+      progress.errorMessage = record.errorMessage;
+    }
+    if (Value.Check(FinishAccepted, record)) {
       options.onActivity();
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
@@ -71,11 +106,6 @@ export async function startChild(options: {
         reportRequestEnded(progress.claim !== null);
         pendingHardLimitRequest = false;
       }
-    } else if (isToolExecutionEnd(record)) {
-      options.onActivity();
-      const call = startedCalls.get(record.toolCallId);
-      startedCalls.delete(record.toolCallId);
-      if (call && call.tool === record.toolName) recordObservation(call.tool, call.args, [record.result, record.isError], record.isError);
     } else if (Value.Check(AssistantMessageEnded, record)) {
       requests += 1;
       progress.stopReason = record.message.stopReason;
@@ -141,8 +171,41 @@ export async function startChild(options: {
     }
   }
   const decoder = new TextDecoder();
+  const privatePath = privateFilePath(options.env);
+  const privateMount = privatePath === null ? null : {
+    file: privatePath,
+    directory: path.dirname(privatePath),
+    regular: isRegularFile(privatePath),
+  };
+  const privateSource = path.join(`/run/pi-subagent-${randomUUID()}`, "source");
+  const sandboxRoot = path.join(path.dirname(privateSource), "workspace");
+  const command = options.containment.available
+    ? [
+        options.containment.path, "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "/", "/",
+        "--unsetenv", "PWD",
+        ...(options.env.PI_CODING_AGENT_DIR
+          ? ["--bind", options.env.PI_CODING_AGENT_DIR, options.env.PI_CODING_AGENT_DIR]
+          : []),
+        ...(options.env.TMPDIR ? ["--tmpfs", options.env.TMPDIR] : []),
+        "--tmpfs", "/run",
+        "--dir", path.dirname(privateSource),
+        "--bind-fd", "3", sandboxRoot,
+        ...(privateMount
+          ? [
+              ...(privateMount.regular ? ["--ro-bind", privateMount.file, privateSource] : []),
+              "--tmpfs", privateMount.directory,
+            ]
+          : []),
+        "--proc", "/proc", "--dev", "/dev", "--chdir", sandboxRoot, "--",
+        "/bin/sh", "-c", CHILD_SETUP, "pi-containment", privateSource,
+        privateMount?.file ?? path.join(path.dirname(privateSource), "assignment"),
+        sandboxRoot, STAGE_PRIVATE_CONFIG, ...options.command,
+      ]
+    : options.command;
   const start = await options.startProcess({
-    command: options.command, directory: options.directory, env: options.env, input: "pipe", group: "ours",
+    command,
+    directory: "/", env: options.env, input: "pipe", group: "ours",
+    ...(options.containment.available ? { rootDirectoryFd: options.rootDirectoryFd } : {}),
     onOutput: createRecordReader(onRecord, (bytes) => {
       excess = `pi sent a record of over ${bytes} bytes`;
       kill();
@@ -155,18 +218,41 @@ export async function startChild(options: {
   abort = () => pi.write(JSON.stringify({ id: "finish-abort", type: "abort" }) + "\n");
   void pi.exited.then(() => { gone = true; });
   // Only once what it wrote was read: it may have settled just before it died.
-  void pi.ended.then(({ code, signal }) =>
-    settlePrompt({ kind: "died", reason: excess ?? `pi exited (code ${code}, signal ${signal}): ${stderr.trim().slice(-500)}` }));
+  void pi.ended.then(async ({ code, signal }) => {
+    if (options.containment.available && stderr.trimStart().startsWith("bwrap:")) {
+      const rootProblem = await options.rootProblem();
+      if (rootProblem !== null) {
+        const outcome: PromptOutcome = { kind: "root_changed", reason: rootProblem };
+        settlePrompt(outcome);
+        afterExit.resolve(outcome);
+        return;
+      }
+    }
+    const bwrapCouldNotExecute = code === 1 && stderr.includes("bwrap: execvp");
+    const shellCouldNotExecute = (code === 126 || code === 127)
+      && /(not found|not a directory|permission denied|no such file or directory)/i.test(stderr);
+    if (options.containment.available && (bwrapCouldNotExecute || shellCouldNotExecute)) {
+      const reason = code === 126 ? "the child could not start: ENOTDIR or EACCES" : "the child could not start: ENOENT";
+      const outcome: PromptOutcome = { kind: "refused", reason };
+      settlePrompt(outcome);
+      afterExit.resolve(outcome);
+      return;
+    }
+    const outcome: PromptOutcome = { kind: "died", reason: excess ?? `pi exited (code ${code}, signal ${signal}): ${stderr.trim().slice(-500)}` };
+    settlePrompt(outcome);
+    afterExit.resolve(outcome);
+  });
   const identity = await options.identify(pi.pid);
 
   return {
     kind: "started",
     child: {
       identity,
-      prompt(message, requestEnded) {
-        if (gone) return Promise.resolve({ kind: "died", reason: excess ?? `pi exited: ${stderr.trim().slice(-500)}` });
+      prompt(message, activity, requestEnded) {
+        if (gone) return afterExit.promise;
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
+        onActivity = activity;
         pendingHardLimitRequest = false;
         reportRequestEnded = requestEnded;
         pending = resolve;
@@ -182,6 +268,23 @@ export async function startChild(options: {
       },
     },
   };
+}
+
+function privateFilePath(env: Readonly<Record<string, string>>): string | null {
+  try {
+    const value: unknown = JSON.parse(env[CHILD_CONFIG_ENV] ?? "null");
+    return Value.Check(PrivateFile, value) ? value.file : null;
+  } catch {
+    return null;
+  }
+}
+
+function isRegularFile(file: string): boolean {
+  try {
+    return fs.lstatSync(file).isFile();
+  } catch {
+    return false;
+  }
 }
 
 const nothingYet = (): Settled => ({ kind: "settled", claim: null, stopReason: null, errorMessage: null });

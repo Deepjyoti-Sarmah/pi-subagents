@@ -19,7 +19,9 @@ const SCRIPT = `
   const spawn = childProcess.spawn;
   let crowdings = 0;
   childProcess.spawn = (...args) => {
-    if (args[0] !== crowded || crowdings++ > 0) return spawn(...args);
+    const command = Array.isArray(args[1]) ? args[1] : [];
+    const target = args[0] === "bwrap" ? command.includes(crowded) : args[0] === crowded;
+    if (!target || crowdings++ > 0) return spawn(...args);
     const held = [];
     try { for (;;) held.push(fs.openSync("/dev/null")); } catch { /* none is left */ }
     for (const fd of held.splice(-2)) fs.closeSync(fd);
