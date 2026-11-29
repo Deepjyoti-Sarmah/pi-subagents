@@ -25,7 +25,7 @@ export interface WriterIntegrationResult {
 }
 
 export interface WriterIntegrator {
-  integrate(workspaces: readonly WriterWorkspace[]): Promise<WriterIntegrationResult>;
+  integrate(workspaces: readonly WriterWorkspace[], beforeIntegrate?: () => Promise<void>): Promise<WriterIntegrationResult>;
 }
 
 /** Integrates writer snapshots serially, checking each merged result before a compare-and-swap branch update. */
@@ -37,10 +37,13 @@ export function createWriterIntegrator(options: WriterIntegratorOptions): Writer
   let tail: Promise<void> = Promise.resolve();
 
   return {
-    integrate(workspaces) {
+    integrate(workspaces, beforeIntegrate) {
       const result = tail.then(async () => {
         const storage = await fs.realpath(options.storage);
-        return withFileLock(path.join(storage, "integration.lock"), () => integrateWorkspaces(options, check, workspaces, timeoutMs));
+        return withFileLock(path.join(storage, "integration.lock"), async () => {
+          await beforeIntegrate?.();
+          return integrateWorkspaces(options, check, workspaces, timeoutMs);
+        });
       });
       tail = result.then(() => undefined, () => undefined);
       return result;

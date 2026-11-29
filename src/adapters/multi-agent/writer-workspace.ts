@@ -27,6 +27,7 @@ export async function createWriterWorkspace(
   givenRepository: string,
   givenStorage: string,
   maxArchiveBytes = DEFAULT_MAX_ARCHIVE_BYTES,
+  beforeCreate?: (workspace: WriterWorkspace) => Promise<void>,
 ): Promise<WriterWorkspace> {
   if (!Number.isSafeInteger(maxArchiveBytes) || maxArchiveBytes < 1) throw new Error("writer archive limit must be a positive integer");
   const repository = await fs.realpath(givenRepository);
@@ -42,6 +43,8 @@ export async function createWriterWorkspace(
   const directory = path.join(storage, name);
   const stateDirectory = path.join(storage, ".writer-state");
   const stateFile = path.join(stateDirectory, `${name}.json`);
+  const workspace = { repository, base, directory, stateFile };
+  await beforeCreate?.(workspace);
   await fs.mkdir(stateDirectory, { recursive: true, mode: 0o700 });
   await fs.mkdir(directory, { mode: 0o700 });
   try {
@@ -54,7 +57,7 @@ export async function createWriterWorkspace(
     const current = git(repository, ["rev-parse", "--verify", "HEAD^{commit}"]).trim();
     const status = git(repository, ["status", "--porcelain=v2", "--untracked-files=all", "--ignore-submodules=none"]);
     if (current !== base || status.length > 0) throw new Error("parent changed while the writer copy was created");
-    return { repository, base, directory, stateFile };
+    return workspace;
   } catch (error) {
     await fs.rm(directory, { recursive: true, force: true });
     await fs.rm(stateFile, { force: true });

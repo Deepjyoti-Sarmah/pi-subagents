@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { createMultiAgentCoordinator, createWriterIntegrator, createWriterScheduler, createWriterWorkspace, listAbandonedWriterCopies } from "../src/supervisor.ts";
+import { createSupervisor, createWriterIntegrator, createWriterScheduler, createWriterWorkspace, listAbandonedWriterCopies } from "../src/supervisor.ts";
 import { gate, within } from "./support/lab.ts";
 
 test("writer capacity is reserved before work starts and queued cancellation advances FIFO", async () => {
@@ -290,7 +290,9 @@ test("the coordinator queues isolated writers and integrates successful work", a
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-writer-coordinator-"));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
   const { repository, storage } = await makeGitRepository(dir, "left=old\nseparator\nright=old\n");
-  const coordinator = createMultiAgentCoordinator({
+  const supervisor = await createSupervisor({ stateDir: path.join(dir, "state"), agents: {} });
+  t.after(() => supervisor.close());
+  const coordinator = supervisor.multiAgent({
     repository,
     storage,
     resultBranch: "results/coordinator",
@@ -320,6 +322,35 @@ test("the coordinator queues isolated writers and integrates successful work", a
   const integrated = execFileSync("git", ["-C", repository, "show", "results/coordinator:shared.txt"], { encoding: "utf8" });
   assert.equal(integrated, "left=new\nseparator\nright=new\n");
   assert.deepEqual(await coordinator.listAbandoned(), []);
+  await coordinator.close();
+});
+
+test("a supervisor journals writer copies, leases, and checked integration", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-writer-journal-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const { repository, storage } = await makeGitRepository(dir, "value=base\n");
+  const stateDir = path.join(dir, "state");
+  const supervisor = await createSupervisor({ stateDir, agents: {} });
+  t.after(() => supervisor.close());
+  const coordinator = supervisor.multiAgent({
+    repository,
+    storage,
+    resultBranch: "results/journal",
+    capacity: 1,
+    maxDiskBytes: 100_000,
+    check: { command: [process.execPath, "-e", "process.exit(0)"] },
+  });
+  await coordinator.submit({ diskBytes: 100, resources: ["database:test"] }, async (workspace) => {
+    await fs.writeFile(path.join(workspace.directory, "shared.txt"), "value=checked\n");
+  });
+  const journalDir = path.join(stateDir, "journal");
+  const journal = (await Promise.all((await fs.readdir(journalDir)).map((name) => fs.readFile(path.join(journalDir, name), "utf8")))).join("");
+  assert.match(journal, /"type":"writer_queued"/);
+  assert.match(journal, /"type":"writer_copy_created"/);
+  assert.match(journal, /"type":"writer_lease_acquired"/);
+  assert.match(journal, /"type":"writer_integration_checked"/);
+  assert.match(journal, /"type":"writer_lease_released"/);
+  assert.match(journal, /"type":"writer_ended"/);
   await coordinator.close();
 });
 
