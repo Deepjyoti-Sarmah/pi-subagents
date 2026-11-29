@@ -16,7 +16,7 @@ import { createPrivateFiles } from "./adapters/private-files/private-files.ts";
 import { identifyProcess } from "./adapters/process-identity/identify-process.ts";
 import { startProcess } from "./adapters/process/start-process.ts";
 import { admitAssignment, problemWithAgents } from "./features/admission/admit-assignment.ts";
-import { createJudge } from "./features/checks/create-judge.ts";
+import { createJudge, DEFAULT_TIMEOUT_MS } from "./features/checks/create-judge.ts";
 import { startWallLimit } from "./features/deadlines/wall-limit.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
@@ -199,7 +199,9 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         if (admission.kind === "refused") throw new Error(admission.reason);
         const fingerprint = resultKey(admission.assignment, admission.agent);
         if (!force && admission.assignment.check) {
-          const currentTree = await trees.identify(admission.root, new AbortController().signal).catch(() => null);
+          // Bounded like the check itself: a tree too big to read in that time is simply not reused.
+          const deadline = AbortSignal.timeout(admission.assignment.check.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+          const currentTree = await trees.identify(admission.root, deadline).catch(() => null);
           const previous = currentTree === null ? undefined : completed.get(fingerprint)?.find((item) => item.tree === currentTree);
           if (previous) {
             reusedFinished = true;
