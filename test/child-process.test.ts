@@ -177,7 +177,10 @@ async function withEscaped(t: TestContext, stdio: string[], then: string, use: (
   try {
     await use(lab);
   } finally {
-    try { process.kill(Number(read(`${pi[1]}.pid`)), "SIGKILL"); } catch { /* it has ended */ }
+    let pid = NaN;
+    try { pid = Number(read(`${pi[1]}.pid`)); process.kill(pid, "SIGKILL"); } catch { /* it has ended */ }
+    // SIGKILL is not instant: under load the lab's leftover check could still see it. Gone, or a zombie with no command.
+    if (Number.isInteger(pid)) await until(() => { try { return fs.readFileSync(`/proc/${pid}/cmdline`, "utf8") === ""; } catch { return true; } }, "the escaped process to end", 10_000);
   }
 }
 
