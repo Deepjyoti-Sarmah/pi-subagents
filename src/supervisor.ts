@@ -35,6 +35,9 @@ import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
 import { hardRequestLimit } from "./schema/request-budget.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
+import { createWriterIntegrator, type WriterIntegrationCheck } from "./adapters/multi-agent/writer-integrator.ts";
+import { createWriterWorkspace, listAbandonedWriterCopies, markWriterWorkspaceAbandoned, markWriterWorkspaceIntegrated, type WriterWorkspace } from "./adapters/multi-agent/writer-workspace.ts";
+import { createWriterScheduler, type WriterRequest, type WriterScheduler } from "./features/multi-agent/writer-scheduler.ts";
 import { Claim as ClaimSchema } from "./schema/claim.ts";
 import { CheckResult as CheckResultSchema } from "./schema/check-result.ts";
 import { Ending as EndingSchema, PrivateFileRemovalFailure, type PrivateFileRemovalFailure as PrivateFileRemovalFailureType } from "./schema/run-facts.ts";
@@ -44,6 +47,90 @@ export type { CheckResult } from "./schema/check-result.ts";
 export type { Claim } from "./schema/claim.ts";
 export type { RunId } from "./schema/run-id.ts";
 export type { RunSnapshot } from "./schema/run-snapshot.ts";
+export { createWriterScheduler } from "./features/multi-agent/writer-scheduler.ts";
+export type { WriterRequest, WriterScheduler, WriterSchedulerOptions } from "./features/multi-agent/writer-scheduler.ts";
+export { createWriterWorkspace, listAbandonedWriterCopies, markWriterWorkspaceAbandoned, markWriterWorkspaceIntegrated } from "./adapters/multi-agent/writer-workspace.ts";
+export type { WriterWorkspace } from "./adapters/multi-agent/writer-workspace.ts";
+export { createWriterIntegrator } from "./adapters/multi-agent/writer-integrator.ts";
+export type { WriterIntegrationCheck, WriterIntegrationResult, WriterIntegrator, WriterIntegratorOptions } from "./adapters/multi-agent/writer-integrator.ts";
+
+export interface MultiAgentCoordinatorOptions {
+  repository: string;
+  storage: string;
+  resultBranch: string;
+  check: WriterIntegrationCheck;
+  capacity: number;
+  maxDiskBytes: number;
+}
+
+export interface MultiAgentCoordinator {
+  /** Work runs in an isolated commit-based copy; successful work is integrated and checked before this resolves. */
+  submit<T>(request: WriterRequest, work: (workspace: WriterWorkspace, signal: AbortSignal) => Promise<T>): Promise<T>;
+  /** Lists retained copies not currently owned by this coordinator. It never removes a copy. */
+  listAbandoned(): Promise<string[]>;
+  close(): Promise<void>;
+}
+
+function makeMultiAgentCoordinator(options: MultiAgentCoordinatorOptions, journal: Journal): MultiAgentCoordinator {
+  const scheduler: WriterScheduler = createWriterScheduler({ capacity: options.capacity, maxDiskBytes: options.maxDiskBytes });
+  const integrator = createWriterIntegrator({
+    repository: options.repository,
+    storage: options.storage,
+    resultBranch: options.resultBranch,
+    check: options.check,
+  });
+  const activeCopies = new Set<string>();
+  return {
+    submit<T>(request: WriterRequest, work: (workspace: WriterWorkspace, signal: AbortSignal) => Promise<T>) {
+      const writer = randomUUID();
+      const resources = [...new Set(request.resources ?? [])];
+      const queued = journal.append({ type: "writer_queued", writer, diskBytes: request.diskBytes, resources });
+      let finalized = false;
+      return (queued ?? Promise.resolve()).then(() => scheduler.submit(request, async (signal) => {
+        let workspace: WriterWorkspace | undefined;
+        let integrated = false;
+        let state: "done" | "failed" | "cancelled" = "failed";
+        try {
+          await journal.append({ type: "writer_lease_acquired", writer, resources });
+          const created = await createWriterWorkspace(options.repository, options.storage, options.maxDiskBytes, async (planned) => {
+            await journal.append({ type: "writer_copy_planned", writer, repository: planned.repository, directory: planned.directory, base: planned.base });
+          });
+          workspace = created;
+          await journal.append({ type: "writer_copy_created", writer, repository: created.repository, directory: created.directory, base: created.base });
+          activeCopies.add(created.directory);
+          const result = await work(created, signal);
+          const integration = await integrator.integrate([created], () => journal.append({
+            type: "writer_integration_started", writer, branch: options.resultBranch, directories: [created.directory],
+          }));
+          await journal.append({ type: "writer_integration_checked", writer, branch: integration.branch, commit: integration.commit });
+          await markWriterWorkspaceIntegrated(created);
+          integrated = true;
+          state = "done";
+          return result;
+        } catch (error) {
+          if (signal.aborted) state = "cancelled";
+          throw error;
+        } finally {
+          if (workspace !== undefined) {
+            activeCopies.delete(workspace.directory);
+            if (!integrated) await markWriterWorkspaceAbandoned(workspace).catch(() => {});
+          }
+          await journal.append({ type: "writer_lease_released", writer });
+          await journal.append({ type: "writer_ended", writer, state });
+          finalized = true;
+        }
+      })).catch(async (error: unknown) => {
+        if (!finalized) {
+          await journal.append({ type: "writer_lease_released", writer });
+          await journal.append({ type: "writer_ended", writer, state: request.signal?.aborted ? "cancelled" : "failed" });
+        }
+        throw error;
+      });
+    },
+    listAbandoned: () => listAbandonedWriterCopies(options.storage, [...activeCopies]),
+    close: () => scheduler.close(),
+  };
+}
 
 export interface Supervisor {
   /** Resolves once the run is durably accepted, long before it ends. Rejects if the assignment is refused. */
@@ -57,6 +144,8 @@ export interface Supervisor {
   cancel(ids: readonly RunId[]): Promise<RunSnapshot[]>;
   list(): RunSnapshot[];
   subscribe(listener: (snapshot: RunSnapshot) => void): () => void;
+  /** Creates a coordinator whose writer lifecycle is durable in this supervisor's journal. */
+  multiAgent(options: MultiAgentCoordinatorOptions): MultiAgentCoordinator;
   /** Cancels what is running. Resolves once no process is left. */
   close(): Promise<void>;
 }
@@ -164,6 +253,38 @@ async function restoreRuns(
   return restored;
 }
 
+async function restoreWriters(journal: Journal): Promise<void> {
+  const writers = new Map<string, { ended: boolean; released: boolean; checked: boolean; workspace?: WriterWorkspace }>();
+  for (const record of journal.records) {
+    if (typeof record.writer !== "string") continue;
+    const state = writers.get(record.writer) ?? { ended: false, released: false, checked: false };
+    if (record.type === "writer_ended") state.ended = true;
+    if (record.type === "writer_lease_released") state.released = true;
+    if (record.type === "writer_integration_checked") state.checked = true;
+    if ((record.type === "writer_copy_planned" || record.type === "writer_copy_created")
+      && typeof record.repository === "string" && typeof record.directory === "string" && typeof record.base === "string") {
+      state.workspace = {
+        repository: record.repository,
+        directory: record.directory,
+        base: record.base,
+        stateFile: path.join(path.dirname(record.directory), ".writer-state", `${path.basename(record.directory)}.json`),
+      };
+    }
+    writers.set(record.writer, state);
+  }
+  const queued = new Set<string>();
+  for (const record of journal.records) {
+    if (record.type === "writer_queued" && typeof record.writer === "string") queued.add(record.writer);
+  }
+  for (const writer of queued) {
+    const state = writers.get(writer);
+    if (state?.ended) continue;
+    if (state?.checked && state.workspace !== undefined) await markWriterWorkspaceIntegrated(state.workspace);
+    if (!state?.released) await journal.append({ type: "writer_lease_released", writer, recovered: true });
+    await journal.append({ type: "writer_ended", writer, state: "interrupted" });
+  }
+}
+
 function restoreAcceptedRuns(records: readonly Record<string, unknown>[]): Map<RunId, SavedRun> {
   const saved = new Map<RunId, SavedRun>();
   for (const record of records) {
@@ -196,6 +317,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     cleanupFailures = await removeDeadAssignments(stateDir, journal.records, identifyProcess);
     await journal.append({ type: "supervisor_opened", format: 1, process: await identifyProcess(process.pid) });
     restoredRuns = await restoreRuns(journal, cleanupFailures);
+    await restoreWriters(journal);
   } catch (error) {
     await stateLock.close();
     throw error;
@@ -233,6 +355,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const saved = restoreAcceptedRuns(journal.records);
   /** Runs that have not ended, including those not yet accepted. */
   const active = new Set<DrivenRun>();
+  const writerCoordinators = new Set<MultiAgentCoordinator>();
   const liveAssignments = new Map<string, Promise<RunId>>();
   const completed = new Map<string, { id: RunId; tree: string }[]>();
   const listeners = new Set<(snapshot: RunSnapshot) => void>();
@@ -318,6 +441,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   }
 
   async function closeEverything(): Promise<void> {
+    await Promise.all([...writerCoordinators].map((coordinator) => coordinator.close()));
     for (const run of active) run.requestStop({ state: "cancelled", reason: "the supervisor was closed" });
     await Promise.allSettled([...active].map((run) => run.ended));
     await Promise.allSettled([...runs.values()].map((run) => run.idle()));
@@ -438,6 +562,12 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
+    },
+    multiAgent(coordinatorOptions) {
+      if (closing) throw new Error("the supervisor is closed");
+      const coordinator = makeMultiAgentCoordinator(coordinatorOptions, journal);
+      writerCoordinators.add(coordinator);
+      return coordinator;
     },
     close: () => (closing ??= closeEverything()),
   };

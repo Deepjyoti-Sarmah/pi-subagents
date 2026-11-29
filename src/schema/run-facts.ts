@@ -60,5 +60,13 @@ export type RunFact = Static<typeof RunFact>;
 export const SupervisorFact = Type.Union([
   Type.Object({ type: Type.Literal("supervisor_opened"), format: Type.Literal(1), process: ProcessIdentity }, strict),
   Type.Object({ type: Type.Literal("supervisor_closed") }, strict),
+  Type.Object({ type: Type.Literal("writer_queued"), writer: Type.String({ minLength: 1 }), diskBytes: Type.Integer({ minimum: 0 }), resources: Type.Array(Type.String()) }, strict),
+  Type.Object({ type: Type.Literal("writer_copy_planned"), writer: Type.String({ minLength: 1 }), repository: Type.String(), directory: Type.String(), base: Type.String() }, strict),
+  Type.Object({ type: Type.Literal("writer_copy_created"), writer: Type.String({ minLength: 1 }), repository: Type.String(), directory: Type.String(), base: Type.String() }, strict),
+  Type.Object({ type: Type.Literal("writer_lease_acquired"), writer: Type.String({ minLength: 1 }), resources: Type.Array(Type.String()) }, strict),
+  Type.Object({ type: Type.Literal("writer_integration_started"), writer: Type.String({ minLength: 1 }), branch: Type.String(), directories: Type.Array(Type.String()) }, strict),
+  Type.Object({ type: Type.Literal("writer_integration_checked"), writer: Type.String({ minLength: 1 }), branch: Type.String(), commit: Type.String() }, strict),
+  Type.Object({ type: Type.Literal("writer_lease_released"), writer: Type.String({ minLength: 1 }), recovered: Type.Optional(Type.Boolean()) }, strict),
+  Type.Object({ type: Type.Literal("writer_ended"), writer: Type.String({ minLength: 1 }), state: Type.Enum(["done", "failed", "cancelled", "interrupted"]) }, strict),
 ]);
 export type SupervisorFact = Static<typeof SupervisorFact>;
