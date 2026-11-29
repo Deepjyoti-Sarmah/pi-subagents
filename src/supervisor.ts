@@ -31,12 +31,70 @@ import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
 import { hardRequestLimit } from "./schema/request-budget.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
+import { createWriterIntegrator, type WriterIntegrationCheck } from "./adapters/multi-agent/writer-integrator.ts";
+import { createWriterWorkspace, listAbandonedWriterCopies, markWriterWorkspaceAbandoned, markWriterWorkspaceIntegrated, type WriterWorkspace } from "./adapters/multi-agent/writer-workspace.ts";
+import { createWriterScheduler, type WriterRequest, type WriterScheduler } from "./features/multi-agent/writer-scheduler.ts";
 
 export type { AgentType, Assignment, Check, ToolName } from "./schema/assignment.ts";
 export type { CheckResult } from "./schema/check-result.ts";
 export type { Claim } from "./schema/claim.ts";
 export type { RunId } from "./schema/run-id.ts";
 export type { RunSnapshot } from "./schema/run-snapshot.ts";
+export { createWriterScheduler } from "./features/multi-agent/writer-scheduler.ts";
+export type { WriterRequest, WriterScheduler, WriterSchedulerOptions } from "./features/multi-agent/writer-scheduler.ts";
+export { createWriterWorkspace, listAbandonedWriterCopies, markWriterWorkspaceAbandoned, markWriterWorkspaceIntegrated } from "./adapters/multi-agent/writer-workspace.ts";
+export type { WriterWorkspace } from "./adapters/multi-agent/writer-workspace.ts";
+export { createWriterIntegrator } from "./adapters/multi-agent/writer-integrator.ts";
+export type { WriterIntegrationCheck, WriterIntegrationResult, WriterIntegrator, WriterIntegratorOptions } from "./adapters/multi-agent/writer-integrator.ts";
+
+export interface MultiAgentCoordinatorOptions {
+  repository: string;
+  storage: string;
+  resultBranch: string;
+  check: WriterIntegrationCheck;
+  capacity: number;
+  maxDiskBytes: number;
+}
+
+export interface MultiAgentCoordinator {
+  /** Work runs in an isolated commit-based copy; successful work is integrated and checked before this resolves. */
+  submit<T>(request: WriterRequest, work: (workspace: WriterWorkspace, signal: AbortSignal) => Promise<T>): Promise<T>;
+  /** Lists retained copies not currently owned by this coordinator. It never removes a copy. */
+  listAbandoned(): Promise<string[]>;
+  close(): Promise<void>;
+}
+
+export function createMultiAgentCoordinator(options: MultiAgentCoordinatorOptions): MultiAgentCoordinator {
+  const scheduler: WriterScheduler = createWriterScheduler({ capacity: options.capacity, maxDiskBytes: options.maxDiskBytes });
+  const integrator = createWriterIntegrator({
+    repository: options.repository,
+    storage: options.storage,
+    resultBranch: options.resultBranch,
+    check: options.check,
+  });
+  const activeCopies = new Set<string>();
+  return {
+    submit<T>(request: WriterRequest, work: (workspace: WriterWorkspace, signal: AbortSignal) => Promise<T>) {
+      return scheduler.submit(request, async (signal) => {
+        const workspace = await createWriterWorkspace(options.repository, options.storage, options.maxDiskBytes);
+        activeCopies.add(workspace.directory);
+        let integrated = false;
+        try {
+          const result = await work(workspace, signal);
+          await integrator.integrate([workspace]);
+          await markWriterWorkspaceIntegrated(workspace);
+          integrated = true;
+          return result;
+        } finally {
+          activeCopies.delete(workspace.directory);
+          if (!integrated) await markWriterWorkspaceAbandoned(workspace).catch(() => {});
+        }
+      });
+    },
+    listAbandoned: () => listAbandonedWriterCopies(options.storage, [...activeCopies]),
+    close: () => scheduler.close(),
+  };
+}
 
 export interface Supervisor {
   /** Resolves once the run is durably accepted, long before it ends. Rejects if the assignment is refused. */
