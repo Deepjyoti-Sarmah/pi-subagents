@@ -6,6 +6,7 @@ import type { RunId } from "./run-id.ts";
 /** A copy of what is durably known about a run. */
 export interface RunSnapshot {
   id: RunId;
+  resumes?: RunId;
   agent: string;
   task: string;
   root: string;
