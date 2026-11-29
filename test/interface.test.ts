@@ -75,8 +75,11 @@ test("two runs are independent, and their checks run one at a time", async (t) =
   const active = new Set<number>();
   let most = 0;
   const observeChecks = () => {
-    const checks = lab.processes().filter((process) =>
+    const matching = lab.processes().filter((process) =>
       process.command.includes("bwrap") && process.command.includes("sleep 0.7"));
+    // bwrap --unshare-pid forks its own namespace copy with the same command line: count each check once, by its top.
+    const pids = new Set(matching.map((process) => process.pid));
+    const checks = matching.filter((process) => !pids.has(parentOf(process.pid)));
     for (const process of checks) active.add(process.pid);
     most = Math.max(most, checks.length);
   };
@@ -190,4 +193,8 @@ for (const [what, from, to, reason] of MOUNTS) {
     assert.equal(ran.status, 0, `the script in the namespace failed: ${ran.error?.message ?? ran.stderr}`);
     assert.match(ran.stdout, reason, ran.stderr);
   });
+}
+
+function parentOf(pid: number): number {
+  try { return Number(fs.readFileSync(`/proc/${pid}/stat`, "utf8").replace(/^.*\) /s, "").split(" ")[1]); } catch { return 0; }
 }
