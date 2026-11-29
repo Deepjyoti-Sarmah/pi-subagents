@@ -1,12 +1,17 @@
 // One pi RPC process. Everything it sends is untrusted input; everything about its lifetime lives here.
 import { Type } from "typebox";
 import { Value } from "typebox/value";
+import { createHash } from "node:crypto";
 import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
 import { Claim } from "../../schema/claim.ts";
 import type { ProcessIdentity } from "../../schema/run-facts.ts";
+import { canonical, emptyLoopHistory, observeTool } from "../../schema/tool-loops.ts";
 import { createRecordReader } from "./read-records.ts";
-import { AgentSettled, AssistantMessageEnded, CommandRefused, FinishAccepted, FinishToolCall } from "../../schema/rpc.ts";
+import {
+  AgentSettled, AssistantMessageEnded, CommandRefused, FinishAccepted, MessageUpdate,
+  ToolExecutionStart, ToolExecutionUpdate, FinishToolCall,
+} from "../../schema/rpc.ts";
 
 type Settled = Extract<PromptOutcome, { kind: "settled" }>;
 
@@ -20,6 +25,9 @@ export async function startChild(options: {
   env: Readonly<Record<string, string>>;
   identify(pid: number): Promise<ProcessIdentity>;
   startProcess: StartProcess;
+  onActivity(): void;
+  onProgress(): void;
+  onLoopStop(reason: string): void;
   requestLimit?: number;
 }): Promise<StartOutcome> {
   let gone = false;
@@ -28,6 +36,11 @@ export async function startChild(options: {
   let pending: ((outcome: PromptOutcome) => void) | null = null;
   let reportRequestEnded: (hasClaim: boolean) => void = () => {};
   let progress = nothingYet();
+  const startedCalls = new Map<string, { tool: string; args: unknown }>();
+  const results = new Map<string, { result: unknown; isError: boolean }>();
+  const observations = new Map<string, { tool: string; args: unknown; result: unknown; isError: boolean }>();
+  let loopHistory = emptyLoopHistory;
+  let loopStopped = false;
   let stderr = "";
   let excess: string | null = null;
   let requests = 0;
@@ -38,7 +51,19 @@ export async function startChild(options: {
     pending = null;
   };
   const onRecord = (record: unknown) => {
-    if (Value.Check(FinishAccepted, record)) {
+    if (Value.Check(MessageUpdate, record)) {
+      options.onActivity();
+    } else if (Value.Check(ToolExecutionStart, record)) {
+      options.onActivity();
+      startedCalls.set(record.toolCallId, { tool: record.toolName, args: record.args });
+      if (startedCalls.size > 64) {
+        const oldest = startedCalls.keys().next().value;
+        if (oldest !== undefined) startedCalls.delete(oldest);
+      }
+    } else if (Value.Check(ToolExecutionUpdate, record)) {
+      options.onActivity();
+    } else if (Value.Check(FinishAccepted, record)) {
+      options.onActivity();
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
       if (progress.claim !== null) abort();
@@ -46,6 +71,11 @@ export async function startChild(options: {
         reportRequestEnded(progress.claim !== null);
         pendingHardLimitRequest = false;
       }
+    } else if (isToolExecutionEnd(record)) {
+      options.onActivity();
+      const call = startedCalls.get(record.toolCallId);
+      startedCalls.delete(record.toolCallId);
+      if (call && call.tool === record.toolName) recordObservation(call.tool, call.args, [record.result, record.isError], record.isError);
     } else if (Value.Check(AssistantMessageEnded, record)) {
       requests += 1;
       progress.stopReason = record.message.stopReason;
@@ -93,6 +123,23 @@ export async function startChild(options: {
       settlePrompt(progress);
     }
   };
+
+  function recordObservation(tool: string, args: unknown, result: unknown, isError: boolean): void {
+    const key = createHash("sha256").update(canonical([tool, args, result, isError])).digest("hex");
+    const decision = observeTool(loopHistory, key, !isError && (tool === "write" || tool === "edit"));
+    loopHistory = decision.history;
+    if (decision.progress) options.onProgress();
+    // The repeat-3/5 warning is steered by the child extension: pi takes steering in-process before the next
+    // request, and anything written to its stdin after tool_execution_end arrives too late.
+    if (decision.stop !== null && !loopStopped) {
+      loopStopped = true;
+      abort();
+      kill();
+      options.onLoopStop(decision.stop === "repeat"
+        ? "the child repeated the same completed tool call eight times"
+        : "the child entered an A-B-A-B tool-call cycle");
+    }
+  }
   const decoder = new TextDecoder();
   const start = await options.startProcess({
     command: options.command, directory: options.directory, env: options.env, input: "pipe", group: "ours",
@@ -138,3 +185,12 @@ export async function startChild(options: {
 }
 
 const nothingYet = (): Settled => ({ kind: "settled", claim: null, stopReason: null, errorMessage: null });
+
+function isToolExecutionEnd(value: unknown): value is { type: "tool_execution_end"; toolCallId: string; toolName: string; result: unknown; isError: boolean } {
+  return typeof value === "object" && value !== null && "type" in value && value.type === "tool_execution_end"
+    && "toolCallId" in value && typeof value.toolCallId === "string"
+    && "toolName" in value && typeof value.toolName === "string"
+    && "result" in value && "isError" in value && typeof value.isError === "boolean";
+}
+
+

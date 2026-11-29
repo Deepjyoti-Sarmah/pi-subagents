@@ -10,7 +10,7 @@ export interface Judge {
   compare(options: { check: Check; root: AcceptedRoot; tree: string; signal: AbortSignal }): Promise<string | null>;
 }
 
-const DEFAULT_TIMEOUT_MS = 10 * 60_000;
+export const DEFAULT_TIMEOUT_MS = 10 * 60_000;
 
 /** Checks run one at a time: grading several trees at once broke the prototype's grader. */
 export function createJudge(trees: FrozenTrees, runCommand: RunCommand): Judge {

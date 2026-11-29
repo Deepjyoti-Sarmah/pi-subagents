@@ -19,6 +19,7 @@ export type Reply =
   /** `tokens`: the prompt size to report, as a provider does in its usage. */
   | { calls: readonly ToolCall[]; tokens?: number }
   | { rawCall: readonly [name: string, arguments: string] }
+  | { rawCalls: readonly (readonly [name: string, arguments: string])[] }
   | { truncated: true }
   | { status: number }
   | { hang: true };
@@ -28,6 +29,7 @@ export interface ProviderRequest {
   n: number;
   tools: string[];
   messages: { role: string; text: string }[];
+  rawMessages: unknown[];
 }
 
 export interface FakeProvider {
@@ -59,6 +61,7 @@ export async function startFakeProvider(
           role,
           text: Array.isArray(content) ? content.map((part) => part.text ?? "").join("") : (content ?? ""),
         })),
+        rawMessages: body.messages,
       };
       requests.push(request);
       for (const resolve of waiting.get(request.n) ?? []) resolve(request);
@@ -101,6 +104,12 @@ function send(res: http.ServerResponse, n: number, reply: Reply): void {
   event({ role: "assistant", content: "text" in reply ? reply.text : "" });
   if ("rawCall" in reply) {
     event({ tool_calls: [{ index: 0, id: `call_${n}_0`, type: "function", function: { name: reply.rawCall[0], arguments: reply.rawCall[1] } }] });
+    event({}, "tool_calls");
+    res.end();
+    return;
+  }
+  if ("rawCalls" in reply) {
+    event({ tool_calls: reply.rawCalls.map(([name, args], index) => ({ index, id: `call_${n}_${index}`, type: "function", function: { name, arguments: args } })) });
     event({}, "tool_calls");
     res.end();
     return;

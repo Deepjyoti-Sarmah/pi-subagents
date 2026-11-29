@@ -177,7 +177,8 @@ test("a private assignment removal failure is in the terminal result and journal
   assert.equal(baseline?.state, "done");
   assert.deepEqual(fs.readdirSync(path.join(lab.stateDir, "assignments")), [], "successful cleanup control");
 
-  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  // A different task, or the control's checked result would be reused and no child would start.
+  const { id } = await lab.supervisor.spawn(lab.assignment({ task: "a second assignment", check: sh("true") }));
   await within(lab.provider.arrived(1), "child started");
   const assignments = path.join(lab.stateDir, "assignments");
   const displaced = path.join(lab.stateDir, "assignments-displaced");

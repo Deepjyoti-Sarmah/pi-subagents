@@ -13,7 +13,7 @@ export interface RunNeeds {
   assignment: Assignment;
   agent: AgentType;
   journal: Pick<Journal, "append">;
-  startChild(): Promise<StartOutcome>;
+  startChild(onActivity: () => void, onProgress: () => void, onLoopStop: (reason: string) => void): Promise<StartOutcome>;
   /** Removes what `startChild` left on disk for the child. Says why it is still there, or null. */
   removePrivateFile(): Promise<PrivateFileRemovalFailure | null>;
   /** Resolves only once nothing of the check is alive, whether it finished or was stopped by `signal`. */
@@ -48,9 +48,24 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   let state: RunState = initial.state;
   let child: ChildProcess | null = null;
   let endWallLimit = () => {};
+  let activityCount = 0;
+  let progressCount = 0;
 
   const snapshot = (): RunSnapshot =>
-    structuredClone({ id, agent: needs.redact(assignment.agent), task: needs.redact(assignment.task), root: needs.redact(assignment.root), ...describe(state) });
+    structuredClone({
+      id, agent: needs.redact(assignment.agent), task: needs.redact(assignment.task), root: needs.redact(assignment.root),
+      ...describe(state), liveness: { activityCount, progressCount },
+    });
+
+  function onActivity(): void {
+    if (state.phase !== "running") return;
+    activityCount += 1;
+  }
+
+  function onProgress(): void {
+    if (state.phase !== "running") return;
+    progressCount += 1;
+  }
 
   // Events are handled one at a time, in the order they were posted.
   let tail: Promise<void>;
@@ -108,7 +123,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   function perform(effect: RunEffect): void {
     switch (effect.type) {
       case "start_child":
-        return begin(startChild);
+        return begin(() => startChild(onActivity, onProgress, (reason) => post({ type: "stop_requested", ending: { state: "failed", reason } })));
       case "prompt_child":
         return begin(promptChild);
       case "end_wall_limit":
@@ -125,8 +140,8 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }
   }
 
-  async function startChild(): Promise<RunEvent> {
-    const started = await needs.startChild();
+  async function startChild(activity: () => void, progress: () => void, onLoopStop: (reason: string) => void): Promise<RunEvent> {
+    const started = await needs.startChild(activity, progress, onLoopStop);
     if (started.kind === "unstartable") return { type: "child_unstartable", reason: started.reason };
     child = started.child;
     endWallLimit = needs.startWallLimit((ending) => post({ type: "stop_requested", ending }));

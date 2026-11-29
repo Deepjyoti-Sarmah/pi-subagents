@@ -10,6 +10,11 @@ const limitFileSize = (bytes: number | "unlimited") =>
   execFileSync("prlimit", ["--pid", String(process.pid), `--fsize=${bytes}:`]);
 
 test("if the journal cannot be written, nobody is told the run ended, and nothing follows the torn record", async (t) => {
+  const failOnUnhandledRejection = (reason: unknown): void => {
+    assert.fail(`journal failure generated an unhandled rejection: ${String(reason)}`);
+  };
+  process.on("unhandledRejection", failOnUnhandledRejection);
+  t.after(() => process.off("unhandledRejection", failOnUnhandledRejection));
   const lab = await createLab(t, writeThenFinish("good"));
   const journal = path.join(lab.stateDir, "journal", "000001.jsonl");
   const started = path.join(lab.dir, "started");
@@ -32,6 +37,7 @@ test("if the journal cannot be written, nobody is told the run ended, and nothin
   await assert.rejects(lab.supervisor.spawn(lab.assignment()), /journal/);
   await within(lab.supervisor.close(), "close");
   assert.equal(read(journal).length, before + 10);
+  await new Promise<void>((resolve) => setImmediate(resolve));
 });
 
 test("if the journal cannot be written, a private file that was not removed is warned of, by run and code only", async (t) => {
