@@ -5,6 +5,7 @@ import type { Claim } from "../schema/claim.ts";
 import type { Ending, PrivateFileRemovalFailure, ProcessIdentity } from "../schema/run-facts.ts";
 import type { RunSnapshot } from "../schema/run-snapshot.ts";
 import { finishRequestAt, hardRequestLimit } from "../schema/request-budget.ts";
+import type { Usage } from "../schema/usage.ts";
 
 type Passed = Extract<CheckResult, { outcome: "passed" }>;
 
@@ -15,7 +16,7 @@ type Findings =
   | { known: "check"; claim: Claim; check: CheckResult };
 
 /** Empty if the run's private file is gone. */
-type FileRemoval = { privateFileRemovalFailure?: PrivateFileRemovalFailure };
+type FileRemoval = { privateFileRemovalFailure?: PrivateFileRemovalFailure; usage?: Usage };
 
 export type RunState =
   | { phase: "starting" }

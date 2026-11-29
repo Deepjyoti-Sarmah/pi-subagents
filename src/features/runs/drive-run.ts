@@ -53,12 +53,14 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   let deadlines: RunDeadlines | null = null;
   let activityCount = 0;
   let progressCount = 0;
+  let usage: RunSnapshot["usage"];
 
   const snapshot = (): RunSnapshot =>
     structuredClone({
       id, ...(needs.resumes === undefined ? {} : { resumes: needs.resumes }),
       agent: needs.redact(assignment.agent), task: needs.redact(assignment.task), root: needs.redact(assignment.root),
       ...describe(state), liveness: { activityCount, progressCount },
+      ...(usage === undefined ? {} : { usage }),
     });
 
   function onActivity(): void {
@@ -83,7 +85,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
       await needs.journal.append({ type: "event_refused", run: id, event: event.type, phase: state.phase });
       return;
     }
-    if (step.fact) await needs.journal.append(withRun(id, step.fact));
+    if (step.fact) await needs.journal.append(withRun(id, step.fact.type === "run_ended" && usage !== undefined ? { ...step.fact, usage } : step.fact));
     state = step.state;
     if (step.fact) needs.announce(snapshot());
     if (state.phase === "ended") ended.resolve();
@@ -178,6 +180,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     );
     switch (outcome.kind) {
       case "settled":
+        usage = outcome.usage;
         return { type: "child_settled", claim: outcome.claim, stopReason: outcome.stopReason, errorMessage: outcome.errorMessage };
       case "refused":
         return { type: "child_refused", reason: outcome.reason };

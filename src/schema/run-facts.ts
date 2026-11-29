@@ -4,6 +4,7 @@ import { AgentType, Assignment } from "./assignment.ts";
 import { CheckResult } from "./check-result.ts";
 import { Claim } from "./claim.ts";
 import { RunId } from "./run-id.ts";
+import { Usage } from "./usage.ts";
 
 const strict = { additionalProperties: false };
 
@@ -48,6 +49,7 @@ export const RunFact = Type.Union([
       type: Type.Literal("run_ended"),
       run,
       ending: Ending,
+      usage: Type.Optional(Usage),
       /** Part of this fact, so that no crash can keep the ending and lose it. Absent if the file was removed, or never made. */
       privateFileRemovalFailure: Type.Optional(PrivateFileRemovalFailure),
     },
