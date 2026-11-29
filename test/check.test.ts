@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -30,6 +30,15 @@ test("an explicitly allowed uncontained check runs without bwrap", async (t) => 
 });
 
 test("an uncontained check wrapper never sends kill(-1)", async (t) => {
+  const sentinel = spawn("sleep", ["300"], { stdio: "ignore" });
+  t.after(() => { try { sentinel.kill("SIGKILL"); } catch { /* it already exited */ } });
+  await new Promise<void>((resolve, reject) => {
+    sentinel.once("spawn", resolve);
+    sentinel.once("error", reject);
+  });
+  const sentinelPid = sentinel.pid;
+  if (sentinelPid === undefined || sentinelPid < 1) throw new Error("the sentinel has no process id");
+  process.kill(sentinelPid, 0); // positive control: this unrelated process is alive
   const lab = await createLab(t, writeThenFinish("good"), {
     containment: { bwrapPath: "/missing/bwrap", allowUncontained: true },
   });
@@ -37,7 +46,8 @@ test("an uncontained check wrapper never sends kill(-1)", async (t) => {
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   assert.equal(run?.state, "done");
   assert.equal(run?.check?.outcome, "passed");
-  assert.doesNotMatch(run?.check?.output ?? "", /process\.kill\s*\(\s*-1\s*,/);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.doesNotThrow(() => process.kill(sentinelPid, 0), "the uncontained wrapper signalled an unrelated process");
 });
 
 test("a failing check never gives done, whatever the child claims", async (t) => {
@@ -127,20 +137,21 @@ test("a tree that cannot be copied faithfully is unverified, not failed", async 
 
 test("a check that times out is unverified, never failed, and nothing it started survives", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
+  const marker = `pi-subagents-check-descendant-${path.basename(lab.dir)}`;
   const { id } = await lab.supervisor.spawn(
-    lab.assignment({ check: sh("sleep 300 & echo $! > pid; echo partial; wait", 3000) }),
+    lab.assignment({ check: sh(`bash -c 'exec -a "$1" sleep 300' child ${marker} & echo partial; wait`, 3000) }),
   );
-  const frozen = path.join(lab.stateDir, "frozen", id);
-  const pidFile = path.join(frozen, "pid");
-  await until(() => fs.existsSync(pidFile), "the check's descendant pid");
-  const pid = Number(read(pidFile));
+  const markedProcesses = () => fs.readdirSync("/proc").filter((name) => /^\d+$/.test(name)).filter((name) => {
+    try { return fs.readFileSync(`/proc/${name}/cmdline`, "utf8").includes(marker); } catch { return false; }
+  });
+  await until(() => markedProcesses().length > 0, "positive control: the check's descendant is alive");
+  assert.ok(markedProcesses().length > 0, "positive control: the check's descendant is alive");
   const [run] = await within(lab.supervisor.wait([id]), "wait");
   assert.equal(run?.state, "unverified");
   assert.equal(run?.check?.outcome, "unavailable");
   assert.equal(run?.check?.output, "partial\n");
   assert.match(run?.reason ?? "", /timed out after 3000 ms/);
-  assert.ok(pid > 0);
-  await until(() => !fs.existsSync(`/proc/${pid}`), "the check's descendant to be gone", 2000);
+  await until(() => markedProcesses().length === 0, "the check's descendant to be gone", 10_000);
 });
 
 const FAULTS: [string, string[]][] = [

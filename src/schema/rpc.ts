@@ -40,9 +40,15 @@ export const ToolExecutionStarted = Type.Object({
   type: Type.Literal("tool_execution_start"),
   toolCallId: Type.String(),
   toolName: Type.String(),
+  args: Type.Unknown(),
 });
 export const ToolExecutionEnded = Type.Object({
   type: Type.Literal("tool_execution_end"),
   toolCallId: Type.String(),
   toolName: Type.String(),
+  result: Type.Unknown(),
+  isError: Type.Boolean(),
+});
+export const ToolExecutionUpdate = Type.Object({
+  type: Type.Literal("tool_execution_update"), toolCallId: Type.String(), toolName: Type.String(),
 });

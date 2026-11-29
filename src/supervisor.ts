@@ -20,7 +20,7 @@ import { createPrivateFiles } from "./adapters/private-files/private-files.ts";
 import { identifyProcess } from "./adapters/process-identity/identify-process.ts";
 import { startProcess } from "./adapters/process/start-process.ts";
 import { admitAssignment, problemWithAgents } from "./features/admission/admit-assignment.ts";
-import { createJudge } from "./features/checks/create-judge.ts";
+import { createJudge, DEFAULT_TIMEOUT_MS } from "./features/checks/create-judge.ts";
 import { startRunDeadlines, type DeadlineLimits } from "./features/deadlines/run-deadlines.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
@@ -40,7 +40,7 @@ export type { RunSnapshot } from "./schema/run-snapshot.ts";
 
 export interface Supervisor {
   /** Resolves once the run is durably accepted, long before it ends. Rejects if the assignment is refused. */
-  spawn(assignment: Assignment): Promise<{ id: RunId; reused: boolean }>;
+  spawn(assignment: Assignment, options?: { force?: boolean }): Promise<{ id: RunId; reused: boolean }>;
   /** Resolves when all have ended, or at `timeoutMs` with what is known. Rejects when `signal` aborts. */
   wait(ids: readonly RunId[], options?: { signal?: AbortSignal; timeoutMs?: number }): Promise<RunSnapshot[]>;
   check(id: RunId): RunSnapshot;
@@ -71,6 +71,18 @@ export interface SupervisorOptions {
 function checkOf(assignment: Assignment): Check {
   if (!assignment.check) throw new Error("no check to run");
   return assignment.check;
+}
+
+function liveKey(assignment: Assignment): string {
+  const check = assignment.check;
+  return JSON.stringify([
+    assignment.agent, assignment.task, assignment.root, assignment.scope ?? ["."],
+    check === undefined ? null : [check.command, check.timeoutMs ?? null], assignment.limits?.wallMs ?? null,
+  ]);
+}
+
+function resultKey(assignment: Assignment, agent: AgentType): string {
+  return JSON.stringify([liveKey(assignment), agent.model, [...agent.tools].sort()]);
 }
 
 export async function createSupervisor(options: SupervisorOptions): Promise<Supervisor> {
@@ -111,6 +123,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const runs = new Map<RunId, DrivenRun>();
   /** Runs that have not ended, including those not yet accepted. */
   const active = new Set<DrivenRun>();
+  const liveAssignments = new Map<string, Promise<RunId>>();
+  const completed = new Map<string, { id: RunId; tree: string }[]>();
   const listeners = new Set<(snapshot: RunSnapshot) => void>();
   let closing: Promise<void> | null = null;
 
@@ -147,7 +161,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     };
     return driveRun({
       id, assignment, agent, journal, announce, redact,
-      startChild: async () => {
+      startChild: async (onActivity, onProgress, onLoopStop) => {
         scope = await captureScope(root, path.join(scopeDir, `${id}-baseline`));
         return startWithPrivateFile(privateFile, JSON.stringify(config), (written) => {
           const extra = readExtraEnvironment();
@@ -167,6 +181,9 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
               }
             },
             startProcess,
+            onActivity,
+            onProgress,
+            onLoopStop,
             ...(assignment.limits?.requests === undefined ? {} : { requestLimit: hardRequestLimit(assignment.limits.requests) }),
           });
         });
@@ -198,36 +215,62 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   }
 
   return {
-    async spawn(given) {
-      const admission = await admitAssignment(given, options.agents, resolveDirectory, compareToState);
-      if (closing) throw new Error("the supervisor is closed");
-      if (admission.kind === "refused") throw new Error(admission.reason);
-      const id = Value.Parse(RunId, randomUUID());
-      if (!bwrap.available && !options.containment?.allowUncontained) {
-        await journal.append({ type: "containment_refused", run: id, reason: bwrap.reason });
-        throw new Error(bwrap.reason);
-      }
-      if (!bwrap.available) {
-        await journal.append({ type: "uncontained_allowed", run: id, reason: bwrap.reason });
-      }
-      let rootDirectoryFd: number | undefined;
-      if (bwrap.available) {
-        try {
-          rootDirectoryFd = fs.openSync(admission.root.path, fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW);
-        } catch (error) {
-          throw new Error(`the accepted root could not be opened: ${String(error)}`);
+    async spawn(given, { force = false } = {}) {
+      const offered = structuredClone(given);
+      const key = liveKey(offered);
+      const existing = liveAssignments.get(key);
+      if (existing && !force) return { id: await existing, reused: true };
+      let reusedFinished = false;
+      const pending = Promise.resolve().then(async () => {
+        const admission = await admitAssignment(offered, options.agents, resolveDirectory, compareToState);
+        if (closing) throw new Error("the supervisor is closed");
+        if (admission.kind === "refused") throw new Error(admission.reason);
+        const fingerprint = resultKey(admission.assignment, admission.agent);
+        if (!force && admission.assignment.check) {
+          const deadline = AbortSignal.timeout(admission.assignment.check.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+          const currentTree = await trees.identify(admission.root, deadline).catch(() => null);
+          const previous = currentTree === null ? undefined : completed.get(fingerprint)?.find((item) => item.tree === currentTree);
+          if (previous) {
+            reusedFinished = true;
+            if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
+            return previous.id;
+          }
         }
-      }
-      const run = begin(id, admission.assignment, admission.agent, admission.root, rootDirectoryFd);
-      active.add(run);
-      const forget = () => {
-        active.delete(run);
-        if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd);
-      };
-      run.ended.then(forget, forget);
-      await run.accepted;
-      runs.set(id, run);
-      return { id, reused: false };
+        const id = Value.Parse(RunId, randomUUID());
+        if (!bwrap.available && !options.containment?.allowUncontained) {
+          await journal.append({ type: "containment_refused", run: id, reason: bwrap.reason });
+          throw new Error(bwrap.reason);
+        }
+        if (!bwrap.available) await journal.append({ type: "uncontained_allowed", run: id, reason: bwrap.reason });
+        let rootDirectoryFd: number | undefined;
+        if (bwrap.available) {
+          try { rootDirectoryFd = fs.openSync(admission.root.path, fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW); }
+          catch (error) { throw new Error(`the accepted root could not be opened: ${String(error)}`); }
+        }
+        let run: DrivenRun;
+        try { run = begin(id, admission.assignment, admission.agent, admission.root, rootDirectoryFd); }
+        catch (error) { if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd); throw error; }
+        active.add(run);
+        const forget = () => {
+          active.delete(run);
+          if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd);
+          if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
+        };
+        run.ended.then(forget, forget);
+        run.ended.then(() => {
+          const snapshot = run.snapshot();
+          if (snapshot.state !== "done" || snapshot.check?.outcome !== "passed") return;
+          const results = completed.get(fingerprint) ?? [];
+          if (!results.some((item) => item.id === id)) results.push({ id, tree: snapshot.check.tree });
+          completed.set(fingerprint, results);
+        }, () => {});
+        await run.accepted;
+        runs.set(id, run);
+        return id;
+      });
+      liveAssignments.set(key, pending);
+      try { return { id: await pending, reused: reusedFinished }; }
+      catch (error) { if (liveAssignments.get(key) === pending) liveAssignments.delete(key); throw error; }
     },
     async wait(ids, { signal, timeoutMs } = {}) {
       if (timeoutMs !== undefined && !Value.Check(WaitTimeout, timeoutMs)) throw new Error(`timeoutMs ${timeoutMs} is not a delay a timer holds`);

@@ -123,6 +123,17 @@ test("three malformed tool-argument retries fail without a request budget", asyn
   assert.equal(lab.provider.requests.length, 3);
 });
 
+test("three malformed tool calls in one message fail immediately", async (t) => {
+  const lab = await createLab(t, ({ n }) => n === 0
+    ? { rawCalls: [["finish", "{"], ["finish", "["], ["finish", "null"]] }
+    : { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("true") }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "failed");
+  assert.match(run?.reason ?? "", /three consecutive malformed tool arguments/);
+  assert.equal(lab.provider.requests.length, 1);
+});
+
 test("a truncated provider stream ends failed after pi's retries", async (t) => {
   const lab = await createLab(t, () => ({ truncated: true }));
   const { id } = await lab.supervisor.spawn(lab.assignment());
@@ -320,6 +331,17 @@ test("a forced blocked claim with a failing check ends without another challenge
   assert.equal(run?.state, "blocked");
   assert.equal(run?.claim?.status, "blocked");
   assert.equal(run?.check?.outcome, "failed");
+  assert.equal(lab.provider.requests.length, 4);
+});
+
+test("a forced blocked claim without a check ends without a challenge", async (t) => {
+  const lab = await createLab(t, ({ n }) => n < 3
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : { calls: [["finish", { status: "blocked", summary: "no access", evidence: "tried" }]] });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ limits: { requests: 2 } }));
+  const [run] = await within(lab.supervisor.wait([id]), "wait");
+  assert.equal(run?.state, "blocked");
+  assert.equal(run?.claim?.status, "blocked");
   assert.equal(lab.provider.requests.length, 4);
 });
 

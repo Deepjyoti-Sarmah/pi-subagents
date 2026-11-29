@@ -4,15 +4,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
+import { createHash } from "node:crypto";
 import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
 import type { ChildActivity } from "../../ports/child-process.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
 import { Claim } from "../../schema/claim.ts";
 import type { ProcessIdentity } from "../../schema/run-facts.ts";
+import { canonical, emptyLoopHistory, observeTool } from "../../schema/tool-loops.ts";
 import { createRecordReader } from "./read-records.ts";
 import {
   AgentSettled, AssistantMessageEnded, AssistantMessageUpdate, CommandRefused,
-  CompactionEnded, FinishAccepted, FinishToolCall, ToolExecutionEnded, ToolExecutionStarted,
+  CompactionEnded, FinishAccepted, FinishToolCall, ToolExecutionEnded, ToolExecutionStarted, ToolExecutionUpdate,
 } from "../../schema/rpc.ts";
 import { CHILD_CONFIG_ENV, PrivateFile } from "../../schema/child-config.ts";
 
@@ -45,6 +47,9 @@ export async function startChild(options: {
   identify(pid: number): Promise<ProcessIdentity>;
   rootProblem(): Promise<string | null>;
   startProcess: StartProcess;
+  onActivity(): void;
+  onProgress(): void;
+  onLoopStop(reason: string): void;
   requestLimit?: number;
 }): Promise<StartOutcome> {
   let gone = false;
@@ -55,6 +60,9 @@ export async function startChild(options: {
   let progress = nothingYet();
   let onActivity: (activity: ChildActivity) => void = () => {};
   const afterExit = Promise.withResolvers<PromptOutcome>();
+  const startedCalls = new Map<string, { tool: string; args: unknown }>();
+  let loopHistory = emptyLoopHistory;
+  let loopStopped = false;
   let stderr = "";
   let excess: string | null = null;
   let requests = 0;
@@ -66,13 +74,31 @@ export async function startChild(options: {
   };
   const onRecord = (record: unknown) => {
     if (Value.Check(AssistantMessageUpdate, record)) onActivity("activity");
-    if (Value.Check(ToolExecutionStarted, record)) onActivity({ type: "tool_started", toolCallId: record.toolCallId });
-    if (Value.Check(ToolExecutionEnded, record)) onActivity({ type: "tool_finished", toolCallId: record.toolCallId });
+    if (Value.Check(ToolExecutionStarted, record)) {
+      onActivity({ type: "tool_started", toolCallId: record.toolCallId });
+      options.onActivity();
+      startedCalls.set(record.toolCallId, { tool: record.toolName, args: record.args });
+      if (startedCalls.size > 64) {
+        const oldest = startedCalls.keys().next().value;
+        if (oldest !== undefined) startedCalls.delete(oldest);
+      }
+    }
+    if (Value.Check(ToolExecutionUpdate, record)) options.onActivity();
+    if (Value.Check(ToolExecutionEnded, record)) {
+      onActivity({ type: "tool_finished", toolCallId: record.toolCallId });
+      if (record.toolName !== "finish") {
+        options.onActivity();
+        const call = startedCalls.get(record.toolCallId);
+        startedCalls.delete(record.toolCallId);
+        if (call && call.tool === record.toolName) recordObservation(call.tool, call.args, [record.result, record.isError], record.isError);
+      }
+    }
     if (Value.Check(CompactionEnded, record) && !record.aborted && record.errorMessage) {
       progress.stopReason = "error";
       progress.errorMessage = record.errorMessage;
     }
     if (Value.Check(FinishAccepted, record)) {
+      options.onActivity();
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
       if (progress.claim !== null) abort();
@@ -127,6 +153,23 @@ export async function startChild(options: {
       settlePrompt(progress);
     }
   };
+
+  function recordObservation(tool: string, args: unknown, result: unknown, isError: boolean): void {
+    const key = createHash("sha256").update(canonical([tool, args, result, isError])).digest("hex");
+    const decision = observeTool(loopHistory, key, !isError && (tool === "write" || tool === "edit"));
+    loopHistory = decision.history;
+    if (decision.progress) options.onProgress();
+    // The repeat-3/5 warning is steered by the child extension: pi takes steering in-process before the next
+    // request, and anything written to its stdin after tool_execution_end arrives too late.
+    if (decision.stop !== null && !loopStopped) {
+      loopStopped = true;
+      abort();
+      kill();
+      options.onLoopStop(decision.stop === "repeat"
+        ? "the child repeated the same completed tool call eight times"
+        : "the child entered an A-B-A-B tool-call cycle");
+    }
+  }
   const decoder = new TextDecoder();
   const privatePath = privateFilePath(options.env);
   const privateMount = privatePath === null ? null : {
@@ -245,3 +288,12 @@ function isRegularFile(file: string): boolean {
 }
 
 const nothingYet = (): Settled => ({ kind: "settled", claim: null, stopReason: null, errorMessage: null });
+
+function isToolExecutionEnd(value: unknown): value is { type: "tool_execution_end"; toolCallId: string; toolName: string; result: unknown; isError: boolean } {
+  return typeof value === "object" && value !== null && "type" in value && value.type === "tool_execution_end"
+    && "toolCallId" in value && typeof value.toolCallId === "string"
+    && "toolName" in value && typeof value.toolName === "string"
+    && "result" in value && "isError" in value && typeof value.isError === "boolean";
+}
+
+

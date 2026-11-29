@@ -74,7 +74,7 @@ test("the journal is LF-only JSON lines with contiguous sequence numbers, each c
 
 test("records of runs that begin at the same time are written one after the other", async (t) => {
   const lab = await createLab(t, () => ({ hang: true }), { pi: ["/nonexistent/pi"] });
-  const spawned = await Promise.all(Array.from({ length: 20 }, () => lab.supervisor.spawn(lab.assignment())));
+  const spawned = await Promise.all(Array.from({ length: 20 }, (_, i) => lab.supervisor.spawn(lab.assignment({ task: `run ${i}` }))));
   await within(lab.supervisor.wait(spawned.map(({ id }) => id)), "wait");
   const raw = chained(read(journalFile(lab.stateDir)));
   const types = raw.map((line) => parseLine(line).type).reduce<Record<string, number>>((count, type) => {

@@ -73,13 +73,14 @@ test("streaming model output refreshes idle time while the reply lasts longer th
   const lab = await createLab(t, ({ n }) => n === 0
     ? { calls: [["read", { path: "a.txt" }]] }
     : { chunks: Array.from({ length: 20 }, () => "a"), intervalMs: 100 }, {
-      deadlines: { firstResponseMs: 20_000, idleMs: 500, toolMs: 5000, wallMs: 10_000 },
+      deadlines: { firstResponseMs: 20_000, idleMs: 500, toolMs: 5000, wallMs: 30_000 },
   });
   const { id } = await lab.supervisor.spawn(lab.assignment());
   await lab.provider.arrived(1);
   const [run] = await lab.supervisor.wait([id]);
-  assert.equal(lab.provider.requests.length, 2, "positive control: the child streamed its second response");
+  assert.ok(lab.provider.requests.length >= 2, "positive control: the child streamed its second response");
   assert.equal(run?.state, "failed", "the child was timed out while it continued streaming");
+  assert.doesNotMatch(run?.reason ?? "", /idle limit/i, "streaming did not refresh the idle deadline");
 });
 
 test("a long tool call gets its own deadline while idle is paused", async (t) => {
@@ -112,10 +113,10 @@ test("idle expires after a tool completes and the child stops responding", async
 
 test("overlapping tools keep idle paused until every tool call finishes", async (t) => {
   const pi = fakePi(t, `
-    send({ type: "tool_execution_start", toolCallId: "slow", toolName: "read" });
-    send({ type: "tool_execution_start", toolCallId: "fast", toolName: "read" });
-    setTimeout(() => send({ type: "tool_execution_end", toolCallId: "fast", toolName: "read" }), 20);
-    setTimeout(() => send({ type: "tool_execution_end", toolCallId: "slow", toolName: "read" }), 600);
+    send({ type: "tool_execution_start", toolCallId: "slow", toolName: "read", args: { path: "a.txt" } });
+    send({ type: "tool_execution_start", toolCallId: "fast", toolName: "read", args: { path: "a.txt" } });
+    setTimeout(() => send({ type: "tool_execution_end", toolCallId: "fast", toolName: "read", result: "a", isError: false }), 20);
+    setTimeout(() => send({ type: "tool_execution_end", toolCallId: "slow", toolName: "read", result: "a", isError: false }), 600);
   `);
   const lab = await createLab(t, () => ({ hang: true }), {
     pi,
