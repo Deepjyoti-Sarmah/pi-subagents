@@ -26,7 +26,7 @@ interface ExtensionAPI {
   on(event: "agent_before_settle", handler: (event: { entries: unknown[] }, context: ExtensionContext) => Promise<{ entries?: unknown[]; continue?: boolean } | void>): void;
   on(event: "agent_start", handler: (event: unknown, context: ExtensionContext) => Promise<void> | void): void;
   on(event: "agent_settled", handler: (event: unknown, context: ExtensionContext) => Promise<void> | void): void;
-  on(event: "tool_execution_end", handler: (event: { toolName: string; result: { content?: { type: string; text?: string }[] } }, context: ExtensionContext) => Promise<void> | void): void;
+  on(event: "tool_execution_end", handler: (event: { toolName: string; result: { details?: unknown } }, context: ExtensionContext) => Promise<void> | void): void;
   registerTool<T extends TSchema>(tool: {
     name: string;
     label: string;
@@ -105,6 +105,12 @@ function response(text: string, details: unknown = {}, usage?: Usage): { content
   return { content: [{ type: "text", text }], details, ...(usage === undefined ? {} : { usage }) };
 }
 
+/** The ids subagents_wait returned as fresh results, read from its structured details rather than its text. */
+function collectedIds(details: unknown): string[] {
+  if (typeof details !== "object" || details === null || !("resultIds" in details) || !Array.isArray(details.resultIds)) return [];
+  return details.resultIds.filter((id): id is string => typeof id === "string");
+}
+
 async function readConfig(context: ExtensionContext): Promise<Config> {
   const agentDir = process.env.PI_CODING_AGENT_DIR ?? path.join(os.homedir(), ".pi", "agent");
   const userPath = path.join(agentDir, "subagents.json");
@@ -140,7 +146,8 @@ async function restoreDeliveryState(stateDir: string): Promise<Static<typeof Del
     throw error;
   });
   if (saved === "") return { delivered: [], uncertain: [], automaticTurns: 0, capNotified: [] };
-  return Value.Parse(DeliveryFile, JSON.parse(saved));
+  const savedData: unknown = JSON.parse(saved);
+  return Value.Parse(DeliveryFile, savedData);
 }
 
 function persistDeliveryState(current: SessionRuntime): Promise<void> {
@@ -292,12 +299,7 @@ export default function (pi: ExtensionAPI): void {
   pi.on("tool_execution_end", async (event, context) => {
     if (event.toolName !== "subagents_wait") return;
     const current = runtime(context);
-    for (const part of event.result.content ?? []) {
-      if (part.type !== "text" || part.text === undefined) continue;
-      for (const match of part.text.matchAll(/"id":"([0-9a-f-]{36})"/g)) {
-        if (match[1] !== undefined) { current.delivered.add(match[1]); current.uncertain.delete(match[1]); }
-      }
-    }
+    for (const id of collectedIds(event.result.details)) { current.delivered.add(id); current.uncertain.delete(id); }
     await persistDeliveryState(current);
   });
 

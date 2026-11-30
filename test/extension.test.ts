@@ -479,6 +479,54 @@ test("user default checks apply while untrusted project check configuration is i
   assert.ok(provider.requests.flatMap((request) => request.messages).some((message) => message.text.includes("named check userquick")));
 });
 
+test("a trusted project's agents, checks and default check override the user's", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-trust-"));
+  const agentDir = path.join(dir, "agent");
+  const root = path.join(dir, "root");
+  const projectConfigDir = path.join(dir, ".pi");
+  fs.mkdirSync(agentDir);
+  fs.mkdirSync(root);
+  fs.mkdirSync(projectConfigDir);
+  fs.writeFileSync(path.join(root, "a.txt"), "old");
+  const provider = await startFakeProvider((request) => {
+    if (request.tools.includes("finish")) return { calls: [["finish", { status: "done", summary: "finished", evidence: "none" }]] };
+    const text = request.messages.map((message) => message.text).join("\n");
+    if (request.tools.includes("subagents_spawn") && !text.includes("Accepted ")) {
+      return { calls: [["subagents_spawn", { agent: "writer", task: "use project check", root }]] };
+    }
+    return { text: "done" };
+  });
+  fs.writeFileSync(path.join(agentDir, "models.json"), JSON.stringify({ providers: {
+    fake: { baseUrl: provider.baseUrl, apiKey: "x", api: "openai-completions", models: [{ id: "fake" }] },
+  } }));
+  fs.writeFileSync(path.join(agentDir, "subagents.json"), JSON.stringify({
+    agents: { writer: { model: "missing/model", tools: ["read"] } },
+    checks: { userquick: { command: ["sh", "-c", "exit 1"] } }, defaultCheck: "userquick",
+  }));
+  fs.writeFileSync(path.join(projectConfigDir, "subagents.json"), JSON.stringify({
+    agents: { writer: { model: "fake/fake", tools: ["read", "write"] } },
+    checks: { projectquick: { command: ["sh", "-c", "exit 0"] } }, defaultCheck: "projectquick",
+  }));
+  const child = spawn(process.execPath, [PI_CLI, "--mode", "rpc", "--no-session", "--approve", "--provider", "fake", "--model", "fake", "--extension", SOURCE], {
+    cwd: dir,
+    env: { ...process.env, HOME: dir, PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_TELEMETRY: "0" },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  child.stdout.resume();
+  child.stderr.resume();
+  t.after(async () => {
+    child.stdin.end();
+    if (child.exitCode === null) await beforeDeadline(once(child, "exit"), () => new Error("pi shutdown deadline"), 5_000).catch(() => {});
+    if (child.exitCode === null && child.pid !== undefined) child.kill("SIGKILL");
+    await provider.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  child.stdin.write(`${JSON.stringify({ id: "trusted", type: "prompt", message: "spawn with defaults" })}\n`);
+  const delivery = await until(() => provider.requests.find((request) => request.messages.some((message) => message.text.includes("Subagent results (stable delivery ids)"))), "completed child result", 20_000);
+  assert.ok(delivery.messages.some((message) => message.text.includes('"state":"done"')));
+  assert.ok(provider.requests.flatMap((request) => request.messages).some((message) => message.text.includes("named check projectquick")));
+});
+
 test("collected result ids survive reload and uncertain delivery resends the same id as a duplicate", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-reload-"));
   const agentDir = path.join(dir, "agent");
