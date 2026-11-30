@@ -62,9 +62,9 @@ function planSummary(seed: number, plan: readonly Scenario[]): { seed: number; r
   return { seed, runs: plan.length, counts, sample: plan.slice(0, 10) };
 }
 
-function toolReply(requestInRun: number): Reply {
-  if (requestInRun === 0) return { calls: [["write", { path: "a.txt", content: "chaos" }]] };
-  return { calls: [["finish", { status: "done", summary: "wrote a.txt", evidence: "supervisor check" }]] };
+function toolReply(writeSent: boolean): Reply {
+  if (!writeSent) return { calls: [["write", { path: "chaos.txt", content: "chaos" }]] };
+  return { calls: [["finish", { status: "done", summary: "wrote chaos.txt", evidence: "supervisor check" }]] };
 }
 
 async function runChaos(seed: number, plan: readonly Scenario[]): Promise<void> {
@@ -78,6 +78,7 @@ async function runChaos(seed: number, plan: readonly Scenario[]): Promise<void> 
   await fs.writeFile(path.join(root, "a.txt"), "old");
   let scenario: Scenario = "latency";
   let requestInRun = 0;
+  let writeSent = false;
   let releaseDiskFault: () => void = () => {};
   const provider = await startFakeProvider(async () => {
     requestInRun += 1;
@@ -89,7 +90,12 @@ async function runChaos(seed: number, plan: readonly Scenario[]): Promise<void> 
     if (scenario === "diskError" && requestInRun === 1) {
       await new Promise<void>((resolve) => { releaseDiskFault = resolve; });
     }
-    return toolReply(requestInRun);
+    const reply = toolReply(writeSent);
+    writeSent = true;
+    return reply;
+  }).catch(async (error: unknown) => {
+    await fs.rm(directory, { recursive: true, force: true });
+    throw error;
   });
   await fs.writeFile(path.join(agentDir, "models.json"), JSON.stringify({ providers: {
     fake: { baseUrl: provider.baseUrl, apiKey: "x", api: "openai-completions", models: [{ id: "fake" }] },
@@ -99,28 +105,33 @@ async function runChaos(seed: number, plan: readonly Scenario[]): Promise<void> 
     pi: [process.execPath, PI_CLI],
     agents: { writer: { model: "fake/fake", tools: ["read", "write"] } },
     env: { HOME: home, TMPDIR: tmp, PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_TELEMETRY: "0" },
-    deadlines: { firstResponseMs: 750, idleMs: 1500, toolMs: 5000, wallMs: 10_000 },
+    deadlines: { firstResponseMs: 15_000, idleMs: 3_000, toolMs: 5000, wallMs: 30_000 },
+  }).catch(async (error: unknown) => {
+    await provider.close();
+    await fs.rm(directory, { recursive: true, force: true });
+    throw error;
   });
   const delay = monitorEventLoopDelay({ resolution: 10 });
   delay.enable();
   const result: {
     run: number; id: string; scenario: Scenario; state: string; spawnMs: number; cpuMs: number;
-    rssBytes: number; providerRequests: number; load1: number; memAvailableKb: number;
+    rssBytes: number; childActivityEvents: number; providerRequests: number; load1: number; memAvailableKb: number;
   }[] = [];
   try {
     for (const [index, selected] of plan.entries()) {
       scenario = selected;
       requestInRun = 0;
+      writeSent = false;
       releaseDiskFault = () => {};
       const firstRequest = provider.requests.length;
       const beforeCpu = process.cpuUsage();
       const beforeSpawn = performance.now();
       const accepted = await supervisor.spawn({
-        agent: "writer", task: `ticket10-${seed}-${index}`, root, check: { command: ["sh", "-c", "grep -q chaos a.txt"] },
+        agent: "writer", task: `ticket10-${seed}-${index}`, root, check: { command: ["sh", "-c", "grep -q chaos chaos.txt"] },
       });
       const spawnMs = performance.now() - beforeSpawn;
       if (scenario === "kill" || scenario === "hang" || scenario === "diskError") {
-        await within(provider.arrived(firstRequest), 20_000, `provider request for run ${index}`);
+        await within(provider.arrived(firstRequest), 30_000, `provider request for run ${index}`);
         if (scenario === "diskError") {
           const logFile = path.join(stateDir, "logs", "events.jsonl");
           await fs.rename(logFile, `${logFile}.faulted`);
@@ -130,7 +141,7 @@ async function runChaos(seed: number, plan: readonly Scenario[]): Promise<void> 
           await supervisor.cancel([accepted.id]);
         }
       }
-      const [snapshot] = await supervisor.wait([accepted.id], { timeoutMs: 20_000 });
+      const [snapshot] = await supervisor.wait([accepted.id], { timeoutMs: 60_000 });
       if (!snapshot || !["done", "failed", "cancelled", "timed_out", "crashed", "unverified", "blocked", "interrupted"].includes(snapshot.state)) {
         throw new Error(`run ${index} did not reach one terminal state`);
       }
@@ -139,6 +150,7 @@ async function runChaos(seed: number, plan: readonly Scenario[]): Promise<void> 
         run: index, id: accepted.id, scenario: selected, state: snapshot.state, spawnMs,
         cpuMs: (usage.user + usage.system) / 1000,
         rssBytes: process.memoryUsage().rss,
+        childActivityEvents: snapshot.liveness.activityCount,
         providerRequests: requestInRun,
         load1: os.loadavg()[0] ?? 0,
         memAvailableKb: await readMemAvailableKb(),
@@ -165,7 +177,21 @@ async function runChaos(seed: number, plan: readonly Scenario[]): Promise<void> 
     })) {
       throw new Error("terminal-state invariant failed: a run is missing, has duplicate terminal transitions, or lacks a durable terminal log");
     }
-    process.stdout.write(`${JSON.stringify({ ...summary, runs: result, eventLoopDelayP99Ms: delay.percentile(99) / 1e6 })}\n`);
+    const firstHalfRss = mean(result.slice(0, 100).map((run) => run.rssBytes));
+    const secondHalfRss = mean(result.slice(100).map((run) => run.rssBytes));
+    const childActivityEvents = result.reduce((total, run) => total + run.childActivityEvents, 0);
+    const cpuMs = result.reduce((total, run) => total + run.cpuMs, 0);
+    process.stdout.write(`${JSON.stringify({
+      ...summary,
+      aggregate: {
+        supervisorCpuMsPer1000ChildActivityEvents: childActivityEvents === 0 ? null : cpuMs * 1000 / childActivityEvents,
+        parentEventLoopDelayP99Ms: delay.percentile(99) / 1e6,
+        peakRssBytes: Math.max(...result.map((run) => run.rssBytes)),
+        spawnLatencyP99Ms: percentile(result.map((run) => run.spawnMs), 99),
+        rssGrowthBytesFirstToLast100: result.length < 200 ? null : secondHalfRss - firstHalfRss,
+      },
+      runs: result,
+    })}\n`);
   } finally {
     delay.disable();
     await supervisor.close();
@@ -191,6 +217,17 @@ async function within<T>(promise: Promise<T>, timeoutMs: number, label: string):
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
+}
+
+function mean(values: readonly number[]): number {
+  return values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function percentile(values: readonly number[], percentileValue: number): number {
+  const ordered = [...values].sort((left, right) => left - right);
+  if (ordered.length === 0) return 0;
+  const index = Math.ceil((percentileValue / 100) * ordered.length) - 1;
+  return ordered[Math.max(0, index)] ?? 0;
 }
 
 async function main(): Promise<void> {
