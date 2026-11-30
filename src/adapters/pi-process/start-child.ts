@@ -50,14 +50,14 @@ export async function startChild(options: {
   startProcess: StartProcess;
   onActivity(): void;
   onProgress(): void;
+  onDenial(): void;
   onLoopStop(reason: string): void;
-  requestLimit?: number;
 }): Promise<StartOutcome> {
   let gone = false;
   let kill = () => {};
   let abort = () => {};
   let pending: ((outcome: PromptOutcome) => void) | null = null;
-  let reportRequestEnded: (hasClaim: boolean) => void = () => {};
+  let reportRequestEnded: (hasClaim: boolean) => boolean = () => false;
   let progress = nothingYet();
   let onActivity: (activity: ChildActivity) => void = () => {};
   const afterExit = Promise.withResolvers<PromptOutcome>();
@@ -66,9 +66,7 @@ export async function startChild(options: {
   let loopStopped = false;
   let stderr = "";
   let excess: string | null = null;
-  let requests = 0;
   let malformedArgumentsInARow = 0;
-  let pendingHardLimitRequest = false;
   let childUsage: Usage | undefined;
   const settlePrompt = (outcome: PromptOutcome) => {
     pending?.(outcome);
@@ -104,12 +102,7 @@ export async function startChild(options: {
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
       if (progress.claim !== null) abort();
-      if (pendingHardLimitRequest) {
-        reportRequestEnded(progress.claim !== null);
-        pendingHardLimitRequest = false;
-      }
     } else if (Value.Check(AssistantMessageEnded, record)) {
-      requests += 1;
       if (record.message.usage !== undefined) childUsage = addUsage(childUsage, record.message.usage);
       if (childUsage !== undefined) progress.usage = structuredClone(childUsage);
       progress.stopReason = record.message.stopReason;
@@ -120,26 +113,14 @@ export async function startChild(options: {
         return;
       }
       const validFinish = (record.message.content ?? []).some((part) => Value.Check(FinishToolCall, part));
-      const atHardLimit = options.requestLimit !== undefined && requests === options.requestLimit;
-      const pastHardLimit = options.requestLimit !== undefined && requests > options.requestLimit;
-      if (pastHardLimit) {
-        if (pendingHardLimitRequest) {
-          reportRequestEnded(false);
-          pendingHardLimitRequest = false;
-        } else {
-          reportRequestEnded(false);
-        }
-        kill();
-        return;
-      }
-      if (atHardLimit && validFinish && progress.claim === null) pendingHardLimitRequest = true;
-      else reportRequestEnded(progress.claim !== null);
-      if (atHardLimit && !validFinish && progress.claim === null) {
+      // The supervisor's verdict is synchronous so no further request reaches the provider.
+      if (reportRequestEnded(progress.claim !== null || validFinish)) {
         kill();
         return;
       }
       const malformedCount = (record.message.content ?? []).filter((part) => Value.Check(MalformedToolCall, part)).length;
       malformedArgumentsInARow = malformedCount === 0 ? 0 : malformedArgumentsInARow + malformedCount;
+      if (malformedCount > 0) progress.retries = (progress.retries ?? 0) + malformedCount;
       if (malformedArgumentsInARow >= 3) {
         progress.stopReason = "error";
         progress.errorMessage = "three consecutive malformed tool arguments";
@@ -150,15 +131,12 @@ export async function startChild(options: {
     } else if (Value.Check(CommandRefused, record)) {
       settlePrompt({ kind: "refused", reason: `pi refused the prompt: ${record.error ?? "no reason given"}` });
     } else if (Value.Check(AgentSettled, record)) {
-      if (pendingHardLimitRequest) {
-        reportRequestEnded(progress.claim !== null);
-        pendingHardLimitRequest = false;
-      }
       settlePrompt(progress);
     }
   };
 
   function recordObservation(tool: string, args: unknown, result: unknown, isError: boolean): void {
+    if (isError) options.onDenial();
     const key = createHash("sha256").update(canonical([tool, args, result, isError])).digest("hex");
     const decision = observeTool(loopHistory, key, !isError && (tool === "write" || tool === "edit"));
     loopHistory = decision.history;
@@ -257,7 +235,6 @@ export async function startChild(options: {
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
         onActivity = activity;
-        pendingHardLimitRequest = false;
         reportRequestEnded = requestEnded;
         pending = resolve;
         pi.write(JSON.stringify({ id: "prompt", type: "prompt", message }) + "\n");
@@ -291,7 +268,7 @@ function isRegularFile(file: string): boolean {
   }
 }
 
-const nothingYet = (): Settled => ({ kind: "settled", claim: null, stopReason: null, errorMessage: null });
+const nothingYet = (): Settled => ({ kind: "settled", claim: null, stopReason: null, errorMessage: null, retries: 0 });
 
 function isToolExecutionEnd(value: unknown): value is { type: "tool_execution_end"; toolCallId: string; toolName: string; result: unknown; isError: boolean } {
   return typeof value === "object" && value !== null && "type" in value && value.type === "tool_execution_end"

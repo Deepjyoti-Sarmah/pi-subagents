@@ -1,0 +1,1 @@
+{"seed":10,"runs":200,"counts":{"latency":29,"rate429":29,"server500":29,"cutStream":29,"kill":28,"hang":28,"diskError":28},"sample":["server500","latency","cutStream","cutStream","kill","hang","kill","cutStream","server500","server500"]}

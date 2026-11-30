@@ -27,6 +27,24 @@ export type RunState =
   | { phase: "stopping"; from: "starting" | "running" | "judging"; findings: Findings; ending: Ending }
   | { phase: "ended"; findings: Findings; ending: Ending; removal: FileRemoval };
 
+/** Whether the request numbered `requests` (counting from 1) ends the run for its budget. */
+export function requestBudgetExhausted(requests: number, hasClaim: boolean, requestBudget?: number): boolean {
+  return requestBudget !== undefined && requests >= hardRequestLimit(requestBudget) && !hasClaim;
+}
+
+export type PromptKind = "first" | "check-blocked-challenge" | "check-repair" | "claim-challenge" | "continue";
+
+export function promptKind(state: RunState): PromptKind {
+  if (state.phase !== "running") return "first";
+  if (state.reminders === 0 && state.repairs === 0 && state.challenges === 0) return "first";
+  if (state.findings.known === "check") {
+    if (state.findings.claim.status === "blocked" && state.challengePrompt) return "check-blocked-challenge";
+    return state.findings.claim.status === "done" ? "check-repair" : "continue";
+  }
+  if (state.findings.known === "claim" && state.challengePrompt) return "claim-challenge";
+  return "continue";
+}
+
 export type RunEvent =
   | { type: "clock_jump"; suspendedMs: number }
   | { type: "child_started"; process: ProcessIdentity }
@@ -145,9 +163,8 @@ function fromRunning(event: LifecycleEvent, hasCheck: boolean, running: Extract<
   switch (event.type) {
     case "request_ended": {
       const requests = running.requests + 1;
-      const hardLimit = requestBudget === undefined ? undefined : hardRequestLimit(requestBudget);
       const forcedFinish = running.forcedFinish || requestBudget !== undefined && requests >= finishRequestAt(requestBudget);
-      if (hardLimit !== undefined && requests >= hardLimit && !event.hasClaim) {
+      if (requestBudgetExhausted(requests, event.hasClaim, requestBudget)) {
         return stopping("running", running.findings, { state: "failed", reason: `the request budget of ${requestBudget} was exhausted` });
       }
       return { kind: "moved", state: { ...running, requests, forcedFinish }, fact: null, effects: [] };

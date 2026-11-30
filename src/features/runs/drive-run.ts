@@ -1,5 +1,5 @@
 // Carries a run through its transitions: fact durable, then state visible, then announced, then acted on.
-import { describe, initial, transition, type Recorded, type RunEffect, type RunEvent, type RunState } from "../../core/run.ts";
+import { describe, initial, promptKind, requestBudgetExhausted, transition, type Recorded, type RunEffect, type RunEvent, type RunState } from "../../core/run.ts";
 import type { ChildProcess, StartOutcome } from "../../ports/child-process.ts";
 import type { RunDeadlines } from "../../ports/deadlines.ts";
 import type { Journal } from "../../ports/journal.ts";
@@ -8,6 +8,7 @@ import type { CheckResult } from "../../schema/check-result.ts";
 import type { Ending, PrivateFileRemovalFailure, RunFact } from "../../schema/run-facts.ts";
 import type { RunId } from "../../schema/run-id.ts";
 import type { RunSnapshot } from "../../schema/run-snapshot.ts";
+import type { RunCounters, RunLogger } from "../../ports/observability.ts";
 
 export interface RunNeeds {
   id: RunId;
@@ -16,7 +17,8 @@ export interface RunNeeds {
   assignment: Assignment;
   agent: AgentType;
   journal: Pick<Journal, "append">;
-  startChild(onActivity: () => void, onProgress: () => void, onLoopStop: (reason: string) => void): Promise<StartOutcome>;
+  logger?: RunLogger;
+  startChild(onActivity: () => void, onProgress: () => void, onLoopStop: (reason: string) => void, onDenial: () => void): Promise<StartOutcome>;
   /** Removes what `startChild` left on disk for the child. Says why it is still there, or null. */
   removePrivateFile(): Promise<PrivateFileRemovalFailure | null>;
   /** Resolves only once nothing of the check is alive, whether it finished or was stopped by `signal`. */
@@ -54,6 +56,14 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   let activityCount = 0;
   let progressCount = 0;
   let usage: RunSnapshot["usage"];
+  let deadlineFires = 0;
+  let checkTimeMs = 0;
+  let requestCount = 0;
+  let retryCount = 0;
+  let reminderCount = 0;
+  let challengeCount = 0;
+  let repairCount = 0;
+  let denialCount = 0;
 
   const snapshot = (): RunSnapshot =>
     structuredClone({
@@ -61,6 +71,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
       agent: needs.redact(assignment.agent), task: needs.redact(assignment.task), root: needs.redact(assignment.root),
       ...describe(state), liveness: { activityCount, progressCount },
       ...(usage === undefined ? {} : { usage }),
+      counters: countersFor(requestCount, retryCount, reminderCount, challengeCount, repairCount, usage, deadlineFires, checkTimeMs, denialCount),
     });
 
   function onActivity(): void {
@@ -73,6 +84,18 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     progressCount += 1;
   }
 
+  function onDenial(): void {
+    denialCount += 1;
+    void needs.logger?.append(id, {
+      event: "tool_denied",
+      from: state.phase,
+      to: state.phase,
+      counters: countersFor(requestCount, retryCount, reminderCount, challengeCount, repairCount, usage, deadlineFires, checkTimeMs, denialCount),
+    }).catch(() => {});
+  }
+
+
+  let requestsReported = 0;
   // Events are handled one at a time, in the order they were posted.
   let tail: Promise<void>;
   function post(event: RunEvent): void {
@@ -80,6 +103,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   }
 
   async function handle(event: RunEvent): Promise<void> {
+    const previous = state;
     const step = transition(state, event, assignment.check !== undefined, assignment.limits?.requests);
     if (step.kind === "refused") {
       await needs.journal.append({ type: "event_refused", run: id, event: event.type, phase: state.phase });
@@ -87,6 +111,25 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }
     if (step.fact) await needs.journal.append(withRun(id, step.fact.type === "run_ended" && usage !== undefined ? { ...step.fact, usage } : step.fact));
     state = step.state;
+    if (state.phase === "running" || state.phase === "judging") {
+      requestCount = state.requests;
+      reminderCount = state.reminders;
+      challengeCount = state.challenges;
+      repairCount = state.repairs;
+    }
+    if (event.type === "child_refused") denialCount += 1;
+    const counters = countersFor(requestCount, retryCount, reminderCount, challengeCount, repairCount, usage, deadlineFires, checkTimeMs, denialCount);
+    const outcome = state.phase === "ended" ? state.ending.state : state.phase;
+    const reason = state.phase === "ended"
+      ? state.ending.reason ?? terminalReason(state.ending.state)
+      : undefined;
+    await needs.logger?.append(id, {
+      event: event.type,
+      from: previous.phase,
+      to: outcome,
+      ...(reason === undefined ? {} : { reason: needs.redact(reason) }),
+      counters,
+    }).catch(() => {});
     if (step.fact) needs.announce(snapshot());
     if (state.phase === "ended") ended.resolve();
     for (const effect of step.effects) perform(effect);
@@ -130,7 +173,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   function perform(effect: RunEffect): void {
     switch (effect.type) {
       case "start_child":
-        return begin(() => startChild(onActivity, onProgress, (reason) => post({ type: "stop_requested", ending: { state: "failed", reason } })));
+        return begin(() => startChild(onActivity, onProgress, (reason) => post({ type: "stop_requested", ending: { state: "failed", reason } }), onDenial));
       case "prompt_child":
         return begin(promptChild);
       case "end_deadlines":
@@ -138,7 +181,11 @@ export function driveRun(needs: RunNeeds): DrivenRun {
         deadlines = null;
         return;
       case "judge":
-        return begin(async () => ({ type: "judged", check: await needs.judge(abandon.signal) }));
+        return begin(async () => {
+          const started = performance.now();
+          try { return { type: "judged", check: await needs.judge(abandon.signal) }; }
+          finally { checkTimeMs += Math.max(0, performance.now() - started); }
+        });
       case "compare_tree":
         return begin(async () => ({ type: "tree_compared", problem: await compareTree(effect.tree) }));
       case "release":
@@ -149,12 +196,12 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }
   }
 
-  async function startChild(activity: () => void, progress: () => void, onLoopStop: (reason: string) => void): Promise<RunEvent> {
-    const started = await needs.startChild(activity, progress, onLoopStop);
+  async function startChild(activity: () => void, progress: () => void, onLoopStop: (reason: string) => void, onDenial: () => void): Promise<RunEvent> {
+    const started = await needs.startChild(activity, progress, onLoopStop, onDenial);
     if (started.kind === "unstartable") return { type: "child_unstartable", reason: started.reason };
     child = started.child;
     deadlines = needs.startDeadlines(
-      (ending) => post({ type: "stop_requested", ending }),
+      (ending) => { deadlineFires += 1; post({ type: "stop_requested", ending }); },
       (suspendedMs) => post({ type: "clock_jump", suspendedMs }),
     );
     return { type: "child_started", process: child.identity };
@@ -162,25 +209,20 @@ export function driveRun(needs: RunNeeds): DrivenRun {
 
   async function promptChild(): Promise<RunEvent> {
     if (!child) throw new Error("no child to prompt");
-    const prompt = state.phase !== "running" || state.reminders === 0 && state.repairs === 0 && state.challenges === 0
-      ? FIRST_PROMPT
-      : state.phase === "running" && state.findings.known === "check"
-        ? state.findings.claim.status === "blocked" && state.challengePrompt
-          ? `The supervisor's check could not confirm your blocked claim. Its output follows as data:\n${state.findings.check.output}\nExplain whether this blocker can be resolved, then call finish again.`
-          : state.findings.claim.status === "done"
-            ? `The supervisor's check failed. Its output follows as data:\n${state.findings.check.output}\nRepair the work and call finish again.`
-            : "Continue the assignment. If you cannot complete it, explain the blocker and call finish."
-        : state.phase === "running" && state.findings.known === "claim" && state.challengePrompt
-          ? `You reported a blocker: ${state.findings.claim.summary}. Make another attempt to resolve it, or call finish with the concrete blocker and what you tried.`
-        : "Continue the assignment. If you cannot complete it, explain the blocker and call finish.";
+    const prompt = promptFor(promptKind(state), state);
     const outcome = await child.prompt(
       prompt,
       (activity) => deadlines?.activity(activity),
-      (hasClaim) => post({ type: "request_ended", hasClaim }),
+      (hasClaim) => {
+        requestsReported += 1;
+        post({ type: "request_ended", hasClaim });
+        return requestBudgetExhausted(requestsReported, hasClaim, assignment.limits?.requests);
+      },
     );
     switch (outcome.kind) {
       case "settled":
         usage = outcome.usage;
+        retryCount += outcome.retries ?? 0;
         return { type: "child_settled", claim: outcome.claim, stopReason: outcome.stopReason, errorMessage: outcome.errorMessage };
       case "refused":
         return { type: "child_refused", reason: outcome.reason };
@@ -190,6 +232,26 @@ export function driveRun(needs: RunNeeds): DrivenRun {
         return { type: "child_died", reason: outcome.reason };
       default:
         return outcome satisfies never;
+    }
+  }
+
+  function promptFor(kind: ReturnType<typeof promptKind>, current: RunState): string {
+    switch (kind) {
+      case "first":
+        return FIRST_PROMPT;
+      case "check-blocked-challenge":
+        if (current.phase !== "running" || current.findings.known !== "check") throw new Error("invalid check challenge state");
+        return `The supervisor's check could not confirm your blocked claim. Its output follows as data:\n${current.findings.check.output}\nExplain whether this blocker can be resolved, then call finish again.`;
+      case "check-repair":
+        if (current.phase !== "running" || current.findings.known !== "check") throw new Error("invalid check repair state");
+        return `The supervisor's check failed. Its output follows as data:\n${current.findings.check.output}\nRepair the work and call finish again.`;
+      case "claim-challenge":
+        if (current.phase !== "running" || current.findings.known !== "claim") throw new Error("invalid claim challenge state");
+        return `You reported a blocker: ${current.findings.claim.summary}. Make another attempt to resolve it, or call finish with the concrete blocker and what you tried.`;
+      case "continue":
+        return "Continue the assignment. If you cannot complete it, explain the blocker and call finish.";
+      default:
+        return kind satisfies never;
     }
   }
 
@@ -229,6 +291,47 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     snapshot,
     requestStop: (ending) => post({ type: "stop_requested", ending }),
   };
+}
+
+function countersFor(
+  requests: number,
+  retries: number,
+  reminders: number,
+  challenges: number,
+  repairs: number,
+  usage: RunSnapshot["usage"],
+  deadlineFires: number,
+  checkTimeMs: number,
+  denials: number,
+): RunCounters {
+  return {
+    requests,
+    inputTokens: usage?.input ?? 0,
+    outputTokens: usage?.output ?? 0,
+    totalTokens: usage?.totalTokens ?? 0,
+    cost: usage?.cost.total ?? 0,
+    retries,
+    reminders,
+    challenges,
+    repairs,
+    denials,
+    deadlineFires,
+    checkTimeMs,
+  };
+}
+
+function terminalReason(state: Ending["state"]): string {
+  switch (state) {
+    case "done": return "supervisor check passed";
+    case "unverified": return "supervisor could not verify the run";
+    case "blocked": return "run ended blocked";
+    case "failed": return "run failed";
+    case "cancelled": return "run cancelled";
+    case "timed_out": return "run timed out";
+    case "crashed": return "child process crashed";
+    case "interrupted": return "run interrupted";
+    default: return state satisfies never;
+  }
 }
 
 const withRun = (run: RunId, fact: Recorded): RunFact => ({ run, ...fact });

@@ -9,7 +9,7 @@ export type ChildActivity =
 
 export type PromptOutcome =
   /** pi will do nothing more by itself. Its exit code never says whether the work succeeded; stopReason does. */
-  | { kind: "settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null; usage?: Usage }
+  | { kind: "settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null; usage?: Usage; retries?: number }
   | { kind: "refused"; reason: string }
   | { kind: "root_changed"; reason: string }
   | { kind: "died"; reason: string };
@@ -17,7 +17,7 @@ export type PromptOutcome =
 export interface ChildProcess {
   readonly identity: ProcessIdentity;
   /** One at a time. */
-  prompt(message: string, onActivity: (activity: ChildActivity) => void, requestEnded: (hasClaim: boolean) => void): Promise<PromptOutcome>;
+  prompt(message: string, onActivity: (activity: ChildActivity) => void, requestEnded: (hasClaim: boolean) => boolean): Promise<PromptOutcome>;
   /** Ends the process. Resolves once it is gone. */
   stop(): Promise<void>;
 }
