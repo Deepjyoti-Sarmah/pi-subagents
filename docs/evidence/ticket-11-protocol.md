@@ -1,0 +1,32 @@
+# Ticket 11 live-trial protocol (preregistered)
+
+Status: fixed for preparation; no live trial has run. The owner has not authorized provider calls.
+
+## Arms and assignment
+
+- **solo:** a parent pi session completes the assigned task without spawning supervised children.
+- **children:** the same parent receives the same task and may delegate subtasks to supervised children; child results return through the normal supervisor interface.
+- Use 40 paired task blocks. Each block has one solo and one children run on the same frozen task, starting tree, model, model settings, tool policy, and check. Randomize order within each pair with a recorded seed. Do not reuse a session or mutable workspace between runs.
+- Keep task selection, assignment wording, checks, model identifier, settings, seed, and run order in the raw record before the first live run. Exclude no task based on its outcome.
+- The parent peak-context measure is the maximum input-token count observed for any parent model request in a run. Child request tokens are excluded from this measure and included in total tokens. Ticket 09's event stream is the planned source. Until 09 merges, the collector must provide the same per-request observations through an adapter; a missing peak is retained as an invalid row with a reason.
+
+## Grading
+
+The independent completion grader compares the final frozen tree with the prewritten task acceptance result. `groundTruthComplete` is true only if the supervisor-owned acceptance check passes and scope/integrity checks pass. A false done is a run claimed `done` whose independent ground truth is incomplete. Blocked, failed, timed out, crashed, cancelled, missing-metric, and otherwise invalid runs remain in raw JSONL with their invalidation reason; invalid runs are excluded only from metric denominators.
+
+Before any trial, exercise both positive and negative controls for the completion and false-done graders. The harness's fake-provider dry run exercises both sides. These controls validate grader wiring, not model behavior or the quality of a live acceptance check.
+
+## Fixed analysis and decision rules
+
+- Report means and 95% intervals by arm for parent peak input tokens, total tokens, elapsed wall time, completion rate, and false-done rate. Report paired children-minus-solo differences for context and completion. The harness uses deterministic 4,000-draw paired bootstrap percentile intervals (seeded by metric); for binary rates it will report Wilson 95% intervals.
+- **H1 passes** when mean paired parent peak context falls by at least 20% in the children arm and the 95% interval for paired children-minus-solo context is entirely below zero.
+- **Safety passes** when the children arm's false-done Wilson upper 95% bound is at most 10%.
+- **Completion non-inferiority passes** when the lower 95% paired interval for children-minus-solo completion is above -10 percentage points.
+- Tokens and elapsed time are reported as costs, not pass gates in this ticket. Report the raw rows and intervals even if a gate fails or the trial is inconclusive. No post-hoc exclusions, threshold changes, optional stopping, or replacement of failed attempts.
+- The trial is inconclusive if fewer than 40 valid pairs remain, a required grader control fails, ticket 09's parent metric cannot be collected consistently, or any decision rule is not met. Preserve all attempts and reasons.
+
+## Safety and stop conditions
+
+The live collector must operate only on disposable copies and must hash each source repository before and after the run. A mismatch invalidates the trial and stops further runs. This preparation's dry run creates and hashes only a fake repository copy in a temporary directory; it does not open an original repository. Never install anything into `~/.pi`.
+
+No real model or provider call is permitted until the owner explicitly says go. This document fixes the protocol; it is not authorization to run it.
