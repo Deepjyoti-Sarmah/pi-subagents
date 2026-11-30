@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { startFakeProvider, type ProviderRequest, type Reply } from "./support/fake-provider.ts";
+
+const root = path.resolve(import.meta.dirname, "..");
+const entry = path.join(root, "tools/live-trial.ts");
+
+async function run(args: string[]): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  const child = spawn(process.execPath, [entry, ...args], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+  let stdout = "";
+  let stderr = "";
+  child.stdout.on("data", (d: Buffer) => { stdout += d.toString(); });
+  child.stderr.on("data", (d: Buffer) => { stderr += d.toString(); });
+  const status = await new Promise<number | null>((resolve) => child.on("exit", (code) => resolve(code)));
+  return { status, stdout, stderr };
+}
+
+function objects(file: string): Record<string, unknown>[] {
+  return fs.readFileSync(file, "utf8").trim().split("\n").map((line): Record<string, unknown> => {
+    const value: unknown = JSON.parse(line);
+    assert.ok(typeof value === "object" && value !== null && !Array.isArray(value));
+    return { ...value };
+  });
+}
+
+function hasToolResult(request: ProviderRequest): boolean {
+  return request.messages.some((message) => message.role === "tool");
+}
+
+/** Block "good" edits a.txt as asked; block "stray" also writes b.txt, which is outside its allowed paths. */
+function script(request: ProviderRequest): Reply {
+  if (hasToolResult(request)) return { text: "finished the edit\nDONE" };
+  const task = request.messages.find((message) => message.role === "user")?.text ?? "";
+  const calls: [string, unknown][] = [["write", { path: "a.txt", content: "new\n" }]];
+  if (task.includes("stray")) calls.push(["write", { path: "b.txt", content: "extra\n" }]);
+  return { calls, tokens: 1200 + request.n };
+}
+
+function setup(t: { after(fn: () => void | Promise<void>): void }, baseUrl: string, provider: string) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "pi-live-trial-drive-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const source = path.join(directory, "source");
+  fs.mkdirSync(source);
+  fs.writeFileSync(path.join(source, "a.txt"), "old\n");
+  const template = path.join(directory, "agent-template");
+  fs.mkdirSync(template);
+  fs.writeFileSync(path.join(template, "models.json"), JSON.stringify({ providers: {
+    fake: { baseUrl, apiKey: "x", api: "openai-completions", models: [{ id: "fake" }] },
+  } }));
+  const config = path.join(directory, "trial.json");
+  const check = ["sh", "-c", "grep -qx new a.txt"];
+  fs.writeFileSync(config, JSON.stringify({
+    seed: 7, provider, model: "fake", agentTemplate: template, timeoutMs: 60_000,
+    subagents: { agents: { writer: { model: "fake/fake", tools: ["read", "write"] } } },
+    blocks: [
+      { blockId: "good", source, task: "Change a.txt to say new.", check, allowedPaths: ["a.txt"] },
+      { blockId: "stray", source, task: "stray: change a.txt to say new.", check, allowedPaths: ["a.txt"] },
+    ],
+  }));
+  return { directory, source, config, output: path.join(directory, "raw.jsonl"), work: path.join(directory, "work") };
+}
+
+test("drive runs each block in both arms on copies and collects one row per run", async (t) => {
+  const provider = await startFakeProvider(script);
+  t.after(() => provider.close());
+  const s = setup(t, provider.baseUrl, "fake");
+  const result = await run(["drive", "--config", s.config, "--output", s.output, "--work", s.work]);
+  assert.equal(result.status, 0, result.stderr);
+
+  assert.equal(fs.readFileSync(path.join(s.source, "a.txt"), "utf8"), "old\n");
+  assert.equal(fs.existsSync(path.join(s.source, "b.txt")), false);
+
+  const rows = objects(s.output);
+  assert.deepEqual(rows.map((row) => `${row.blockId}/${row.arm}`).sort(), ["good/children", "good/solo", "stray/children", "stray/solo"]);
+  for (const row of rows) {
+    assert.equal(row.valid, true, JSON.stringify(row));
+    assert.equal(typeof row.parentPeakTokens, "number");
+    assert.equal(row.claimedDone, true);
+    assert.equal(row.terminalState, "done");
+    assert.equal(row.groundTruthComplete, row.blockId === "good", JSON.stringify(row));
+  }
+
+  const record = objects(path.join(s.work, "trial-record.jsonl"));
+  const header = record[0];
+  assert.equal(header?.seed, 7);
+  const orders = record.filter((item) => item.kind === "block");
+  assert.equal(orders.length, 2);
+  for (const order of orders) {
+    const arms: unknown = order.order;
+    assert.ok(Array.isArray(arms));
+    assert.deepEqual(arms.map(String).sort(), ["children", "solo"]);
+    assert.equal(order.sourceHashBefore, order.sourceHashAfter);
+  }
+
+  const first = provider.requests.filter((request) => !hasToolResult(request));
+  assert.equal(first.length, 4);
+  assert.equal(first.filter((request) => request.tools.includes("subagents_spawn")).length, 2);
+});
+
+test("drive refuses a non-fake provider unless the live run is confirmed", async (t) => {
+  const provider = await startFakeProvider(script);
+  t.after(() => provider.close());
+  const s = setup(t, provider.baseUrl, "anthropic");
+  const result = await run(["drive", "--config", s.config, "--output", s.output, "--work", s.work]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /live trial needs --confirm-live/);
+  assert.equal(provider.requests.length, 0);
+  assert.equal(fs.existsSync(s.output), false);
+});
