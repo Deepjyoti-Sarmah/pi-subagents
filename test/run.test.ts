@@ -73,6 +73,37 @@ test("a checked assignment reuses its result while the checked tree is unchanged
   await within(lab.supervisor.wait([changedLimits.id]), "wait after limit change");
 });
 
+test("a checked result is not reused when any limit or the minimum test count differs", async (t) => {
+  const lab = await createLab(t, writeThenFinish());
+  const check = { command: ["true"] };
+  const first = await lab.supervisor.spawn(lab.assignment({ check }));
+  await within(lab.supervisor.wait([first.id]), "first");
+  const variants = [
+    { limits: { requests: 7 } }, { limits: { idleMs: 30_000 } }, { limits: { toolMs: 30_000 } },
+    { limits: { firstResponseMs: 30_000 } }, { check: { ...check, minTests: 0 } },
+  ];
+  for (const extra of variants) {
+    const next = await lab.supervisor.spawn(lab.assignment({ check, ...extra }));
+    assert.equal(next.reused, false, `reused despite ${JSON.stringify(extra)}`);
+    await within(lab.supervisor.wait([next.id]), `wait ${JSON.stringify(extra)}`);
+  }
+});
+
+test("concurrent live assignments that name the same root another way reuse one run", async (t) => {
+  const hold = gate();
+  const lab = await createLab(t, async (request) => {
+    await hold.opened;
+    return writeThenFinish()(request);
+  });
+  const [first, second] = await Promise.all([
+    lab.supervisor.spawn(lab.assignment()),
+    lab.supervisor.spawn(lab.assignment({ root: `${lab.root}/./` })),
+  ]);
+  hold.open();
+  await within(lab.supervisor.wait([first.id, second.id]), "wait");
+  assert.equal(second.id, first.id);
+});
+
 test("a failed checked assignment is not reused as a result", async (t) => {
   const lab = await createLab(t, writeThenFinish());
   const assignment = lab.assignment({ check: { command: ["false"] } });

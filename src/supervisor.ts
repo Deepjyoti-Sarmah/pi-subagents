@@ -183,12 +183,16 @@ function checkOf(assignment: Assignment): Check {
   return assignment.check;
 }
 
+/** Every field that can change what a run does or how it is judged; the root is normalised so one tree has one key. */
 function liveKey(assignment: Assignment): string {
-  const check = assignment.check;
   return JSON.stringify([
-    assignment.agent, assignment.task, assignment.root, assignment.scope ?? ["."],
-    check === undefined ? null : [check.command, check.timeoutMs ?? null], assignment.limits?.wallMs ?? null,
+    assignment.agent, assignment.task, path.resolve(assignment.root), assignment.scope ?? ["."],
+    sortedEntries(assignment.check), sortedEntries(assignment.limits),
   ]);
+}
+
+function sortedEntries(value: Readonly<Record<string, unknown>> | undefined): [string, unknown][] | null {
+  return value === undefined ? null : Object.entries(value).filter(([, item]) => item !== undefined).sort(([a], [b]) => a.localeCompare(b));
 }
 
 function resultKey(assignment: Assignment, agent: AgentType): string {
