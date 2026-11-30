@@ -20,6 +20,9 @@ interface RawRow {
   groundTruthComplete: boolean;
   valid: boolean;
   invalidReason?: string;
+  parentTokens?: number | null;
+  childTokens?: number | null;
+  childRuns?: number;
 }
 interface Interval { estimate: number | null; lower95: number | null; upper95: number | null; n: number }
 
@@ -312,6 +315,120 @@ function analyze(input: string, output: string): void {
   console.log(JSON.stringify({ mode: "analysis", rawRows: rows.length, retainedRows: rows.length, controlsPassed, summary: summary(rows) }));
 }
 
+/** Protocol measure: input tokens of one parent request, counting cached input (input + cacheRead + cacheWrite); output excluded. */
+function contextTokens(usage: Record<string, unknown>): number | null {
+  const parts = [usage.input, usage.cacheRead, usage.cacheWrite];
+  let sum = 0;
+  for (const value of parts) {
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
+    sum += value;
+  }
+  return sum > 0 ? sum : null;
+}
+
+interface ParentMetrics { peak: number | null; total: number | null; elapsedMs: number | null }
+
+/** Reads a parent pi session file. Errored, aborted and zero-usage requests are skipped, as pi skips them. */
+function parentMetrics(sessionFile: string): ParentMetrics {
+  let peak: number | null = null;
+  let total: number | null = null;
+  let first: number | null = null;
+  let last: number | null = null;
+  for (const line of fs.readFileSync(sessionFile, "utf8").split("\n")) {
+    if (line.length === 0) continue;
+    const entry: unknown = JSON.parse(line);
+    if (!isRecord(entry) || entry.type !== "message" || !isRecord(entry.message)) continue;
+    const at = typeof entry.timestamp === "string" ? Date.parse(entry.timestamp) : Number.NaN;
+    if (Number.isFinite(at)) {
+      first = first === null ? at : Math.min(first, at);
+      last = last === null ? at : Math.max(last, at);
+    }
+    const message = entry.message;
+    if (message.role !== "assistant" || message.stopReason === "error" || message.stopReason === "aborted" || !isRecord(message.usage)) continue;
+    const tokens = contextTokens(message.usage);
+    if (tokens === null) continue;
+    peak = peak === null ? tokens : Math.max(peak, tokens);
+    total = (total ?? 0) + tokens;
+  }
+  return { peak, total, elapsedMs: first === null || last === null ? null : last - first };
+}
+
+function parseLogLine(line: string): unknown {
+  try {
+    const value: unknown = JSON.parse(line);
+    return value;
+  } catch {
+    return undefined;
+  }
+}
+
+interface ChildMetrics { runs: number; tokens: number; gap: boolean }
+
+/** Sums each child run's latest counters from ticket 09's supervisor log, including rotated files. */
+function childMetrics(stateDir: string | undefined): ChildMetrics {
+  if (stateDir === undefined) return { runs: 0, tokens: 0, gap: false };
+  const directory = path.join(stateDir, "logs");
+  if (!fs.existsSync(directory)) return { runs: 0, tokens: 0, gap: false };
+  const names = fs.readdirSync(directory).filter((name) => /^events\.jsonl(?:\.\d+)?$/.test(name));
+  let gap = names.some((name) => name !== "events.jsonl");
+  const latest = new Map<string, { seq: number; tokens: number }>();
+  for (const name of names) {
+    for (const line of fs.readFileSync(path.join(directory, name), "utf8").split("\n")) {
+      if (line.length === 0) continue;
+      const record = parseLogLine(line);
+      if (record === undefined) { gap = true; continue; }
+      if (!isRecord(record) || typeof record.run !== "string" || typeof record.seq !== "number") { gap = true; continue; }
+      if (record.historyGap === true) gap = true;
+      const counters = record.counters;
+      if (!isRecord(counters) || typeof counters.totalTokens !== "number") continue;
+      const seen = latest.get(record.run);
+      if (seen === undefined || record.seq > seen.seq) latest.set(record.run, { seq: record.seq, tokens: counters.totalTokens });
+    }
+  }
+  let tokens = 0;
+  for (const value of latest.values()) tokens += value.tokens;
+  return { runs: latest.size, tokens, gap };
+}
+
+function collect(specFile: string, output: string): void {
+  const spec: unknown = JSON.parse(fs.readFileSync(specFile, "utf8"));
+  require(isRecord(spec), "spec must be an object");
+  const sessionFile = spec.sessionFile;
+  const stateDir = spec.stateDir;
+  require(typeof sessionFile === "string" && sessionFile.length > 0, "sessionFile is required");
+  require(stateDir === undefined || typeof stateDir === "string", "stateDir must be a string");
+  const parent = parentMetrics(sessionFile);
+  const children = childMetrics(stateDir);
+  const reasons: string[] = [];
+  if (parent.peak === null) reasons.push("parent session has no request with usage");
+  if (children.gap) reasons.push("child observability log has a history gap");
+  if (spec.arm === "solo" && children.runs > 0) reasons.push(`solo arm spawned ${children.runs} child run(s)`);
+  if (spec.valid === false) reasons.push(typeof spec.invalidReason === "string" ? spec.invalidReason : "");
+  const row = parseRow(JSON.stringify({
+    runId: spec.runId, blockId: spec.blockId, arm: spec.arm, terminalState: spec.terminalState,
+    ...(spec.failureReason === undefined ? {} : { failureReason: spec.failureReason }),
+    parentPeakTokens: parent.peak,
+    totalTokens: parent.total === null || children.gap ? null : parent.total + children.tokens,
+    elapsedMs: parent.elapsedMs,
+    claimedDone: spec.claimedDone, groundTruthComplete: spec.groundTruthComplete,
+    valid: reasons.length === 0,
+    ...(reasons.length === 0 ? {} : { invalidReason: reasons.join("; ") }),
+  }));
+  const existing = fs.existsSync(output) ? readRows(output) : [];
+  require(!existing.some((item) => item.runId === row.runId), `duplicate runId: ${row.runId}`);
+  const full: RawRow = {
+    runId: row.runId, blockId: row.blockId, arm: row.arm, terminalState: row.terminalState,
+    ...(row.failureReason === undefined ? {} : { failureReason: row.failureReason }),
+    parentPeakTokens: row.parentPeakTokens, parentTokens: parent.total,
+    childTokens: children.gap ? null : children.tokens, childRuns: children.runs,
+    totalTokens: row.totalTokens, elapsedMs: row.elapsedMs,
+    claimedDone: row.claimedDone, groundTruthComplete: row.groundTruthComplete, valid: row.valid,
+    ...(row.invalidReason === undefined ? {} : { invalidReason: row.invalidReason }),
+  };
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  fs.appendFileSync(output, `${JSON.stringify(full)}\n`, { mode: 0o600 });
+}
+
 function argument(name: string): string {
   const index = process.argv.indexOf(name);
   const value = index < 0 ? undefined : process.argv[index + 1];
@@ -322,8 +439,9 @@ function argument(name: string): string {
 try {
   const mode = process.argv[2];
   if (mode === "dry-run") await dryRun(path.resolve(argument("--output")));
+  else if (mode === "collect") collect(path.resolve(argument("--spec")), path.resolve(argument("--output")));
   else if (mode === "analyze") analyze(path.resolve(argument("--input")), path.resolve(argument("--output")));
-  else throw new Error("usage: node tools/live-trial.ts dry-run --output <new.jsonl> | analyze --input <raw.jsonl> --output <retained.jsonl>");
+  else throw new Error("usage: node tools/live-trial.ts dry-run --output <new.jsonl> | collect --spec <run.json> --output <raw.jsonl> | analyze --input <raw.jsonl> --output <retained.jsonl>");
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
