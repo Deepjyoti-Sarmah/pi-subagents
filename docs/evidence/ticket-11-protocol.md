@@ -44,3 +44,12 @@ No real model or provider call is permitted until the owner explicitly says go. 
 - **groundTruthComplete:** the block's check command exits 0 in the run's copy, and no file outside the block's `allowedPaths` changed.
 - **Records:** each source is hashed before and after its block, and a mismatch stops the trial. Seed, order and hashes are written to `<work>/trial-record.jsonl`. Every run directory keeps the pi output, the session, the check output and the scope result.
 - **Live guard:** a provider other than `fake` is refused unless `--confirm-live` is passed. That flag is used only after the owner's go.
+
+## Block corpus
+
+`docs/evidence/ticket-11-blocks/blocks.json` defines 40 blocks across four small fixture projects (textkit t01–t10, numbers n01–n10, collections c01–c10, dates d01–d10). Each project is plain ESM JavaScript with no dependencies. Each block asks for two stubbed functions in two files, specified by their doc comments. `allowedPaths` is exactly those two files.
+
+- `node tools/trial-blocks.ts build --spec <blocks.json> --out <new dir> --seed <n> [--provider --model --agent-template]` writes `sources/<project>/` (every function stubbed to throw "not implemented"), `checks/` (one `check.mjs` plus per-block case files, kept outside the sources) and a `trial.json` for `live-trial.ts drive`. Provider, model and agent template default to `FILL_IN` and must be set before a run.
+- `node tools/trial-blocks.ts controls --spec <blocks.json>` proves that every check fails on the pristine source, and passes with the committed reference implementation overlaid. It also proves that the reference changes only `allowedPaths`.
+
+Limits: these are fixtures, not original repositories, which stay off-limits until the owner's go. The tasks are small: a single agent can finish each one within a modest context. They therefore test the measurement pipeline and false-DONE grading more than whether delegation helps on large tasks.
