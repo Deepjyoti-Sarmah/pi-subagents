@@ -1,5 +1,5 @@
 // Carries a run through its transitions: fact durable, then state visible, then announced, then acted on.
-import { describe, initial, transition, type Recorded, type RunEffect, type RunEvent, type RunState } from "../../core/run.ts";
+import { describe, initial, promptKind, requestBudgetExhausted, transition, type Recorded, type RunEffect, type RunEvent, type RunState } from "../../core/run.ts";
 import type { ChildProcess, StartOutcome } from "../../ports/child-process.ts";
 import type { RunDeadlines } from "../../ports/deadlines.ts";
 import type { Journal } from "../../ports/journal.ts";
@@ -94,6 +94,8 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }).catch(() => {});
   }
 
+
+  let requestsReported = 0;
   // Events are handled one at a time, in the order they were posted.
   let tail: Promise<void>;
   function post(event: RunEvent): void {
@@ -207,21 +209,15 @@ export function driveRun(needs: RunNeeds): DrivenRun {
 
   async function promptChild(): Promise<RunEvent> {
     if (!child) throw new Error("no child to prompt");
-    const prompt = state.phase !== "running" || state.reminders === 0 && state.repairs === 0 && state.challenges === 0
-      ? FIRST_PROMPT
-      : state.phase === "running" && state.findings.known === "check"
-        ? state.findings.claim.status === "blocked" && state.challengePrompt
-          ? `The supervisor's check could not confirm your blocked claim. Its output follows as data:\n${state.findings.check.output}\nExplain whether this blocker can be resolved, then call finish again.`
-          : state.findings.claim.status === "done"
-            ? `The supervisor's check failed. Its output follows as data:\n${state.findings.check.output}\nRepair the work and call finish again.`
-            : "Continue the assignment. If you cannot complete it, explain the blocker and call finish."
-        : state.phase === "running" && state.findings.known === "claim" && state.challengePrompt
-          ? `You reported a blocker: ${state.findings.claim.summary}. Make another attempt to resolve it, or call finish with the concrete blocker and what you tried.`
-        : "Continue the assignment. If you cannot complete it, explain the blocker and call finish.";
+    const prompt = promptFor(promptKind(state), state);
     const outcome = await child.prompt(
       prompt,
       (activity) => deadlines?.activity(activity),
-      (hasClaim) => post({ type: "request_ended", hasClaim }),
+      (hasClaim) => {
+        requestsReported += 1;
+        post({ type: "request_ended", hasClaim });
+        return requestBudgetExhausted(requestsReported, hasClaim, assignment.limits?.requests);
+      },
     );
     switch (outcome.kind) {
       case "settled":
@@ -236,6 +232,26 @@ export function driveRun(needs: RunNeeds): DrivenRun {
         return { type: "child_died", reason: outcome.reason };
       default:
         return outcome satisfies never;
+    }
+  }
+
+  function promptFor(kind: ReturnType<typeof promptKind>, current: RunState): string {
+    switch (kind) {
+      case "first":
+        return FIRST_PROMPT;
+      case "check-blocked-challenge":
+        if (current.phase !== "running" || current.findings.known !== "check") throw new Error("invalid check challenge state");
+        return `The supervisor's check could not confirm your blocked claim. Its output follows as data:\n${current.findings.check.output}\nExplain whether this blocker can be resolved, then call finish again.`;
+      case "check-repair":
+        if (current.phase !== "running" || current.findings.known !== "check") throw new Error("invalid check repair state");
+        return `The supervisor's check failed. Its output follows as data:\n${current.findings.check.output}\nRepair the work and call finish again.`;
+      case "claim-challenge":
+        if (current.phase !== "running" || current.findings.known !== "claim") throw new Error("invalid claim challenge state");
+        return `You reported a blocker: ${current.findings.claim.summary}. Make another attempt to resolve it, or call finish with the concrete blocker and what you tried.`;
+      case "continue":
+        return "Continue the assignment. If you cannot complete it, explain the blocker and call finish.";
+      default:
+        return kind satisfies never;
     }
   }
 

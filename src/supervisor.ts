@@ -35,7 +35,6 @@ import type { RunLogger } from "./ports/observability.ts";
 import { AgentType as AgentTypeSchema, Assignment as AssignmentSchema, WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
-import { hardRequestLimit } from "./schema/request-budget.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
 import { Usage as UsageSchema } from "./schema/usage.ts";
 import { createWriterIntegrator, type WriterIntegrationCheck } from "./adapters/multi-agent/writer-integrator.ts";
@@ -447,7 +446,6 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
             onProgress,
             onDenial,
             onLoopStop,
-            ...(assignment.limits?.requests === undefined ? {} : { requestLimit: hardRequestLimit(assignment.limits.requests) }),
           });
         });
       },
