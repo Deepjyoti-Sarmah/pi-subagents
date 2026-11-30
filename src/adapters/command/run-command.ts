@@ -13,12 +13,14 @@ const checkWrapper = (contained: boolean) => [
   'const { spawn } = require("node:child_process");',
   'const { randomUUID } = require("node:crypto");',
   'const token = randomUUID();',
-  'const report = (kind, value, code) => process.stderr.write(`\\nPI_SUBAGENT_STATUS ${token} ${kind} ${value}\\n`, () => process.exit(code));',
+  // process.exit drops writes still queued to a pipe, so it waits until both streams have flushed.
+  'const flushThenExit = code => process.stdout.write("", () => process.stderr.write("", () => process.exit(code)));',
+  'const report = (kind, value, code) => process.stderr.write(`\\nPI_SUBAGENT_STATUS ${token} ${kind} ${value}\\n`, () => flushThenExit(code));',
   'const child = spawn(process.argv[1], process.argv.slice(2), { stdio: ["inherit", "pipe", "pipe"] });',
   'child.stdout.on("data", data => process.stdout.write(data));',
   'child.stderr.on("data", data => process.stderr.write(data));',
   'child.once("error", error => report("start", error.code || "UNKNOWN", 127));',
-  `child.once("exit", (code, signal) => { child.stdout.destroy(); child.stderr.destroy(); ${contained ? 'try { process.kill(-1, "SIGKILL"); } catch {} ' : ""}signal ? report("signal", signal, code ?? 1) : process.exit(code ?? 1); });`,
+  `child.once("exit", (code, signal) => { child.stdout.destroy(); child.stderr.destroy(); ${contained ? 'try { process.kill(-1, "SIGKILL"); } catch {} ' : ""}signal ? report("signal", signal, code ?? 1) : flushThenExit(code ?? 1); });`,
 ].join("\n");
 export function createRunCommand(startProcess: StartProcess, env: Readonly<Record<string, string>>, containment: BwrapCapability): RunCommand {
   return async ({ command, directory, timeoutMs, signal }) => {

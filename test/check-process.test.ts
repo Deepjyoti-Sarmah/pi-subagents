@@ -121,7 +121,7 @@ test("a character that arrives in pieces, between words on the other stream, is 
 });
 
 test("of a check's output the last 64 KiB are kept", async (t) => {
-  const { check } = await judged(await claiming(t), "head -c 1000000 /dev/zero | tr '\\\\0' x; echo; echo the end; exit 1");
+  const { check } = await judged(await claiming(t), "yes x | head -c 1000000; echo the end; exit 1");
   if (check?.outcome !== "failed") throw new Error(`the check ended ${check?.outcome}`);
   assert.match(check.output, /the end\n$/);
   assert.equal(check.output.length, 65_536, "more output was kept than is bounded");
