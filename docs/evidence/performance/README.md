@@ -1,7 +1,7 @@
 # Ticket 10 performance evidence
 
-The coordinator must run the provider-backed harness from the ticket worktree while holding the heavy-run lock and after checking both resource gates. The sandbox used for Run 2 rejects loopback binds with `EPERM`, so this directory contains no measured profiles or performance numbers yet.
+The profile summary records an exploratory profiled 200-run baseline. Its underlying JSON includes per-run load and MemAvailable samples, but lock ownership is not recorded. Treat it as profile context only; do not use its CPU, RSS or latency values as budgets.
 
-`tools/performance-chaos.ts` prints one JSON record containing the seed, scenario counts, per-run terminal states, spawn latency, supervisor CPU time, RSS, provider event count, and parent event-loop delay p99. The `--plan-only` path does not bind a socket.
+The sandbox used for Run 2 rejects loopback binds with `EPERM`, and the unprofiled `chaos-seed-10.json` is empty. The coordinator must rerun the unprofiled provider-backed harness while holding the heavy-run lock and after checking both resource gates. The command is in `REPORT.md`.
 
-Once the baseline run completes, retain the raw `.cpuprofile` and `.heapprofile` files here and add concise profile summaries and the measured budgets here. The user approves proposed budget limits after seeing those numbers. Budget tests must read all limits from one shared file.
+After that run, add proposed budgets with those measured numbers, then add one shared budget-limits file and tests that read every limit from it. The owner approves the proposed limits after review.
