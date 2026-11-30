@@ -1,5 +1,6 @@
 // Ticket 11's local analysis harness. Dry runs use only the repository's local fake provider.
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -393,6 +394,10 @@ function childMetrics(stateDir: string | undefined): ChildMetrics {
 function collect(specFile: string, output: string): void {
   const spec: unknown = JSON.parse(fs.readFileSync(specFile, "utf8"));
   require(isRecord(spec), "spec must be an object");
+  collectSpec(spec, output);
+}
+
+function collectSpec(spec: Record<string, unknown>, output: string): void {
   const sessionFile = spec.sessionFile;
   const stateDir = spec.stateDir;
   require(typeof sessionFile === "string" && sessionFile.length > 0, "sessionFile is required");
@@ -429,6 +434,157 @@ function collect(specFile: string, output: string): void {
   fs.appendFileSync(output, `${JSON.stringify(full)}\n`, { mode: 0o600 });
 }
 
+const PI_CLI = path.join(os.homedir(), ".pi/agent/install/releases/1.6.0/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js");
+const DONE_INSTRUCTION = "\n\nWhen, and only when, the task is complete, end your final message with a line that contains only DONE.";
+
+interface Block { blockId: string; source: string; task: string; check: string[]; allowedPaths: string[] }
+interface TrialConfig {
+  seed: number; provider: string; model: string; agentTemplate: string; timeoutMs: number;
+  subagents: Record<string, unknown>; piCli: string; blocks: Block[];
+}
+
+function stringList(value: unknown, name: string): string[] {
+  require(Array.isArray(value) && value.every((item) => typeof item === "string"), `${name} must be a list of strings`);
+  return value.filter((item): item is string => typeof item === "string");
+}
+
+function readConfig(file: string): TrialConfig {
+  const config: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
+  require(isRecord(config), "config must be an object");
+  const { seed, provider, model, agentTemplate, timeoutMs, subagents, piCli, blocks } = config;
+  require(typeof seed === "number" && Number.isInteger(seed), "seed must be an integer");
+  require(typeof provider === "string" && provider.length > 0, "provider is required");
+  require(typeof model === "string" && model.length > 0, "model is required");
+  require(typeof agentTemplate === "string" && fs.statSync(agentTemplate).isDirectory(), "agentTemplate must be a directory");
+  require(typeof timeoutMs === "number" && timeoutMs > 0, "timeoutMs must be positive");
+  require(isRecord(subagents), "subagents must be the children arm's subagents.json object");
+  require(piCli === undefined || typeof piCli === "string", "piCli must be a path");
+  require(Array.isArray(blocks) && blocks.length > 0, "blocks must be a non-empty list");
+  const ids = new Set<string>();
+  const parsed = blocks.map((block): Block => {
+    require(isRecord(block), "each block must be an object");
+    const { blockId, source, task } = block;
+    require(typeof blockId === "string" && /^[\w.-]+$/.test(blockId) && !ids.has(blockId), `blockId must be a unique simple name: ${String(blockId)}`);
+    ids.add(blockId);
+    require(typeof source === "string" && fs.statSync(source).isDirectory(), `${blockId}: source must be a directory`);
+    require(typeof task === "string" && task.length > 0, `${blockId}: task is required`);
+    const check = stringList(block.check, `${blockId}: check`);
+    require(check.length > 0, `${blockId}: check needs a command`);
+    return { blockId, source: path.resolve(source), task, check, allowedPaths: stringList(block.allowedPaths, `${blockId}: allowedPaths`) };
+  });
+  return { seed, provider, model, agentTemplate: path.resolve(agentTemplate), timeoutMs, subagents, piCli: piCli ?? PI_CLI, blocks: parsed };
+}
+
+/** Content hash of every file under `directory`, keyed by relative path. */
+function fileHashes(directory: string): Map<string, string> {
+  const hashes = new Map<string, string>();
+  const visit = (current: string, prefix: string) => {
+    for (const name of fs.readdirSync(current)) {
+      const file = path.join(current, name);
+      const relative = prefix === "" ? name : `${prefix}/${name}`;
+      const stat = fs.lstatSync(file);
+      if (stat.isDirectory()) visit(file, relative);
+      else hashes.set(relative, stat.isFile() ? createHash("sha256").update(fs.readFileSync(file)).digest("hex") : `special:${stat.mode}`);
+    }
+  };
+  visit(directory, "");
+  return hashes;
+}
+
+function changedPaths(before: Map<string, string>, after: Map<string, string>): string[] {
+  const names = new Set([...before.keys(), ...after.keys()]);
+  return [...names].filter((name) => before.get(name) !== after.get(name)).sort();
+}
+
+function findFiles(directory: string, match: (name: string) => boolean): string[] {
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory, { recursive: true, encoding: "utf8" }).filter(match).map((name) => path.join(directory, name)).sort();
+}
+
+/** The last line of the parent's final assistant text, which the task asks to be DONE. */
+function claimsDone(sessionFile: string): boolean {
+  let last = "";
+  for (const line of fs.readFileSync(sessionFile, "utf8").split("\n")) {
+    const entry = parseLogLine(line);
+    if (!isRecord(entry) || entry.type !== "message" || !isRecord(entry.message) || entry.message.role !== "assistant") continue;
+    const content = entry.message.content;
+    if (!Array.isArray(content)) continue;
+    const text = content.filter(isRecord).map((part) => part.type === "text" && typeof part.text === "string" ? part.text : "").join("");
+    if (text.trim().length > 0) last = text;
+  }
+  const lines = last.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+  return lines.at(-1) === "DONE";
+}
+
+function runArm(config: TrialConfig, block: Block, arm: Arm, runDir: string, output: string): void {
+  const workspace = path.join(runDir, "workspace");
+  const agentDir = path.join(runDir, "agent");
+  const home = path.join(runDir, "home");
+  const tmp = path.join(runDir, "tmp");
+  const sessions = path.join(runDir, "sessions");
+  fs.cpSync(block.source, workspace, { recursive: true, verbatimSymlinks: true });
+  fs.cpSync(config.agentTemplate, agentDir, { recursive: true });
+  for (const directory of [home, tmp, sessions]) fs.mkdirSync(directory, { recursive: true });
+  const args = [config.piCli, "-p", "--session-dir", sessions, "--provider", config.provider, "--model", config.model,
+    "--no-extensions", "--no-skills", "--no-context-files", "--no-mcp", "--offline"];
+  if (arm === "children") {
+    fs.writeFileSync(path.join(agentDir, "subagents.json"), JSON.stringify(config.subagents));
+    args.push("--extension", path.resolve(import.meta.dirname, "../src/extension.ts"));
+  }
+  args.push(block.task + DONE_INSTRUCTION);
+  const env = { PATH: process.env.PATH ?? "", HOME: home, TMPDIR: tmp, PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_TELEMETRY: "0" };
+  const before = fileHashes(workspace);
+  const pi = spawnSync(process.execPath, args, { cwd: workspace, env, encoding: "utf8", timeout: config.timeoutMs, killSignal: "SIGKILL", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
+  fs.writeFileSync(path.join(runDir, "pi.stdout"), pi.stdout ?? "");
+  fs.writeFileSync(path.join(runDir, "pi.stderr"), pi.stderr ?? "");
+  const stray = changedPaths(before, fileHashes(workspace)).filter((name) => !block.allowedPaths.includes(name));
+  const check = spawnSync(block.check[0] ?? "", block.check.slice(1), { cwd: workspace, env, encoding: "utf8", timeout: config.timeoutMs, killSignal: "SIGKILL" });
+  fs.writeFileSync(path.join(runDir, "check.txt"), `status ${String(check.status)}\n${check.stdout ?? ""}${check.stderr ?? ""}`);
+
+  const found = findFiles(sessions, (name) => name.endsWith(".jsonl"));
+  const reasons: string[] = [];
+  let sessionFile = found[0];
+  if (found.length !== 1 || sessionFile === undefined) {
+    reasons.push(`pi wrote ${found.length} session files`);
+    sessionFile = path.join(runDir, "empty-session.jsonl");
+    fs.writeFileSync(sessionFile, "");
+  }
+  const stateDirs = findFiles(path.join(agentDir, "subagents"), (name) => !name.includes(path.sep) && fs.statSync(path.join(agentDir, "subagents", name)).isDirectory());
+  if (stateDirs.length > 1) reasons.push(`found ${stateDirs.length} subagent state directories`);
+  const timedOut = pi.error !== undefined && "code" in pi.error && pi.error.code === "ETIMEDOUT";
+  const claimedDone = found.length === 1 && claimsDone(sessionFile);
+  const terminalState: TerminalState = timedOut ? "timed_out" : pi.status !== 0 ? "failed" : claimedDone ? "done" : "unverified";
+  const failure = timedOut ? `pi exceeded ${config.timeoutMs} ms` : pi.status !== 0 ? `pi exited with status ${String(pi.status)} signal ${String(pi.signal)}` : undefined;
+  collectSpec({
+    sessionFile, ...(stateDirs[0] === undefined ? {} : { stateDir: stateDirs[0] }),
+    runId: `${block.blockId}-${arm}`, blockId: block.blockId, arm, terminalState,
+    ...(failure === undefined ? {} : { failureReason: failure }),
+    claimedDone, groundTruthComplete: check.status === 0 && stray.length === 0,
+    ...(reasons.length === 0 ? {} : { valid: false, invalidReason: reasons.join("; ") }),
+  }, output);
+  fs.writeFileSync(path.join(runDir, "scope.json"), JSON.stringify({ outsideAllowedPaths: stray }));
+}
+
+function drive(configFile: string, output: string, work: string, confirmLive: boolean): void {
+  const config = readConfig(configFile);
+  require(config.provider === "fake" || confirmLive, "a live trial needs --confirm-live (and the owner's go)");
+  require(!fs.existsSync(output), `output already exists: ${output}`);
+  require(!fs.existsSync(work) || fs.readdirSync(work).length === 0, `work directory is not empty: ${work}`);
+  fs.mkdirSync(work, { recursive: true });
+  const record = path.join(work, "trial-record.jsonl");
+  const note = (item: Record<string, unknown>) => fs.appendFileSync(record, `${JSON.stringify(item)}\n`);
+  note({ kind: "trial", seed: config.seed, provider: config.provider, model: config.model, piCli: config.piCli, configHash: createHash("sha256").update(fs.readFileSync(configFile)).digest("hex"), blocks: config.blocks.length });
+  const draw = random(config.seed);
+  for (const block of config.blocks) {
+    const order: Arm[] = draw() < 0.5 ? ["solo", "children"] : ["children", "solo"];
+    const sourceHashBefore = hashDirectory(block.source);
+    for (const arm of order) runArm(config, block, arm, path.join(work, block.blockId, arm), output);
+    const sourceHashAfter = hashDirectory(block.source);
+    note({ kind: "block", blockId: block.blockId, order, sourceHashBefore, sourceHashAfter });
+    require(sourceHashBefore === sourceHashAfter, `source repository changed during block ${block.blockId}; trial stopped`);
+  }
+}
+
 function argument(name: string): string {
   const index = process.argv.indexOf(name);
   const value = index < 0 ? undefined : process.argv[index + 1];
@@ -440,8 +596,9 @@ try {
   const mode = process.argv[2];
   if (mode === "dry-run") await dryRun(path.resolve(argument("--output")));
   else if (mode === "collect") collect(path.resolve(argument("--spec")), path.resolve(argument("--output")));
+  else if (mode === "drive") drive(path.resolve(argument("--config")), path.resolve(argument("--output")), path.resolve(argument("--work")), process.argv.includes("--confirm-live"));
   else if (mode === "analyze") analyze(path.resolve(argument("--input")), path.resolve(argument("--output")));
-  else throw new Error("usage: node tools/live-trial.ts dry-run --output <new.jsonl> | collect --spec <run.json> --output <raw.jsonl> | analyze --input <raw.jsonl> --output <retained.jsonl>");
+  else throw new Error("usage: node tools/live-trial.ts dry-run --output <new.jsonl> | collect --spec <run.json> --output <raw.jsonl> | drive --config <trial.json> --output <raw.jsonl> --work <dir> [--confirm-live] | analyze --input <raw.jsonl> --output <retained.jsonl>");
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

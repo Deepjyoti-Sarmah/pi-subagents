@@ -30,3 +30,17 @@ Before any trial, exercise both positive and negative controls for the completio
 The live collector must operate only on disposable copies and must hash each source repository before and after the run. A mismatch invalidates the trial and stops further runs. This preparation's dry run creates and hashes only a fake repository copy in a temporary directory; it does not open an original repository. Never install anything into `~/.pi`.
 
 No real model or provider call is permitted until the owner explicitly says go. This document fixes the protocol; it is not authorization to run it.
+
+## Pair driver
+
+`node tools/live-trial.ts drive --config <trial.json> --output <raw.jsonl> --work <dir>` runs every block in both arms, in an order drawn from the config's seed. Each run gets a fresh copy of the source, plus its own agent directory (copied from `agentTemplate`), HOME, TMPDIR and pi session directory. pi runs with `-p --no-extensions --no-skills --no-context-files --no-mcp --offline`. The children arm adds `--extension src/extension.ts` and the config's `subagents.json`.
+
+- **claimedDone:** the task prompt asks the agent to end its final message with a line that contains only `DONE`. A run claims done exactly when the last non-empty line of the parent's final assistant text is `DONE`.
+- **terminalState:**
+  - `timed_out` if pi runs past `timeoutMs`
+  - `failed` on a nonzero exit
+  - `done` when it claims done
+  - otherwise `unverified`
+- **groundTruthComplete:** the block's check command exits 0 in the run's copy, and no file outside the block's `allowedPaths` changed.
+- **Records:** each source is hashed before and after its block, and a mismatch stops the trial. Seed, order and hashes are written to `<work>/trial-record.jsonl`. Every run directory keeps the pi output, the session, the check output and the scope result.
+- **Live guard:** a provider other than `fake` is refused unless `--confirm-live` is passed. That flag is used only after the owner's go.
