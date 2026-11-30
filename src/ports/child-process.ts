@@ -1,5 +1,6 @@
 import type { Claim } from "../schema/claim.ts";
 import type { ProcessIdentity } from "../schema/run-facts.ts";
+import type { Usage } from "../schema/usage.ts";
 
 export type ChildActivity =
   | "activity"
@@ -8,7 +9,7 @@ export type ChildActivity =
 
 export type PromptOutcome =
   /** pi will do nothing more by itself. Its exit code never says whether the work succeeded; stopReason does. */
-  | { kind: "settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null }
+  | { kind: "settled"; claim: Claim | null; stopReason: string | null; errorMessage: string | null; usage?: Usage }
   | { kind: "refused"; reason: string }
   | { kind: "root_changed"; reason: string }
   | { kind: "died"; reason: string };

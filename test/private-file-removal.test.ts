@@ -87,7 +87,7 @@ for (const [what, script, state, reason] of VERDICTS) {
     // A run whose file was removed says nothing of it, and its record is what it was before there was anything to say.
     assert.equal("privateFileRemovalFailure" in clean, false, "a removed file is told of");
     const records = endingRecords(read(journalFile(lab.stateDir)), clean.id);
-    assert.deepEqual(records.map((record) => Object.keys(record)), [["seq", "prev", "t", "run", "type", "ending", "sum"]]);
+    assert.deepEqual(records.map((record) => Object.keys(record).filter((key) => key !== "usage")), [["seq", "prev", "t", "run", "type", "ending", "sum"]]);
   });
 }
 

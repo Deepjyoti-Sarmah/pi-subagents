@@ -10,6 +10,7 @@ import type { ChildActivity } from "../../ports/child-process.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
 import { Claim } from "../../schema/claim.ts";
 import type { ProcessIdentity } from "../../schema/run-facts.ts";
+import { addUsage, type Usage } from "../../schema/usage.ts";
 import { canonical, emptyLoopHistory, observeTool } from "../../schema/tool-loops.ts";
 import { createRecordReader } from "./read-records.ts";
 import {
@@ -68,6 +69,7 @@ export async function startChild(options: {
   let requests = 0;
   let malformedArgumentsInARow = 0;
   let pendingHardLimitRequest = false;
+  let childUsage: Usage | undefined;
   const settlePrompt = (outcome: PromptOutcome) => {
     pending?.(outcome);
     pending = null;
@@ -108,6 +110,8 @@ export async function startChild(options: {
       }
     } else if (Value.Check(AssistantMessageEnded, record)) {
       requests += 1;
+      if (record.message.usage !== undefined) childUsage = addUsage(childUsage, record.message.usage);
+      if (childUsage !== undefined) progress.usage = structuredClone(childUsage);
       progress.stopReason = record.message.stopReason;
       progress.errorMessage = record.message.errorMessage ?? null;
       if (progress.claim !== null) {

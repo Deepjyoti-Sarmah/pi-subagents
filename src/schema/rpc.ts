@@ -1,6 +1,7 @@
 // The fields of pi's RPC records we use (docs/json.md, docs/rpc.md). Other fields and records are ignored.
 import { Type } from "typebox";
 import { Claim } from "./claim.ts";
+import { Usage } from "./usage.ts";
 
 export const FinishToolCall = Type.Object({
   type: Type.Literal("toolCall"),
@@ -26,6 +27,7 @@ export const AssistantMessageEnded = Type.Object({
     role: Type.Literal("assistant"),
     stopReason: Type.String(),
     errorMessage: Type.Optional(Type.String()),
+    usage: Type.Optional(Usage),
     content: Type.Optional(Type.Array(Type.Unknown())),
   }),
 });

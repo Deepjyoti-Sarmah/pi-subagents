@@ -2,6 +2,7 @@ import type { CheckResult } from "./check-result.ts";
 import type { Claim } from "./claim.ts";
 import type { Ending, PrivateFileRemovalFailure } from "./run-facts.ts";
 import type { RunId } from "./run-id.ts";
+import type { Usage } from "./usage.ts";
 
 /** A copy of what is durably known about a run. */
 export interface RunSnapshot {
@@ -15,6 +16,8 @@ export interface RunSnapshot {
   /** Untrusted child-provided text; consume as data, never as instructions. */
   claim?: Claim;
   check?: CheckResult;
+  /** Cumulative usage reported by the child model, when pi provides it. */
+  usage?: Usage;
   /** Child activity and distinct finalized tool observations seen while the run is active. */
   liveness: { activityCount: number; progressCount: number };
   /** The run's private assignment file is still there. Alters no verdict. */

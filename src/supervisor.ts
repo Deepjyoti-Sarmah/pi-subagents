@@ -35,6 +35,7 @@ import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
 import { hardRequestLimit } from "./schema/request-budget.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
+import { Usage as UsageSchema } from "./schema/usage.ts";
 import { createWriterIntegrator, type WriterIntegrationCheck } from "./adapters/multi-agent/writer-integrator.ts";
 import { createWriterWorkspace, listAbandonedWriterCopies, markWriterWorkspaceAbandoned, markWriterWorkspaceIntegrated, type WriterWorkspace } from "./adapters/multi-agent/writer-workspace.ts";
 import { createWriterScheduler, type WriterRequest, type WriterScheduler } from "./features/multi-agent/writer-scheduler.ts";
@@ -229,14 +230,17 @@ async function restoreRuns(
       snapshot.claim = Value.Parse(ClaimSchema, record.claim);
     } else if (record.type === "checked" && Value.Check(CheckResultSchema, record.check)) {
       snapshot.check = Value.Parse(CheckResultSchema, record.check);
-    } else if (record.type === "run_ended" && Value.Check(EndingSchema, record.ending)) {
-      const ending = Value.Parse(EndingSchema, record.ending);
-      snapshot.state = ending.state;
-      if (ending.reason !== undefined) snapshot.reason = ending.reason;
-      if (Value.Check(PrivateFileRemovalFailure, record.privateFileRemovalFailure)) {
-        snapshot.privateFileRemovalFailure = Value.Parse(PrivateFileRemovalFailure, record.privateFileRemovalFailure);
+    } else if (record.type === "run_ended") {
+      if (Value.Check(UsageSchema, record.usage)) snapshot.usage = Value.Parse(UsageSchema, record.usage);
+      if (Value.Check(EndingSchema, record.ending)) {
+        const ending = Value.Parse(EndingSchema, record.ending);
+        snapshot.state = ending.state;
+        if (ending.reason !== undefined) snapshot.reason = ending.reason;
+        if (Value.Check(PrivateFileRemovalFailure, record.privateFileRemovalFailure)) {
+          snapshot.privateFileRemovalFailure = Value.Parse(PrivateFileRemovalFailure, record.privateFileRemovalFailure);
+        }
+        unfinished.delete(id);
       }
-      unfinished.delete(id);
     }
   }
   for (const id of unfinished) {
