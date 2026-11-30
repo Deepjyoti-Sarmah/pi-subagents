@@ -251,6 +251,47 @@ test("a failed post-merge check leaves the result branch at its prior commit", a
   assert.equal(await fs.readFile(path.join(writer.directory, "shared.txt"), "utf8"), "value=broken\n");
 });
 
+test("a slow post-merge check does not block the event loop", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-writer-check-async-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const { repository, storage, base } = await makeGitRepository(dir, "value=old\n");
+  execFileSync("git", ["-C", repository, "branch", "results/async", base]);
+  const writer = await createWriterWorkspace(repository, storage);
+  await fs.writeFile(path.join(writer.directory, "shared.txt"), "value=new\n");
+  const integrator = createWriterIntegrator({ repository, storage, resultBranch: "results/async", check: { command: ["sleep", "1.5"] } });
+  let ticks = 0;
+  const timer = setInterval(() => { ticks++; }, 50);
+  try {
+    await integrator.integrate([writer]);
+  } finally {
+    clearInterval(timer);
+  }
+  assert.ok(ticks >= 10, `the event loop ticked only ${ticks} times during a 1.5 s check`);
+});
+
+test("a post-merge check that times out leaves nothing it started running", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-writer-check-timeout-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const { repository, storage, base } = await makeGitRepository(dir, "value=old\n");
+  execFileSync("git", ["-C", repository, "branch", "results/timeout", base]);
+  const writer = await createWriterWorkspace(repository, storage);
+  await fs.writeFile(path.join(writer.directory, "shared.txt"), "value=new\n");
+  const pidFile = path.join(dir, "grandchild.pid");
+  const integrator = createWriterIntegrator({
+    repository, storage, resultBranch: "results/timeout",
+    check: { command: ["/bin/sh", "-c", `sleep 30 & echo $! > ${JSON.stringify(pidFile)}; wait`], timeoutMs: 500 },
+  });
+  await assert.rejects(integrator.integrate([writer]), /post-merge check/);
+  const pid = Number((await fs.readFile(pidFile, "utf8")).trim());
+  assert.ok(pid > 0);
+  let alive = true;
+  for (let i = 0; i < 40 && alive; i++) {
+    try { process.kill(pid, 0); await new Promise((resolve) => setTimeout(resolve, 50)); } catch { alive = false; }
+  }
+  if (alive) process.kill(pid, "SIGKILL");
+  assert.equal(alive, false, "the check's background child outlived the timeout");
+});
+
 test("integration refuses untracked parent changes without touching them", async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-writer-dirty-integration-"));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
