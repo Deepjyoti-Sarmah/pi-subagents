@@ -51,13 +51,12 @@ export async function startChild(options: {
   onActivity(): void;
   onProgress(): void;
   onLoopStop(reason: string): void;
-  requestLimit?: number;
 }): Promise<StartOutcome> {
   let gone = false;
   let kill = () => {};
   let abort = () => {};
   let pending: ((outcome: PromptOutcome) => void) | null = null;
-  let reportRequestEnded: (hasClaim: boolean) => void = () => {};
+  let reportRequestEnded: (hasClaim: boolean) => boolean = () => false;
   let progress = nothingYet();
   let onActivity: (activity: ChildActivity) => void = () => {};
   const afterExit = Promise.withResolvers<PromptOutcome>();
@@ -66,9 +65,7 @@ export async function startChild(options: {
   let loopStopped = false;
   let stderr = "";
   let excess: string | null = null;
-  let requests = 0;
   let malformedArgumentsInARow = 0;
-  let pendingHardLimitRequest = false;
   let childUsage: Usage | undefined;
   const settlePrompt = (outcome: PromptOutcome) => {
     pending?.(outcome);
@@ -104,12 +101,7 @@ export async function startChild(options: {
       const claim = record.result.details;
       progress.claim = Value.Check(Claim, claim) ? claim : null;
       if (progress.claim !== null) abort();
-      if (pendingHardLimitRequest) {
-        reportRequestEnded(progress.claim !== null);
-        pendingHardLimitRequest = false;
-      }
     } else if (Value.Check(AssistantMessageEnded, record)) {
-      requests += 1;
       if (record.message.usage !== undefined) childUsage = addUsage(childUsage, record.message.usage);
       if (childUsage !== undefined) progress.usage = structuredClone(childUsage);
       progress.stopReason = record.message.stopReason;
@@ -120,21 +112,8 @@ export async function startChild(options: {
         return;
       }
       const validFinish = (record.message.content ?? []).some((part) => Value.Check(FinishToolCall, part));
-      const atHardLimit = options.requestLimit !== undefined && requests === options.requestLimit;
-      const pastHardLimit = options.requestLimit !== undefined && requests > options.requestLimit;
-      if (pastHardLimit) {
-        if (pendingHardLimitRequest) {
-          reportRequestEnded(false);
-          pendingHardLimitRequest = false;
-        } else {
-          reportRequestEnded(false);
-        }
-        kill();
-        return;
-      }
-      if (atHardLimit && validFinish && progress.claim === null) pendingHardLimitRequest = true;
-      else reportRequestEnded(progress.claim !== null);
-      if (atHardLimit && !validFinish && progress.claim === null) {
+      // The supervisor's verdict is synchronous so no further request reaches the provider.
+      if (reportRequestEnded(progress.claim !== null || validFinish)) {
         kill();
         return;
       }
@@ -150,10 +129,6 @@ export async function startChild(options: {
     } else if (Value.Check(CommandRefused, record)) {
       settlePrompt({ kind: "refused", reason: `pi refused the prompt: ${record.error ?? "no reason given"}` });
     } else if (Value.Check(AgentSettled, record)) {
-      if (pendingHardLimitRequest) {
-        reportRequestEnded(progress.claim !== null);
-        pendingHardLimitRequest = false;
-      }
       settlePrompt(progress);
     }
   };
@@ -257,7 +232,6 @@ export async function startChild(options: {
         const { promise, resolve } = Promise.withResolvers<PromptOutcome>();
         progress = nothingYet();
         onActivity = activity;
-        pendingHardLimitRequest = false;
         reportRequestEnded = requestEnded;
         pending = resolve;
         pi.write(JSON.stringify({ id: "prompt", type: "prompt", message }) + "\n");
