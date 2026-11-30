@@ -1,8 +1,9 @@
-// Ticket 11's local analysis harness. It never starts pi or contacts a provider.
+// Ticket 11's local analysis harness. Dry runs use only the repository's local fake provider.
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
+import { startFakeProvider } from "../test/support/fake-provider.ts";
 
 type Arm = "solo" | "children";
 type TerminalState = "done" | "unverified" | "blocked" | "failed" | "cancelled" | "timed_out" | "crashed" | "interrupted";
@@ -211,7 +212,7 @@ function hashDirectory(directory: string): string {
   return hash.digest("hex");
 }
 
-function fakeRows(): RawRow[] {
+function fakeRows(parentPeakTokens: (number | null)[]): RawRow[] {
   const rows: RawRow[] = [];
   for (let index = 0; index < 12; index++) {
     const blockId = `fake-block-${index + 1}`;
@@ -220,19 +221,52 @@ function fakeRows(): RawRow[] {
       const childArm = arm === "children";
       rows.push({
         runId: `${blockId}-${arm}`, blockId, arm,
-        terminalState: index === 11 ? "timed_out" : "done",
-        ...(index === 11 ? { failureReason: "fake provider disconnected before the parent metric was emitted" } : {}),
-        parentPeakTokens: (childArm ? 7200 : 10000) + index * 80,
+        terminalState: index === 11 ? "failed" : "done",
+        ...(index === 11 ? { failureReason: "fake provider returned an injected HTTP error before the parent metric was emitted" } : {}),
+        parentPeakTokens: parentPeakTokens[rows.length] ?? null,
         totalTokens: (childArm ? 18000 : 11000) + index * 130,
         elapsedMs: (childArm ? 94000 : 72000) + index * 1000,
         claimedDone: complete || index === 5,
         groundTruthComplete: complete,
         valid: index !== 11,
-        ...(index === 11 ? { invalidReason: "fake provider disconnected before the parent metric was emitted" } : {}),
+        ...(index === 11 ? { invalidReason: "fake provider returned an injected HTTP error before the parent metric was emitted" } : {}),
       });
     }
   }
   return rows;
+}
+
+async function fakeProviderMetrics(): Promise<{ tokens: (number | null)[]; requests: number }> {
+  const provider = await startFakeProvider((request) => request.n >= 22
+    ? { status: 503 }
+    : { text: "fake trial observation", tokens: 10000 - (request.n % 2) * 2800 + Math.floor(request.n / 2) * 80 });
+  try {
+    const tokens: (number | null)[] = [];
+    for (let index = 0; index < 24; index++) {
+      const response = await fetch(`${provider.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ model: "fake", messages: [{ role: "user", content: `fake trial request ${index}` }] }),
+      });
+      if (!response.ok) {
+        require(index >= 22 && response.status === 503, `fake provider returned HTTP ${response.status}`);
+        tokens.push(null);
+        continue;
+      }
+      const lines = (await response.text()).split("\n").filter((line) => line.startsWith("data: {"));
+      let promptTokens: number | null = null;
+      for (const line of lines) {
+        const chunk: unknown = JSON.parse(line.slice(6));
+        if (!isRecord(chunk) || !isRecord(chunk.usage)) continue;
+        if (typeof chunk.usage.prompt_tokens === "number") promptTokens = chunk.usage.prompt_tokens;
+      }
+      require(promptTokens !== null, "fake provider response omitted prompt token usage");
+      tokens.push(promptTokens);
+    }
+    return { tokens, requests: provider.requests.length };
+  } finally {
+    await provider.close();
+  }
 }
 
 function writeRows(file: string, rows: RawRow[]): void {
@@ -244,7 +278,7 @@ function readRows(file: string): RawRow[] {
   return fs.readFileSync(file, "utf8").split("\n").filter((line) => line.length > 0).map(parseRow);
 }
 
-function dryRun(output: string): void {
+async function dryRun(output: string): Promise<void> {
   const controlCount = checkControls();
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "pi-live-trial-fake-"));
   try {
@@ -252,13 +286,14 @@ function dryRun(output: string): void {
     fs.mkdirSync(original);
     fs.writeFileSync(path.join(original, "fixture.txt"), "unmodified fake repository\n");
     const before = hashDirectory(original);
-    const rows = fakeRows();
+    const provider = await fakeProviderMetrics();
+    const rows = fakeRows(provider.tokens);
     writeRows(output, rows);
     const after = hashDirectory(original);
     require(before === after, "fake original repository copy changed during dry run");
     const checked = readRows(output);
     const result = summary(checked);
-    console.log(JSON.stringify({ mode: "fake-provider-dry-run", rawRows: checked.length, retainedRows: checked.length, invalidatedRows: result.invalidatedRows, controlsPassed: controlCount, originalCopyHashBefore: before, originalCopyHashAfter: after, summary: result }));
+    console.log(JSON.stringify({ mode: "fake-provider-dry-run", providerRequests: provider.requests, rawRows: checked.length, retainedRows: checked.length, invalidatedRows: result.invalidatedRows, controlsPassed: controlCount, originalCopyHashBefore: before, originalCopyHashAfter: after, summary: result }));
   } finally {
     fs.rmSync(temporary, { recursive: true, force: true });
   }
@@ -286,7 +321,7 @@ function argument(name: string): string {
 
 try {
   const mode = process.argv[2];
-  if (mode === "dry-run") dryRun(path.resolve(argument("--output")));
+  if (mode === "dry-run") await dryRun(path.resolve(argument("--output")));
   else if (mode === "analyze") analyze(path.resolve(argument("--input")), path.resolve(argument("--output")));
   else throw new Error("usage: node tools/live-trial.ts dry-run --output <new.jsonl> | analyze --input <raw.jsonl> --output <retained.jsonl>");
 } catch (error) {

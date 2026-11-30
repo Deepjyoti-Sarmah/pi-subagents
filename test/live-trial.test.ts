@@ -18,21 +18,24 @@ test("fake-provider dry run checks graders and preserves every raw row", (t) => 
   const parsed = parseJson(result.stdout);
   assert.ok(typeof parsed === "object" && parsed !== null && !Array.isArray(parsed));
   assert.ok("controlsPassed" in parsed && typeof parsed.controlsPassed === "number");
+  assert.ok("providerRequests" in parsed && typeof parsed.providerRequests === "number");
   assert.ok("rawRows" in parsed && typeof parsed.rawRows === "number");
   assert.ok("retainedRows" in parsed && typeof parsed.retainedRows === "number");
   assert.ok("invalidatedRows" in parsed && typeof parsed.invalidatedRows === "number");
   const controlsPassed = parsed.controlsPassed;
+  const providerRequests = parsed.providerRequests;
   const rawRows = parsed.rawRows;
   const retainedRows = parsed.retainedRows;
   const invalidatedRows = parsed.invalidatedRows;
   const rows = fs.readFileSync(raw, "utf8").trim().split("\n").map(parseJson);
   assert.ok(controlsPassed >= 4, "positive and negative grader controls passed");
+  assert.equal(providerRequests, 24, "the fake provider received every arm observation");
   assert.equal(rawRows, rows.length);
   assert.equal(retainedRows, rows.length);
   assert.ok(invalidatedRows > 0, "an invalidated run is retained");
   const records = rows.filter((row): row is Record<string, unknown> => typeof row === "object" && row !== null && !Array.isArray(row));
   assert.ok(records.some((row) => row.valid === false && typeof row.invalidReason === "string"), "invalidated rows keep their reason");
-  assert.ok(records.some((row) => row.terminalState === "timed_out" && typeof row.failureReason === "string"), "failed runs keep their terminal state and reason");
+  assert.ok(records.some((row) => row.terminalState === "failed" && typeof row.failureReason === "string"), "failed runs keep their terminal state and reason");
   assert.equal(new Set(records.map((row) => row.runId)).size, rows.length, "raw run ids are unique");
 });
 
