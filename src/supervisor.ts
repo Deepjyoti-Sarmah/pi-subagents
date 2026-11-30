@@ -13,6 +13,7 @@ import { captureScope, type ScopeGuard } from "./adapters/frozen-trees/scope-gua
 import { createCompareTo } from "./adapters/frozen-trees/compare-directories.ts";
 import { resolveDirectory } from "./adapters/frozen-trees/resolve-directory.ts";
 import { openJournal } from "./adapters/journal-file/open-journal.ts";
+import { openJsonlLog } from "./adapters/observability/jsonl-log.ts";
 import { buildPiCommand } from "./adapters/pi-process/pi-command.ts";
 import { startChild } from "./adapters/pi-process/start-child.ts";
 import { probeBwrap } from "./adapters/containment/probe-bwrap.ts";
@@ -30,6 +31,7 @@ import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts
 import type { AcceptedRoot } from "./ports/frozen-trees.ts";
 import type { Clock } from "./ports/clock.ts";
 import type { Journal } from "./ports/journal.ts";
+import type { RunLogger } from "./ports/observability.ts";
 import { AgentType as AgentTypeSchema, Assignment as AssignmentSchema, WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
@@ -144,11 +146,21 @@ export interface Supervisor {
   /** Resolves once the runs have ended. */
   cancel(ids: readonly RunId[]): Promise<RunSnapshot[]>;
   list(): RunSnapshot[];
+  /** Current run, orphan, writer-copy and containment state for diagnosis. */
+  doctor(): SupervisorDoctor;
   subscribe(listener: (snapshot: RunSnapshot) => void): () => void;
   /** Creates a coordinator whose writer lifecycle is durable in this supervisor's journal. */
   multiAgent(options: MultiAgentCoordinatorOptions): MultiAgentCoordinator;
   /** Cancels what is running. Resolves once no process is left. */
   close(): Promise<void>;
+}
+
+export interface SupervisorDoctor {
+  runs: RunSnapshot[];
+  orphans: { id: RunId; reason: string }[];
+  worktrees: { directory: string; state: "active" | "abandoned" | "integrated" }[];
+  containment: { available: boolean; reason?: string };
+  logging: { available: boolean; gap: boolean };
 }
 
 export interface SupervisorOptions {
@@ -314,13 +326,25 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const stateDir = await realpath(options.stateDir);
   const stateLock = await openStateLock(stateDir);
   let journal: Journal;
+  let logger: RunLogger = { append: async () => {}, status: () => ({ available: false, gap: true }) };
   let restoredRuns = new Map<RunId, RunSnapshot>();
   let cleanupFailures = new Map<RunId, PrivateFileRemovalFailureType>();
   try {
     journal = await openJournal(stateDir);
+    logger = await openJsonlLog(stateDir).catch(() => logger);
     cleanupFailures = await removeDeadAssignments(stateDir, journal.records, identifyProcess);
     await journal.append({ type: "supervisor_opened", format: 1, process: await identifyProcess(process.pid) });
     restoredRuns = await restoreRuns(journal, cleanupFailures);
+    for (const [id, snapshot] of restoredRuns) {
+      if (snapshot.state !== "interrupted" || journal.records.some((record) => record.type === "run_ended" && record.run === id)) continue;
+      await logger.append(id, {
+        event: "recovery_interrupted",
+        from: "running",
+        to: "interrupted",
+        reason: snapshot.reason ?? "supervisor stopped before recording an ending",
+        counters: { requests: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0, cost: 0, retries: 0, reminders: 0, challenges: 0, repairs: 0, denials: 0, deadlineFires: 0, checkTimeMs: 0 },
+      }).catch(() => {});
+    }
     await restoreWriters(journal);
   } catch (error) {
     await stateLock.close();
@@ -398,8 +422,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     };
     return driveRun({
       id, assignment, agent, ...(acceptedTree === undefined ? {} : { acceptedTree }),
-      ...(resumes === undefined ? {} : { resumes }), journal, announce, redact,
-      startChild: async (onActivity, onProgress, onLoopStop) => {
+      ...(resumes === undefined ? {} : { resumes }), journal, logger, announce, redact,
+      startChild: async (onActivity, onProgress, onLoopStop, onDenial) => {
         scope = await captureScope(root, path.join(scopeDir, `${id}-baseline`));
         return startWithPrivateFile(privateFile, JSON.stringify(config), (written) => {
           const extra = readExtraEnvironment();
@@ -421,6 +445,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
             startProcess,
             onActivity,
             onProgress,
+            onDenial,
             onLoopStop,
             ...(assignment.limits?.requests === undefined ? {} : { requestLimit: hardRequestLimit(assignment.limits.requests) }),
           });
@@ -563,6 +588,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       return cancelled.map((run) => run.snapshot());
     },
     list: () => [...restoredRuns.values(), ...[...runs.values()].map((run) => run.snapshot())],
+    doctor: () => describeSupervisor(restoredRuns, runs, journal.records, bwrap, logger.status()),
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
@@ -574,5 +600,44 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       return coordinator;
     },
     close: () => (closing ??= closeEverything()),
+  };
+}
+
+function describeSupervisor(
+  restored: ReadonlyMap<RunId, RunSnapshot>,
+  active: ReadonlyMap<RunId, DrivenRun>,
+  records: readonly Record<string, unknown>[],
+  containment: { available: boolean; reason?: string },
+  logging: { available: boolean; gap: boolean },
+): SupervisorDoctor {
+  const snapshots = [...restored.values(), ...[...active.values()].map((run) => run.snapshot())];
+  const orphans = snapshots.filter((run) => run.state === "interrupted").map((run) => ({
+    id: run.id,
+    reason: run.reason ?? "run was interrupted before a terminal record",
+  }));
+  const workspaces = new Map<string, SupervisorDoctor["worktrees"][number]["state"]>();
+  const writerDirectories = new Map<string, string>();
+  for (const record of records) {
+    if (typeof record.writer !== "string") continue;
+    if ((record.type === "writer_copy_planned" || record.type === "writer_copy_created") && typeof record.directory === "string") {
+      writerDirectories.set(record.writer, record.directory);
+      workspaces.set(record.directory, "active");
+    }
+    const directory = writerDirectories.get(record.writer);
+    if (directory === undefined) continue;
+    if (record.type === "writer_integration_checked") workspaces.set(directory, "integrated");
+    if (record.type === "writer_ended" && workspaces.get(directory) === "active") {
+      workspaces.set(directory, "abandoned");
+    }
+  }
+  return {
+    runs: snapshots,
+    orphans,
+    worktrees: [...workspaces].map(([directory, state]) => ({ directory, state })),
+    containment: {
+      available: containment.available,
+      ...(containment.reason === undefined ? {} : { reason: containment.reason }),
+    },
+    logging,
   };
 }

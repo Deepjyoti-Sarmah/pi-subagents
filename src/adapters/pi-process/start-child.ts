@@ -50,6 +50,7 @@ export async function startChild(options: {
   startProcess: StartProcess;
   onActivity(): void;
   onProgress(): void;
+  onDenial(): void;
   onLoopStop(reason: string): void;
   requestLimit?: number;
 }): Promise<StartOutcome> {
@@ -140,6 +141,7 @@ export async function startChild(options: {
       }
       const malformedCount = (record.message.content ?? []).filter((part) => Value.Check(MalformedToolCall, part)).length;
       malformedArgumentsInARow = malformedCount === 0 ? 0 : malformedArgumentsInARow + malformedCount;
+      if (malformedCount > 0) progress.retries = (progress.retries ?? 0) + malformedCount;
       if (malformedArgumentsInARow >= 3) {
         progress.stopReason = "error";
         progress.errorMessage = "three consecutive malformed tool arguments";
@@ -159,6 +161,7 @@ export async function startChild(options: {
   };
 
   function recordObservation(tool: string, args: unknown, result: unknown, isError: boolean): void {
+    if (isError) options.onDenial();
     const key = createHash("sha256").update(canonical([tool, args, result, isError])).digest("hex");
     const decision = observeTool(loopHistory, key, !isError && (tool === "write" || tool === "edit"));
     loopHistory = decision.history;
@@ -291,7 +294,7 @@ function isRegularFile(file: string): boolean {
   }
 }
 
-const nothingYet = (): Settled => ({ kind: "settled", claim: null, stopReason: null, errorMessage: null });
+const nothingYet = (): Settled => ({ kind: "settled", claim: null, stopReason: null, errorMessage: null, retries: 0 });
 
 function isToolExecutionEnd(value: unknown): value is { type: "tool_execution_end"; toolCallId: string; toolName: string; result: unknown; isError: boolean } {
   return typeof value === "object" && value !== null && "type" in value && value.type === "tool_execution_end"

@@ -58,6 +58,8 @@ test("real pi loads the subagent tools and sees turn-ending guidance", async (t)
   let output = "";
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => { output += chunk; });
   child.stderr.setEncoding("utf8").on("data", (chunk: string) => { output += chunk; });
+  child.stdin.write(`${JSON.stringify({ id: "commands", type: "get_commands" })}\n`);
+  await until(() => output.includes('"name":"subagents"') ? true : undefined, "registered /subagents command", 10_000);
   child.stdin.write(`${JSON.stringify({ id: "p", type: "prompt", message: "list your tools" })}\n`);
   const request = await beforeDeadline(Promise.race([
     provider.arrived(0),
@@ -65,10 +67,12 @@ test("real pi loads the subagent tools and sees turn-ending guidance", async (t)
   ]), () => new Error(`pi did not reach provider: ${output}`), 15_000);
   const names = request.tools;
   assert.deepEqual(names.filter((name) => name.startsWith("subagents_" )).sort(), [
-    "subagents_cancel", "subagents_check", "subagents_list", "subagents_spawn", "subagents_wait",
+    "subagents_cancel", "subagents_check", "subagents_doctor", "subagents_list", "subagents_spawn", "subagents_wait",
   ]);
   assert.ok(request.messages.some((message) => message.text.includes("end your turn")));
   await until(() => output.includes('"type":"agent_settled"') || false, "parent pi settles", 15_000);
+  child.stdin.write(`${JSON.stringify({ id: "subagents-command", type: "prompt", message: "/subagents" })}\n`);
+  await until(() => output.includes('"method":"notify"') && output.includes("Supervisor diagnostics"), "slash command status report", 10_000);
 });
 
 test("spawn returns its accepted run id while the child provider is still blocked", async (t) => {
