@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 import { createSupervisor } from "../src/supervisor.ts";
+import { budgetViolations, performanceBudgets } from "../src/schema/performance-budgets.ts";
 import { startFakeProvider, type Reply } from "../test/support/fake-provider.ts";
 
 const SCENARIOS = ["latency", "rate429", "server500", "cutStream", "kill", "hang", "diskError"] as const;
@@ -181,17 +182,22 @@ async function runChaos(seed: number, plan: readonly Scenario[]): Promise<void> 
     const secondHalfRss = mean(result.slice(100).map((run) => run.rssBytes));
     const childActivityEvents = result.reduce((total, run) => total + run.childActivityEvents, 0);
     const cpuMs = result.reduce((total, run) => total + run.cpuMs, 0);
-    process.stdout.write(`${JSON.stringify({
-      ...summary,
-      aggregate: {
-        supervisorCpuMsPer1000ChildActivityEvents: childActivityEvents === 0 ? null : cpuMs * 1000 / childActivityEvents,
-        parentEventLoopDelayP99Ms: delay.percentile(99) / 1e6,
-        peakRssBytes: Math.max(...result.map((run) => run.rssBytes)),
-        spawnLatencyP99Ms: percentile(result.map((run) => run.spawnMs), 99),
-        rssGrowthBytesFirstToLast100: result.length < 200 ? null : secondHalfRss - firstHalfRss,
-      },
-      runs: result,
-    })}\n`);
+    const aggregate = {
+      supervisorCpuMsPer1000ChildActivityEvents: childActivityEvents === 0 ? null : cpuMs * 1000 / childActivityEvents,
+      parentEventLoopDelayP99Ms: delay.percentile(99) / 1e6,
+      peakRssBytes: Math.max(...result.map((run) => run.rssBytes)),
+      spawnLatencyP99Ms: percentile(result.map((run) => run.spawnMs), 99),
+      rssGrowthBytesFirstToLast100: result.length < 200 ? null : secondHalfRss - firstHalfRss,
+      parentCpuMsPerRunP99: percentile(result.map((run) => run.cpuMs), 99),
+    };
+    const violations = result.length < 200
+      ? budgetViolations({ ...aggregate, rssGrowthBytesFirstToLast100: 0 })
+      : budgetViolations(aggregate);
+    process.stdout.write(`${JSON.stringify({ ...summary, aggregate, budgetViolations: violations, runs: result })}\n`);
+    if (violations.length > 0) {
+      process.stderr.write(`performance budgets exceeded: ${violations.join("; ")}\n`);
+      process.exitCode = 1;
+    }
   } finally {
     delay.disable();
     await supervisor.close();
@@ -230,8 +236,28 @@ function percentile(values: readonly number[], percentileValue: number): number 
   return ordered[Math.max(0, index)] ?? 0;
 }
 
+async function checkBudgets(file: string): Promise<void> {
+  const parsed: unknown = JSON.parse(await fs.readFile(file, "utf8"));
+  const aggregate = typeof parsed === "object" && parsed !== null && "aggregate" in parsed ? parsed.aggregate : undefined;
+  const measured: Record<string, unknown> = typeof aggregate === "object" && aggregate !== null ? { ...aggregate } : {};
+  const violations = budgetViolations(measured);
+  if (violations.length > 0) {
+    process.stderr.write(`performance budgets exceeded: ${violations.join("; ")}\n`);
+    process.exitCode = 1;
+  }
+}
+
 async function main(): Promise<void> {
-  const options = parseOptions(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  if (args[0] === "--print-budgets" && args.length === 1) {
+    process.stdout.write(`${JSON.stringify(performanceBudgets)}\n`);
+    return;
+  }
+  if (args[0] === "--check-budgets" && args.length === 2 && args[1] !== undefined) {
+    await checkBudgets(args[1]);
+    return;
+  }
+  const options = parseOptions(args);
   const plan = scenarioPlan(options.seed, options.runs);
   if (options.planOnly) {
     process.stdout.write(`${JSON.stringify(planSummary(options.seed, plan))}\n`);
