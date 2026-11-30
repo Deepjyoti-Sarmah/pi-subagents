@@ -137,10 +137,26 @@ function checkFiles(root: string, check: Check): string[] {
 async function restorePath(snapshot: string, root: string, relative: string): Promise<void> {
   const from = path.join(snapshot, relative);
   const to = path.join(root, relative);
+  await realParents(root, relative);
   await fs.rm(to, { recursive: true, force: true });
   if (!(await exists(from))) return;
-  await fs.mkdir(path.dirname(to), { recursive: true });
   await copyNode(from, to);
+}
+
+/**
+ * Makes every parent of `relative` under `root` a real directory, so a later rm or copy cannot follow a symlink the child
+ * planted out of the root. A symlink or non-directory parent is removed itself (rm on a link removes the link, not its target).
+ */
+async function realParents(root: string, relative: string): Promise<void> {
+  const parts = path.dirname(relative).split(path.sep).filter((part) => part !== "" && part !== ".");
+  let current = root;
+  for (const part of parts) {
+    current = path.join(current, part);
+    const stat = await fs.lstat(current).catch(() => undefined);
+    if (stat?.isDirectory()) continue;
+    if (stat !== undefined) await fs.rm(current, { force: true });
+    await fs.mkdir(current);
+  }
 }
 
 /** Copies ordinary entries without following links. Special files remain represented in the baseline but are not opened. */
