@@ -82,6 +82,74 @@ test("resume creates a linked run with the original saved agent and does no work
   assert.equal(lab.provider.requests.length, 2, "resume did not issue exactly one new request");
 });
 
+test("resume accepts the tree a check recorded after the child edited the root, and only once", async (t) => {
+  const lab = await createLab(t, ({ n }) => ({ calls: [n === 0
+    ? ["write", { path: "made.txt", content: "made by the child\n" }]
+    : ["finish", { status: "done", summary: "s", evidence: "e" }]] }));
+  const originalAssignment = lab.assignment({ check: sh("true") });
+  const original = await lab.supervisor.spawn(originalAssignment);
+  await within(lab.supervisor.wait([original.id]), "initial run");
+  assert.equal(fs.readFileSync(path.join(lab.root, "made.txt"), "utf8"), "made by the child\n");
+  const journalFile = path.join(lab.stateDir, "journal", fs.readdirSync(path.join(lab.stateDir, "journal"))[0] ?? "");
+  const accepted = findAcceptedRecord(journalFile, original.id);
+  const checked = findRecord(journalFile, original.id, "checked");
+  await lab.supervisor.close();
+
+  const stat = fs.readFileSync(`/proc/${process.pid}/stat`, "utf8");
+  const startTicks = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
+  const bootId = fs.readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
+  writeJournal(path.dirname(journalFile), [
+    { type: "supervisor_opened", format: 1, process: { pid: process.pid, startTicks, bootId } },
+    { type: "run_accepted", run: original.id, tree: accepted.tree, assignment: originalAssignment, agent: accepted.agent },
+    { type: "checked", run: original.id, check: checked.check },
+    { type: "run_ended", run: original.id, ending: { state: "interrupted", reason: "simulated supervisor crash" } },
+  ]);
+  const successor = await createSupervisor({
+    stateDir: lab.stateDir, agents: {}, pi: PI_COMMAND,
+    env: {
+      HOME: path.join(lab.dir, "home"), TMPDIR: path.join(lab.dir, "tmp"),
+      PI_CODING_AGENT_DIR: path.join(lab.dir, "agent"), PI_OFFLINE: "1", PI_TELEMETRY: "0",
+    },
+  });
+  t.after(() => successor.close());
+
+  const both = await Promise.allSettled([successor.resume(original.id), successor.resume(original.id)]);
+  const started = both.flatMap((outcome) => outcome.status === "fulfilled" ? [outcome.value.id] : []);
+  const refused = both.flatMap((outcome) => outcome.status === "rejected" ? [String(outcome.reason)] : []);
+  assert.equal(started.length, 1, `resumed ${started.length} times: ${refused.join("; ")}`);
+  assert.match(refused[0] ?? "", /already being resumed/);
+  await within(successor.wait(started), "resumed run");
+  await assert.rejects(successor.resume(original.id), /already resumed by run/);
+});
+
+test("after a restart, resume refuses a run that a journaled run already resumed", async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-resume-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const root = path.join(directory, "root");
+  const stateDir = path.join(directory, "state");
+  fs.mkdirSync(root);
+  fs.mkdirSync(path.join(stateDir, "journal"), { recursive: true });
+  const stat = fs.readFileSync(`/proc/${process.pid}/stat`, "utf8");
+  const startTicks = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
+  const bootId = fs.readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
+  const first = "11111111-1111-4111-8111-111111111111";
+  const second = "22222222-2222-4222-8222-222222222222";
+  const assignment = { agent: "writer", task: "task", root };
+  const agent = { model: "fake/fake", tools: ["read", "write"] };
+  writeJournal(path.join(stateDir, "journal"), [
+    { type: "supervisor_opened", format: 1, process: { pid: process.pid, startTicks, bootId } },
+    { type: "run_accepted", run: first, tree: "saved-tree", assignment, agent },
+    { type: "run_ended", run: first, ending: { state: "interrupted" } },
+    { type: "run_accepted", run: second, tree: "saved-tree", assignment, agent, resumes: first },
+    { type: "run_ended", run: second, ending: { state: "interrupted" } },
+  ]);
+  const supervisor = await createSupervisor({ stateDir, agents: {} });
+  t.after(() => supervisor.close());
+  const saved = supervisor.list().find(({ id }) => id === first);
+  assert.ok(saved);
+  await assert.rejects(supervisor.resume(saved.id), new RegExp(`already resumed by run ${second}`));
+});
+
 function writeJournal(directory: string, facts: Record<string, unknown>[]): void {
   let previous = "0".repeat(64);
   const lines = facts.map((fact, index) => {
@@ -106,4 +174,13 @@ function findAcceptedRecord(file: string, run: string): Record<string, unknown> 
       && "run" in record && record.run === run) return record;
   }
   throw new Error(`no accepted run ${run} in ${file}`);
+}
+
+function findRecord(file: string, run: string, type: string): Record<string, unknown> {
+  for (const line of fs.readFileSync(file, "utf8").split("\n").filter(Boolean)) {
+    const record: unknown = JSON.parse(line);
+    if (typeof record === "object" && record !== null && "type" in record && record.type === type
+      && "run" in record && record.run === run) return record;
+  }
+  throw new Error(`no ${type} record of run ${run} in ${file}`);
 }

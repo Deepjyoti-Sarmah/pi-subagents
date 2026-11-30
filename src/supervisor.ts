@@ -202,7 +202,10 @@ function resultKey(assignment: Assignment, agent: AgentType): string {
 interface SavedRun {
   assignment: Assignment;
   agent: AgentType;
-  tree?: string;
+  /** Every tree the run is known to have left in its root: the accepted tree, then each checked tree, oldest first. */
+  trees: string[];
+  /** The run that already resumed this one, if any. */
+  resumedBy?: RunId;
 }
 
 async function restoreRuns(
@@ -307,12 +310,22 @@ async function restoreWriters(journal: Journal): Promise<void> {
 function restoreAcceptedRuns(records: readonly Record<string, unknown>[]): Map<RunId, SavedRun> {
   const saved = new Map<RunId, SavedRun>();
   for (const record of records) {
-    if (record.type !== "run_accepted" || !Value.Check(RunId, record.run)
-      || !Value.Check(AssignmentSchema, record.assignment) || !Value.Check(AgentTypeSchema, record.agent)) continue;
-    saved.set(Value.Parse(RunId, record.run), {
+    if (!Value.Check(RunId, record.run)) continue;
+    const run = Value.Parse(RunId, record.run);
+    if (record.type === "checked") {
+      const tree = typeof record.check === "object" && record.check !== null && "tree" in record.check ? record.check.tree : undefined;
+      if (typeof tree === "string") saved.get(run)?.trees.push(tree);
+      continue;
+    }
+    if (record.type !== "run_accepted" || !Value.Check(AssignmentSchema, record.assignment) || !Value.Check(AgentTypeSchema, record.agent)) continue;
+    if (Value.Check(RunId, record.resumes)) {
+      const resumed = saved.get(Value.Parse(RunId, record.resumes));
+      if (resumed) resumed.resumedBy = run;
+    }
+    saved.set(run, {
       assignment: Value.Parse(AssignmentSchema, record.assignment),
       agent: Value.Parse(AgentTypeSchema, record.agent),
-      ...(typeof record.tree === "string" ? { tree: record.tree } : {}),
+      trees: typeof record.tree === "string" ? [record.tree] : [],
     });
   }
   return saved;
@@ -384,6 +397,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const compareToState = createCompareTo(stateDir);
   const runs = new Map<RunId, DrivenRun>();
   const saved = restoreAcceptedRuns(journal.records);
+  const resuming = new Set<RunId>();
   /** Runs that have not ended, including those not yet accepted. */
   const active = new Set<DrivenRun>();
   const writerCoordinators = new Set<MultiAgentCoordinator>();
@@ -489,7 +503,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     force: boolean,
     agentOverride?: AgentType,
     resumes?: RunId,
-    expectedTree?: string,
+    expectedTrees?: readonly string[],
   ): Promise<{ id: RunId; reused: boolean }> {
     const offered = structuredClone(given);
     const key = liveKey(offered);
@@ -503,7 +517,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       if (admission.kind === "refused") throw new Error(admission.reason);
       const deadline = AbortSignal.timeout(admission.assignment.check?.timeoutMs ?? DEFAULT_TIMEOUT_MS);
       const acceptedTree = await trees.identify(admission.root, deadline).catch(() => null);
-      if (expectedTree !== undefined && acceptedTree !== expectedTree) throw new Error("the tree changed since the last saved tree");
+      if (expectedTrees !== undefined && (acceptedTree === null || !expectedTrees.includes(acceptedTree))) throw new Error("the tree changed since the last saved tree");
       const fingerprint = resultKey(admission.assignment, admission.agent);
       if (!force && admission.assignment.check) {
         const currentTree = acceptedTree;
@@ -561,9 +575,17 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       const previous = saved.get(id);
       const snapshot = restoredRuns.get(id);
       if (!previous || snapshot?.state !== "interrupted") throw new Error(`run ${id} is not an interrupted saved run`);
-      if (previous.tree === undefined) throw new Error(`run ${id} has no saved tree to resume`);
-      const started = await spawnAssignment(previous.assignment, true, previous.agent, id, previous.tree);
-      return { id: started.id, reused: false };
+      if (previous.trees.length === 0) throw new Error(`run ${id} has no saved tree to resume`);
+      if (previous.resumedBy !== undefined) throw new Error(`run ${id} was already resumed by run ${previous.resumedBy}`);
+      if (resuming.has(id)) throw new Error(`run ${id} is already being resumed`);
+      resuming.add(id);
+      try {
+        const started = await spawnAssignment(previous.assignment, true, previous.agent, id, previous.trees);
+        previous.resumedBy = started.id;
+        return { id: started.id, reused: false };
+      } finally {
+        resuming.delete(id);
+      }
     },
     async wait(ids, { signal, timeoutMs } = {}) {
       if (timeoutMs !== undefined && !Value.Check(WaitTimeout, timeoutMs)) throw new Error(`timeoutMs ${timeoutMs} is not a delay a timer holds`);
