@@ -30,3 +30,12 @@ Tickets 11 and 13 (pilot) both had 0 child runs. In ticket 13's pilot, 10-functi
 - 2026-12-01 fixes for the probe defects (ledger: red 1263–1264, green 1265–1266; verify 1178/1182, only the 4 known hard-link failures):
   1. New user-level `holdOpen` option in subagents.json. When the parent is about to settle with nothing to deliver but runs are still active, the extension waits for them and then delivers them in the same settle, within the three-turn cap. `drive` turns it on for the children arm, because `-p` exits on settle. It is off by default, so interactive sessions behave as before.
   2. `drive` gives a parent that ends without DONE the failure reason "the parent ended without claiming DONE", so the row is recorded instead of crashing.
+- 2026-12-01 probe (a) rerun after the holdOpen fix. Seed 20261214, codex gpt-6.2-sol, 3 pilot blocks, prompt asks for splitting. **Passes: 3 of 3 children-arm runs delegated** (3 child runs each). All 6 rows done, valid and correct.
+
+  | block | children: peak / total tokens / time | solo: peak / total tokens / time |
+  |---|---|---|
+  | pilot-1 | 6998 / 38950 / 90 s | 8179 / 39930 / 81 s |
+  | pilot-2 | 6837 / 32801 / 86 s | 8112 / 40424 / 86 s |
+  | pilot-3 | 7133 / 40727 / 94 s | 8475 / 54874 / 70 s |
+
+  Parent peak was 14–16% lower with children. 3 pairs is a probe, not a trial result.
