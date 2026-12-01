@@ -54,8 +54,7 @@ test("a supervisor refuses a state directory it cannot write", (t) => {
   const found = inNamespace(t, "mkdir state && mount --bind state state && mount -o remount,bind,ro state", `
     report({ result: await attempt(), entries: fs.readdirSync("state").join(",") });
   `);
-  // Node's recursive mkdir reports a read-only parent as ENOENT; what matters is that startup fails and writes nothing.
-  assert.match(found.result ?? "", /^(EROFS|ENOENT): /);
+  assert.match(found.result ?? "", /^EROFS: state directory is read-only: /);
   assert.equal(found.entries, "");
 });
 

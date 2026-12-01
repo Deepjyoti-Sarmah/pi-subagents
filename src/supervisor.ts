@@ -1,7 +1,7 @@
 // Entry: wires the modules behind the Supervisor interface.
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
-import { chmod, mkdir, open, realpath } from "node:fs/promises";
+import { access, chmod, constants, mkdir, open, realpath } from "node:fs/promises";
 import path from "node:path";
 import { Value } from "typebox/value";
 import { createRunCommand } from "./adapters/command/run-command.ts";
@@ -331,6 +331,16 @@ function restoreAcceptedRuns(records: readonly Record<string, unknown>[]): Map<R
   return saved;
 }
 
+/** Node's recursive mkdir reports a read-only directory as ENOENT, so say plainly why startup cannot write there. */
+async function requireWritable(stateDir: string): Promise<void> {
+  try {
+    await access(stateDir, constants.W_OK);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "EROFS") throw new Error(`EROFS: state directory is read-only: ${stateDir}`, { cause: error });
+    throw error;
+  }
+}
+
 export async function createSupervisor(options: SupervisorOptions): Promise<Supervisor> {
   const problem = problemWithAgents(options.agents);
   if (problem) throw new Error(problem);
@@ -340,6 +350,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     try { await parent.sync(); } finally { await parent.close(); }
   }
   const stateDir = await realpath(options.stateDir);
+  await requireWritable(stateDir);
   const stateLock = await openStateLock(stateDir);
   let journal: Journal;
   let logger: RunLogger = { append: async () => {}, status: () => ({ available: false, gap: true }) };
