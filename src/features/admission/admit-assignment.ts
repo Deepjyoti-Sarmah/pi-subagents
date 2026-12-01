@@ -35,7 +35,7 @@ export async function admitAssignment(
   if (tooBig) return refuse(tooBig);
   if (!given.task.isWellFormed()) return refuse("the task is not well-formed Unicode, so it would not arrive as given");
   const agent = Object.hasOwn(agents, given.agent) ? agents[given.agent] : undefined;
-  if (!agent) return refuse(`unknown agent type ${given.agent}`);
+  if (!agent) return refuse(`unknown agent type ${given.agent}; configured: ${Object.keys(agents).sort().join(", ") || "none"}`);
   const resolved = await resolveDirectory(given.root);
   if (resolved.kind === "unusable") return refuse(`the root ${given.root} cannot be used: ${resolved.reason}`);
   const root = resolved.path;
