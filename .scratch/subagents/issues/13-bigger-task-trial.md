@@ -31,3 +31,5 @@ Ticket 11 (95df981, `docs/evidence/ticket-11-live/`) failed its pre-registered r
 2026-12-01, owner: "go with your answers". Decisions: (1) the parent chooses freely, with no delegation hint; (2) 80 pairs; (3) a 3-block unrecorded pilot, outside the main set; (4) openai-codex gpt-6.2-sol; (5) 45-minute timeout. Written into `docs/evidence/ticket-13-protocol.md` before any call.
 
 Built: `tools/ticket-13-blocks.ts` → `docs/evidence/ticket-13-blocks/{blocks,pilot}.json` (80 + 3 blocks, 10 functions each; n10 fixed; controls pass). `trial-blocks.ts`: BigInt-safe check output, `--timeout-ms`. `live-trial.ts analyze`: `--min-pairs`, `delegation` summary. Ledger: red 1244–1247, green 1248–1251, mutants 1252–1254 (no BigInt replacer; never counts delegation; ignores --min-pairs).
+
+- 2026-12-01 pilot (not part of the record): 3 blocks × 2 arms, all 6 runs valid, done and correct, about 1 minute each. **0 child runs** in the children arm. Its parent peak context was 11–16% higher than solo. Per the protocol, the owner decides whether to run the main trial or stop.
