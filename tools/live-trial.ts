@@ -56,6 +56,8 @@ function parseRow(text: string): RawRow {
   const totalTokens = parseMetric(row.totalTokens);
   const elapsedMs = parseMetric(row.elapsedMs);
   const invalidReason = row.invalidReason;
+  const childRuns = row.childRuns;
+  require(childRuns === undefined || (typeof childRuns === "number" && Number.isSafeInteger(childRuns) && childRuns >= 0), "childRuns must be a non-negative integer");
   require(typeof runId === "string" && runId.length > 0, "runId is required");
   require(typeof blockId === "string" && blockId.length > 0, "blockId is required");
   require(arm === "solo" || arm === "children", "arm must be solo or children");
@@ -69,6 +71,7 @@ function parseRow(text: string): RawRow {
     parentPeakTokens, totalTokens, elapsedMs,
     ...(typeof invalidReason === "string" ? { invalidReason } : {}),
     ...(typeof failureReason === "string" ? { failureReason } : {}),
+    ...(childRuns === undefined ? {} : { childRuns }),
   };
 }
 
@@ -134,7 +137,17 @@ function completionRate(rows: RawRow[], arm: Arm): Interval {
   return rateInterval(valid.filter((row) => row.groundTruthComplete).length, valid.length);
 }
 
-function summary(rows: RawRow[]) {
+/** How often the children arm actually used children, so that "never delegated" is visible next to H1. */
+function delegation(rows: RawRow[]) {
+  const children = rows.filter((row) => row.valid && row.arm === "children");
+  return {
+    childrenRuns: children.length,
+    runsThatDelegated: children.filter((row) => (row.childRuns ?? 0) > 0).length,
+    childRunsTotal: children.reduce((sum, row) => sum + (row.childRuns ?? 0), 0),
+  };
+}
+
+function summary(rows: RawRow[], minPairs = 40) {
   const peakDelta = pairedDifference(rows, (row) => row.parentPeakTokens);
   const pairedSolo = meanMetric(rows, "solo", (row) => row.parentPeakTokens, 23);
   const contextReduction = peakDelta.estimate === null || pairedSolo.estimate === null || pairedSolo.estimate === 0
@@ -168,12 +181,14 @@ function summary(rows: RawRow[]) {
       solo: meanMetric(rows, "solo", (row) => row.elapsedMs, 53),
       children: meanMetric(rows, "children", (row) => row.elapsedMs, 59),
     },
+    delegation: delegation(rows),
     decision: {
       validPairs,
-      result: validPairs < 40 ? "inconclusive" : h1Pass && safetyPass && completionPass ? "pass" : "fail",
-      h1Pass: validPairs < 40 ? null : h1Pass,
-      safetyPass: validPairs < 40 ? null : safetyPass,
-      completionNonInferiorityPass: validPairs < 40 ? null : completionPass,
+      minPairs,
+      result: validPairs < minPairs ? "inconclusive" : h1Pass && safetyPass && completionPass ? "pass" : "fail",
+      h1Pass: validPairs < minPairs ? null : h1Pass,
+      safetyPass: validPairs < minPairs ? null : safetyPass,
+      completionNonInferiorityPass: validPairs < minPairs ? null : completionPass,
     },
   };
 }
@@ -303,7 +318,7 @@ async function dryRun(output: string): Promise<void> {
   }
 }
 
-function analyze(input: string, output: string): void {
+function analyze(input: string, output: string, minPairs: number): void {
   const controlsPassed = checkControls();
   const rows = readRows(input);
   require(rows.length > 0, "input has no raw rows");
@@ -313,7 +328,7 @@ function analyze(input: string, output: string): void {
     ids.add(row.runId);
   }
   if (path.resolve(input) !== path.resolve(output)) fs.copyFileSync(input, output, fs.constants.COPYFILE_EXCL);
-  console.log(JSON.stringify({ mode: "analysis", rawRows: rows.length, retainedRows: rows.length, controlsPassed, summary: summary(rows) }));
+  console.log(JSON.stringify({ mode: "analysis", rawRows: rows.length, retainedRows: rows.length, controlsPassed, summary: summary(rows, minPairs) }));
 }
 
 /** Protocol measure: input tokens of one parent request, counting cached input (input + cacheRead + cacheWrite); output excluded. */
@@ -597,8 +612,13 @@ try {
   if (mode === "dry-run") await dryRun(path.resolve(argument("--output")));
   else if (mode === "collect") collect(path.resolve(argument("--spec")), path.resolve(argument("--output")));
   else if (mode === "drive") drive(path.resolve(argument("--config")), path.resolve(argument("--output")), path.resolve(argument("--work")), process.argv.includes("--confirm-live"));
-  else if (mode === "analyze") analyze(path.resolve(argument("--input")), path.resolve(argument("--output")));
-  else throw new Error("usage: node tools/live-trial.ts dry-run --output <new.jsonl> | collect --spec <run.json> --output <raw.jsonl> | drive --config <trial.json> --output <raw.jsonl> --work <dir> [--confirm-live] | analyze --input <raw.jsonl> --output <retained.jsonl>");
+  else if (mode === "analyze") {
+    const index = process.argv.indexOf("--min-pairs");
+    const minPairs = index < 0 ? 40 : Number(process.argv[index + 1]);
+    require(Number.isSafeInteger(minPairs) && minPairs > 0, "--min-pairs must be a positive integer");
+    analyze(path.resolve(argument("--input")), path.resolve(argument("--output")), minPairs);
+  }
+  else throw new Error("usage: node tools/live-trial.ts dry-run --output <new.jsonl> | collect --spec <run.json> --output <raw.jsonl> | drive --config <trial.json> --output <raw.jsonl> --work <dir> [--confirm-live] | analyze --input <raw.jsonl> --output <retained.jsonl> [--min-pairs n]");
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
