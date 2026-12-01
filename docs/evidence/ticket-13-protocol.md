@@ -40,3 +40,12 @@ node tools/live-trial.ts analyze --input <raw.jsonl> --output <retained.jsonl> -
 ```
 
 No live call, pilot included, until the owner says go.
+
+## Amendment (2026-12-01, ticket 14)
+
+The owner ran the main trial ("go main trial") after ticket 14, with two changes. Decision 1 above is changed; every other rule stays the same.
+
+- **Task text:** every main block ends with the line "The functions are independent of each other: split this work among sub-agents where that helps, rather than doing it all yourself." The spec is `blocks-split.json`, which is `blocks.json` with that line added.
+- **Harness:** `drive` turns on `holdOpen` for the children arm (ticket 14), so a print-mode parent waits for its children.
+
+The pass rule, sample size, seed 20261213, model and timeout are unchanged.
