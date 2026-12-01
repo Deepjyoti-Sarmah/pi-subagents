@@ -14,6 +14,8 @@ export interface RunNeeds {
   id: RunId;
   acceptedTree?: string;
   resumes?: RunId;
+  /** The saved trees a resume replaced, when the caller accepted a changed tree. */
+  changedTreeAccepted?: { saved: string[] };
   assignment: Assignment;
   agent: AgentType;
   journal: Pick<Journal, "append">;
@@ -277,6 +279,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     type: "run_accepted", run: id, assignment: safeAssignment, agent: safeAgent,
     ...(needs.acceptedTree === undefined ? {} : { tree: needs.acceptedTree }),
     ...(needs.resumes === undefined ? {} : { resumes: needs.resumes }),
+    ...(needs.changedTreeAccepted === undefined ? {} : { changedTreeAccepted: needs.changedTreeAccepted }),
   }).then(() => {
     for (const effect of initial.effects) perform(effect);
   });
