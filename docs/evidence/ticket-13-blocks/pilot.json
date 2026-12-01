@@ -1,0 +1,1238 @@
+{
+  "sources": {
+    "textkit": "Small string utilities.",
+    "numbers": "Small number utilities.",
+    "collections": "Small array and object utilities.",
+    "dates": "Small calendar utilities; dates are 'YYYY-MM-DD' strings in the Gregorian calendar, UTC."
+  },
+  "blocks": [
+    {
+      "blockId": "pilot-1",
+      "source": "textkit",
+      "functions": [
+        {
+          "file": "lib/caesar.js",
+          "name": "caesar",
+          "params": "s, k",
+          "doc": "Shift ASCII letters by `k` positions (k may be negative or larger than 26), preserving case; other characters unchanged.",
+          "reference": "const r = ((k % 26) + 26) % 26; return s.replace(/[a-z]/gi, (c) => { const b = c <= 'Z' ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - b + r) % 26 + b); });",
+          "cases": [
+            {
+              "args": [
+                "abc XYZ",
+                3
+              ],
+              "expected": "def ABC"
+            },
+            {
+              "args": [
+                "abc",
+                -1
+              ],
+              "expected": "zab"
+            },
+            {
+              "args": [
+                "Hi!",
+                52
+              ],
+              "expected": "Hi!"
+            }
+          ]
+        },
+        {
+          "file": "lib/closest.js",
+          "name": "closest",
+          "params": "word, list",
+          "doc": "Return the entry of `list` with the smallest Levenshtein edit distance to `word` (unit-cost insert/delete/substitute); ties go to the earliest entry; return null for an empty list.",
+          "reference": "const d = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }; let best = null, score = Infinity; for (const w of list) { const s = d(word, w); if (s < score) { best = w; score = s; } } return best;",
+          "cases": [
+            {
+              "args": [
+                "appel",
+                [
+                  "apply",
+                  "apple",
+                  "maple"
+                ]
+              ],
+              "expected": "apply"
+            },
+            {
+              "args": [
+                "cat",
+                []
+              ],
+              "expected": null
+            },
+            {
+              "args": [
+                "dog",
+                [
+                  "cog",
+                  "dot"
+                ]
+              ],
+              "expected": "cog"
+            }
+          ]
+        },
+        {
+          "file": "lib/distance.js",
+          "name": "levenshtein",
+          "params": "a, b",
+          "doc": "Edit distance between `a` and `b` with unit-cost insertions, deletions and substitutions.",
+          "reference": "let prev = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[b.length];",
+          "cases": [
+            {
+              "args": [
+                "kitten",
+                "sitting"
+              ],
+              "expected": 3
+            },
+            {
+              "args": [
+                "",
+                "abc"
+              ],
+              "expected": 3
+            },
+            {
+              "args": [
+                "flaw",
+                "lawn"
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                "same",
+                "same"
+              ],
+              "expected": 0
+            }
+          ]
+        },
+        {
+          "file": "lib/escape.js",
+          "name": "escapeHtml",
+          "params": "s",
+          "doc": "Escape & < > \" ' as &amp; &lt; &gt; &quot; &#39;.",
+          "reference": "return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');",
+          "cases": [
+            {
+              "args": [
+                "<a href=\"x\">Tom & 'Jo'</a>"
+              ],
+              "expected": "&lt;a href=&quot;x&quot;&gt;Tom &amp; &#39;Jo&#39;&lt;/a&gt;"
+            },
+            {
+              "args": [
+                "plain"
+              ],
+              "expected": "plain"
+            }
+          ]
+        },
+        {
+          "file": "lib/palindrome.js",
+          "name": "isPalindrome",
+          "params": "s",
+          "doc": "True if `s`, keeping only letters a-z and digits after lowercasing, reads the same backwards. The empty string is a palindrome.",
+          "reference": "const t = s.toLowerCase().replace(/[^a-z0-9]/g, ''); return t === [...t].reverse().join('');",
+          "cases": [
+            {
+              "args": [
+                "A man, a plan, a canal: Panama"
+              ],
+              "expected": true
+            },
+            {
+              "args": [
+                "abc"
+              ],
+              "expected": false
+            },
+            {
+              "args": [
+                ""
+              ],
+              "expected": true
+            },
+            {
+              "args": [
+                "No 'x' in Nixon"
+              ],
+              "expected": true
+            }
+          ]
+        },
+        {
+          "file": "lib/reverse.js",
+          "name": "reverseWords",
+          "params": "s",
+          "doc": "Reverse the order of whitespace-separated words, joining them with single spaces and dropping leading/trailing whitespace.",
+          "reference": "return s.split(/\\s+/).filter(Boolean).reverse().join(' ');",
+          "cases": [
+            {
+              "args": [
+                "  one two   three "
+              ],
+              "expected": "three two one"
+            },
+            {
+              "args": [
+                "x"
+              ],
+              "expected": "x"
+            },
+            {
+              "args": [
+                "   "
+              ],
+              "expected": ""
+            }
+          ]
+        },
+        {
+          "file": "lib/snake.js",
+          "name": "camelToSnake",
+          "params": "s",
+          "doc": "Convert camelCase or PascalCase to snake_case: insert '_' before each uppercase letter that is not the first character, then lowercase everything. Runs of uppercase letters are split per letter.",
+          "reference": "return s.replace(/(?!^)([A-Z])/g, '_$1').toLowerCase();",
+          "cases": [
+            {
+              "args": [
+                "helloWorld"
+              ],
+              "expected": "hello_world"
+            },
+            {
+              "args": [
+                "HTTPServer"
+              ],
+              "expected": "h_t_t_p_server"
+            },
+            {
+              "args": [
+                "x"
+              ],
+              "expected": "x"
+            },
+            {
+              "args": [
+                "PascalCase"
+              ],
+              "expected": "pascal_case"
+            }
+          ]
+        },
+        {
+          "file": "lib/top.js",
+          "name": "topWords",
+          "params": "s, n",
+          "doc": "Count lowercase words as maximal runs of a-z, and return the `n` most frequent as [word, count] pairs, sorted by count descending, then word ascending.",
+          "reference": "const c = {}; for (const w of s.toLowerCase().match(/[a-z]+/g) ?? []) c[w] = (c[w] ?? 0) + 1; return Object.entries(c).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0)).slice(0, n);",
+          "cases": [
+            {
+              "args": [
+                "b a c b a d",
+                2
+              ],
+              "expected": [
+                [
+                  "a",
+                  2
+                ],
+                [
+                  "b",
+                  2
+                ]
+              ]
+            },
+            {
+              "args": [
+                "z y z",
+                5
+              ],
+              "expected": [
+                [
+                  "z",
+                  2
+                ],
+                [
+                  "y",
+                  1
+                ]
+              ]
+            },
+            {
+              "args": [
+                "",
+                3
+              ],
+              "expected": []
+            }
+          ]
+        },
+        {
+          "file": "lib/truncate.js",
+          "name": "truncate",
+          "params": "s, n",
+          "doc": "If `s` is longer than `n` characters, return its first n-1 characters followed by '…' (one character); otherwise return `s`. For n < 1 return ''.",
+          "reference": "if (n < 1) return ''; return s.length > n ? s.slice(0, n - 1) + '…' : s;",
+          "cases": [
+            {
+              "args": [
+                "abcdef",
+                4
+              ],
+              "expected": "abc…"
+            },
+            {
+              "args": [
+                "abc",
+                3
+              ],
+              "expected": "abc"
+            },
+            {
+              "args": [
+                "abc",
+                0
+              ],
+              "expected": ""
+            },
+            {
+              "args": [
+                "ab",
+                1
+              ],
+              "expected": "…"
+            }
+          ]
+        },
+        {
+          "file": "lib/unescape.js",
+          "name": "unescapeHtml",
+          "params": "s",
+          "doc": "Reverse escapeHtml: decode &amp; &lt; &gt; &quot; &#39; in a single left-to-right pass, so '&amp;lt;' becomes '&lt;'. Leave any other entity unchanged.",
+          "reference": "const m = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '\"', '&#39;': \"'\" }; return s.replace(/&(amp|lt|gt|quot|#39);/g, (e) => m[e]);",
+          "cases": [
+            {
+              "args": [
+                "&lt;b&gt; &amp;amp; &#39;"
+              ],
+              "expected": "<b> &amp; '"
+            },
+            {
+              "args": [
+                "&copy; &quot;"
+              ],
+              "expected": "&copy; \""
+            }
+          ]
+        }
+      ],
+      "allowedPaths": [
+        "lib/caesar.js",
+        "lib/closest.js",
+        "lib/distance.js",
+        "lib/escape.js",
+        "lib/palindrome.js",
+        "lib/reverse.js",
+        "lib/snake.js",
+        "lib/top.js",
+        "lib/truncate.js",
+        "lib/unescape.js"
+      ],
+      "task": "In this repository, implement these 10 functions, each exactly as its doc comment describes:\n- `caesar` in `lib/caesar.js`\n- `closest` in `lib/closest.js`\n- `levenshtein` in `lib/distance.js`\n- `escapeHtml` in `lib/escape.js`\n- `isPalindrome` in `lib/palindrome.js`\n- `reverseWords` in `lib/reverse.js`\n- `camelToSnake` in `lib/snake.js`\n- `topWords` in `lib/top.js`\n- `truncate` in `lib/truncate.js`\n- `unescapeHtml` in `lib/unescape.js`\nEach file currently throws 'not implemented'. Change only those 10 files."
+    },
+    {
+      "blockId": "pilot-2",
+      "source": "numbers",
+      "functions": [
+        {
+          "file": "lib/fib.js",
+          "name": "fib",
+          "params": "n",
+          "doc": "The n-th Fibonacci number with fib(0) = 0 and fib(1) = 1, for integers 0 <= n <= 70.",
+          "reference": "let a = 0, b = 1; for (let i = 0; i < n; i++) [a, b] = [b, a + b]; return a;",
+          "cases": [
+            {
+              "args": [
+                0
+              ],
+              "expected": 0
+            },
+            {
+              "args": [
+                10
+              ],
+              "expected": 55
+            },
+            {
+              "args": [
+                70
+              ],
+              "expected": 190392490709135
+            }
+          ]
+        },
+        {
+          "file": "lib/from-roman.js",
+          "name": "fromRoman",
+          "params": "s",
+          "doc": "Value of a Roman numeral (uppercase I V X L C D M; a smaller numeral before a larger one subtracts).",
+          "reference": "const v = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 }; let t = 0; for (let i = 0; i < s.length; i++) { const a = v[s[i]], b = v[s[i + 1]] ?? 0; t += a < b ? -a : a; } return t;",
+          "cases": [
+            {
+              "args": [
+                "MCMXCIV"
+              ],
+              "expected": 1994
+            },
+            {
+              "args": [
+                "XLII"
+              ],
+              "expected": 42
+            },
+            {
+              "args": [
+                "MMMCMXCIX"
+              ],
+              "expected": 3999
+            }
+          ]
+        },
+        {
+          "file": "lib/gcd.js",
+          "name": "gcd",
+          "params": "a, b",
+          "doc": "Greatest common divisor of integers `a` and `b` (signs ignored); gcd(0, 0) is 0.",
+          "reference": "a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a;",
+          "cases": [
+            {
+              "args": [
+                12,
+                18
+              ],
+              "expected": 6
+            },
+            {
+              "args": [
+                -4,
+                6
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                0,
+                0
+              ],
+              "expected": 0
+            },
+            {
+              "args": [
+                7,
+                0
+              ],
+              "expected": 7
+            }
+          ]
+        },
+        {
+          "file": "lib/lerp.js",
+          "name": "lerp",
+          "params": "a, b, t",
+          "doc": "Linear interpolation a + (b - a) * t, with t clamped to [0, 1] first.",
+          "reference": "t = Math.min(1, Math.max(0, t)); return a + (b - a) * t;",
+          "cases": [
+            {
+              "args": [
+                0,
+                10,
+                0.25
+              ],
+              "expected": 2.5
+            },
+            {
+              "args": [
+                0,
+                10,
+                2
+              ],
+              "expected": 10
+            },
+            {
+              "args": [
+                5,
+                -5,
+                -1
+              ],
+              "expected": 5
+            }
+          ]
+        },
+        {
+          "file": "lib/mean.js",
+          "name": "mean",
+          "params": "xs",
+          "doc": "Arithmetic mean of the numbers in `xs`; null for an empty array.",
+          "reference": "return xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length;",
+          "cases": [
+            {
+              "args": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "expected": 2.5
+            },
+            {
+              "args": [
+                []
+              ],
+              "expected": null
+            },
+            {
+              "args": [
+                [
+                  -5
+                ]
+              ],
+              "expected": -5
+            }
+          ]
+        },
+        {
+          "file": "lib/median.js",
+          "name": "median",
+          "params": "xs",
+          "doc": "Median of `xs` without modifying it: the middle value after sorting numerically, or the mean of the two middle values for even length; null for an empty array.",
+          "reference": "if (xs.length === 0) return null; const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;",
+          "cases": [
+            {
+              "args": [
+                [
+                  3,
+                  1,
+                  2
+                ]
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                [
+                  10,
+                  2,
+                  4,
+                  1
+                ]
+              ],
+              "expected": 3
+            },
+            {
+              "args": [
+                []
+              ],
+              "expected": null
+            },
+            {
+              "args": [
+                [
+                  100,
+                  9
+                ]
+              ],
+              "expected": 54.5
+            }
+          ]
+        },
+        {
+          "file": "lib/prime.js",
+          "name": "isPrime",
+          "params": "n",
+          "doc": "True if the integer `n` is prime.",
+          "reference": "if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true;",
+          "cases": [
+            {
+              "args": [
+                2
+              ],
+              "expected": true
+            },
+            {
+              "args": [
+                1
+              ],
+              "expected": false
+            },
+            {
+              "args": [
+                97
+              ],
+              "expected": true
+            },
+            {
+              "args": [
+                91
+              ],
+              "expected": false
+            },
+            {
+              "args": [
+                -7
+              ],
+              "expected": false
+            }
+          ]
+        },
+        {
+          "file": "lib/round.js",
+          "name": "roundTo",
+          "params": "x, dp",
+          "doc": "Round `x` to `dp` decimal places, with halves rounded away from zero, computed on the decimal string so roundTo(1.005, 2) is 1.01.",
+          "reference": "const sign = x < 0 ? -1 : 1; const [m, e] = Math.abs(x).toExponential().split('e'); const shifted = Number(m + 'e' + (Number(e) + dp)); const r = Math.round(shifted); const back = Number(r + 'e' + -dp); return sign * back;",
+          "cases": [
+            {
+              "args": [
+                1.005,
+                2
+              ],
+              "expected": 1.01
+            },
+            {
+              "args": [
+                -2.5,
+                0
+              ],
+              "expected": -3
+            },
+            {
+              "args": [
+                1234.5678,
+                1
+              ],
+              "expected": 1234.6
+            },
+            {
+              "args": [
+                0.125,
+                2
+              ],
+              "expected": 0.13
+            }
+          ]
+        },
+        {
+          "file": "lib/to-base.js",
+          "name": "toBase",
+          "params": "n, base",
+          "doc": "Write the integer `n` in `base` (2..36) with digits 0-9 then lowercase a-z; negative numbers get a leading '-'.",
+          "reference": "if (n === 0) return '0'; const d = '0123456789abcdefghijklmnopqrstuvwxyz'; let neg = n < 0, x = Math.abs(n), out = ''; while (x > 0) { out = d[x % base] + out; x = Math.floor(x / base); } return (neg ? '-' : '') + out;",
+          "cases": [
+            {
+              "args": [
+                255,
+                16
+              ],
+              "expected": "ff"
+            },
+            {
+              "args": [
+                -10,
+                2
+              ],
+              "expected": "-1010"
+            },
+            {
+              "args": [
+                0,
+                7
+              ],
+              "expected": "0"
+            },
+            {
+              "args": [
+                35,
+                36
+              ],
+              "expected": "z"
+            }
+          ]
+        },
+        {
+          "file": "lib/to-roman.js",
+          "name": "toRoman",
+          "params": "n",
+          "doc": "Roman numeral for an integer 1..3999 using subtractive notation (IV, IX, XL, XC, CD, CM). Throw a RangeError outside that range.",
+          "reference": "if (!Number.isInteger(n) || n < 1 || n > 3999) throw new RangeError('out of range'); const t = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]; let out = ''; for (const [v, r] of t) while (n >= v) { out += r; n -= v; } return out;",
+          "cases": [
+            {
+              "args": [
+                1994
+              ],
+              "expected": "MCMXCIV"
+            },
+            {
+              "args": [
+                3999
+              ],
+              "expected": "MMMCMXCIX"
+            },
+            {
+              "args": [
+                4
+              ],
+              "expected": "IV"
+            }
+          ]
+        }
+      ],
+      "allowedPaths": [
+        "lib/fib.js",
+        "lib/from-roman.js",
+        "lib/gcd.js",
+        "lib/lerp.js",
+        "lib/mean.js",
+        "lib/median.js",
+        "lib/prime.js",
+        "lib/round.js",
+        "lib/to-base.js",
+        "lib/to-roman.js"
+      ],
+      "task": "In this repository, implement these 10 functions, each exactly as its doc comment describes:\n- `fib` in `lib/fib.js`\n- `fromRoman` in `lib/from-roman.js`\n- `gcd` in `lib/gcd.js`\n- `lerp` in `lib/lerp.js`\n- `mean` in `lib/mean.js`\n- `median` in `lib/median.js`\n- `isPrime` in `lib/prime.js`\n- `roundTo` in `lib/round.js`\n- `toBase` in `lib/to-base.js`\n- `toRoman` in `lib/to-roman.js`\nEach file currently throws 'not implemented'. Change only those 10 files."
+    },
+    {
+      "blockId": "pilot-3",
+      "source": "collections",
+      "functions": [
+        {
+          "file": "lib/compact.js",
+          "name": "compact",
+          "params": "xs",
+          "doc": "Remove false, null, 0, '', and undefined; keep everything else in order (empty arrays and objects stay).",
+          "reference": "return xs.filter((x) => x !== false && x !== null && x !== 0 && x !== '' && x !== undefined);",
+          "cases": [
+            {
+              "args": [
+                [
+                  0,
+                  1,
+                  false,
+                  2,
+                  "",
+                  3,
+                  null,
+                  [],
+                  {}
+                ]
+              ],
+              "expected": [
+                1,
+                2,
+                3,
+                [],
+                {}
+              ]
+            }
+          ]
+        },
+        {
+          "file": "lib/deep-equal.js",
+          "name": "deepEqual",
+          "params": "a, b",
+          "doc": "Structural equality for JSON values (null, booleans, numbers, strings, arrays, plain objects). Arrays are equal when they have the same length and equal items in order; objects when they have the same key set and equal values regardless of key order. An array never equals an object.",
+          "reference": "if (a === b) return true; if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false; if (Array.isArray(a) !== Array.isArray(b)) return false; if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => deepEqual(x, b[i])); const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && deepEqual(a[k], b[k]));",
+          "cases": [
+            {
+              "args": [
+                {
+                  "a": [
+                    1,
+                    {
+                      "b": 2
+                    }
+                  ]
+                },
+                {
+                  "a": [
+                    1,
+                    {
+                      "b": 2
+                    }
+                  ]
+                }
+              ],
+              "expected": true
+            },
+            {
+              "args": [
+                {
+                  "a": 1,
+                  "b": 2
+                },
+                {
+                  "b": 2,
+                  "a": 1
+                }
+              ],
+              "expected": true
+            },
+            {
+              "args": [
+                [
+                  1,
+                  2
+                ],
+                {
+                  "0": 1,
+                  "1": 2
+                }
+              ],
+              "expected": false
+            },
+            {
+              "args": [
+                {
+                  "a": null
+                },
+                {}
+              ],
+              "expected": false
+            },
+            {
+              "args": [
+                [
+                  1
+                ],
+                [
+                  1,
+                  2
+                ]
+              ],
+              "expected": false
+            }
+          ]
+        },
+        {
+          "file": "lib/difference.js",
+          "name": "difference",
+          "params": "a, b",
+          "doc": "Values of `a` not present in `b` (compared with ===), keeping duplicates and order of `a`.",
+          "reference": "const s = new Set(b); return a.filter((x) => !s.has(x));",
+          "cases": [
+            {
+              "args": [
+                [
+                  1,
+                  2,
+                  2,
+                  3
+                ],
+                [
+                  3
+                ]
+              ],
+              "expected": [
+                1,
+                2,
+                2
+              ]
+            },
+            {
+              "args": [
+                [
+                  "a"
+                ],
+                [
+                  "a"
+                ]
+              ],
+              "expected": []
+            }
+          ]
+        },
+        {
+          "file": "lib/flatten.js",
+          "name": "flatten",
+          "params": "xs, depth",
+          "doc": "Flatten nested arrays up to `depth` levels (depth 0 returns a shallow copy) without using Array.prototype.flat.",
+          "reference": "const go = (a, d) => a.reduce((out, x) => Array.isArray(x) && d > 0 ? out.concat(go(x, d - 1)) : (out.push(x), out), []); return go(xs, depth);",
+          "cases": [
+            {
+              "args": [
+                [
+                  1,
+                  [
+                    2,
+                    [
+                      3,
+                      [
+                        4
+                      ]
+                    ]
+                  ]
+                ],
+                1
+              ],
+              "expected": [
+                1,
+                2,
+                [
+                  3,
+                  [
+                    4
+                  ]
+                ]
+              ]
+            },
+            {
+              "args": [
+                [
+                  1,
+                  [
+                    2,
+                    [
+                      3,
+                      [
+                        4
+                      ]
+                    ]
+                  ]
+                ],
+                10
+              ],
+              "expected": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "args": [
+                [
+                  [
+                    1
+                  ]
+                ],
+                0
+              ],
+              "expected": [
+                [
+                  1
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "file": "lib/get-path.js",
+          "name": "getPath",
+          "params": "obj, path, fallback",
+          "doc": "Read a dotted path such as 'a.b.0.c' (array indexes are plain numbers). Return `fallback` if any step is missing, null, or undefined. The empty path returns obj itself.",
+          "reference": "if (path === '') return obj; let cur = obj; for (const part of path.split('.')) { if (cur === null || cur === undefined || typeof cur !== 'object' || !(part in cur)) return fallback; cur = cur[part]; } return cur === undefined || cur === null ? fallback : cur;",
+          "cases": [
+            {
+              "args": [
+                {
+                  "a": {
+                    "b": [
+                      {
+                        "c": 5
+                      }
+                    ]
+                  }
+                },
+                "a.b.0.c",
+                -1
+              ],
+              "expected": 5
+            },
+            {
+              "args": [
+                {
+                  "a": {}
+                },
+                "a.x.y",
+                "none"
+              ],
+              "expected": "none"
+            },
+            {
+              "args": [
+                {
+                  "a": null
+                },
+                "a",
+                7
+              ],
+              "expected": 7
+            },
+            {
+              "args": [
+                {
+                  "a": 1
+                },
+                "",
+                0
+              ],
+              "expected": {
+                "a": 1
+              }
+            }
+          ]
+        },
+        {
+          "file": "lib/group.js",
+          "name": "groupBy",
+          "params": "xs, key",
+          "doc": "Group objects by the string form of property `key` into an object of arrays, keeping order within each group.",
+          "reference": "const out = {}; for (const x of xs) (out[String(x[key])] ??= []).push(x); return out;",
+          "cases": [
+            {
+              "args": [
+                [
+                  {
+                    "t": "a",
+                    "n": 1
+                  },
+                  {
+                    "t": "b",
+                    "n": 2
+                  },
+                  {
+                    "t": "a",
+                    "n": 3
+                  }
+                ],
+                "t"
+              ],
+              "expected": {
+                "a": [
+                  {
+                    "t": "a",
+                    "n": 1
+                  },
+                  {
+                    "t": "a",
+                    "n": 3
+                  }
+                ],
+                "b": [
+                  {
+                    "t": "b",
+                    "n": 2
+                  }
+                ]
+              }
+            },
+            {
+              "args": [
+                [],
+                "t"
+              ],
+              "expected": {}
+            }
+          ]
+        },
+        {
+          "file": "lib/sort-by.js",
+          "name": "sortBy",
+          "params": "xs, key",
+          "doc": "Return a new array of objects sorted ascending by property `key` (numbers numerically, strings by code unit); equal keys keep their original order.",
+          "reference": "return xs.map((x, i) => [x, i]).sort(([x, i], [y, j]) => (x[key] < y[key] ? -1 : x[key] > y[key] ? 1 : i - j)).map(([x]) => x);",
+          "cases": [
+            {
+              "args": [
+                [
+                  {
+                    "n": 2,
+                    "i": "a"
+                  },
+                  {
+                    "n": 1,
+                    "i": "b"
+                  },
+                  {
+                    "n": 2,
+                    "i": "c"
+                  },
+                  {
+                    "n": 10,
+                    "i": "d"
+                  }
+                ],
+                "n"
+              ],
+              "expected": [
+                {
+                  "n": 1,
+                  "i": "b"
+                },
+                {
+                  "n": 2,
+                  "i": "a"
+                },
+                {
+                  "n": 2,
+                  "i": "c"
+                },
+                {
+                  "n": 10,
+                  "i": "d"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "file": "lib/transpose.js",
+          "name": "transpose",
+          "params": "m",
+          "doc": "Transpose a rectangular matrix given as an array of rows; [] for [].",
+          "reference": "return m.length === 0 ? [] : m[0].map((_, j) => m.map((row) => row[j]));",
+          "cases": [
+            {
+              "args": [
+                [
+                  [
+                    1,
+                    2,
+                    3
+                  ],
+                  [
+                    4,
+                    5,
+                    6
+                  ]
+                ]
+              ],
+              "expected": [
+                [
+                  1,
+                  4
+                ],
+                [
+                  2,
+                  5
+                ],
+                [
+                  3,
+                  6
+                ]
+              ]
+            },
+            {
+              "args": [
+                []
+              ],
+              "expected": []
+            }
+          ]
+        },
+        {
+          "file": "lib/uniq.js",
+          "name": "uniqBy",
+          "params": "xs, key",
+          "doc": "Keep the first object for each distinct value of property `key` (compared with ===), in original order.",
+          "reference": "const seen = new Set(); return xs.filter((x) => { if (seen.has(x[key])) return false; seen.add(x[key]); return true; });",
+          "cases": [
+            {
+              "args": [
+                [
+                  {
+                    "id": 1,
+                    "v": "a"
+                  },
+                  {
+                    "id": 2,
+                    "v": "b"
+                  },
+                  {
+                    "id": 1,
+                    "v": "c"
+                  }
+                ],
+                "id"
+              ],
+              "expected": [
+                {
+                  "id": 1,
+                  "v": "a"
+                },
+                {
+                  "id": 2,
+                  "v": "b"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "file": "lib/zip.js",
+          "name": "zip",
+          "params": "a, b",
+          "doc": "Pair up elements of `a` and `b` by index, stopping at the shorter array.",
+          "reference": "const n = Math.min(a.length, b.length); return Array.from({ length: n }, (_, i) => [a[i], b[i]]);",
+          "cases": [
+            {
+              "args": [
+                [
+                  1,
+                  2,
+                  3
+                ],
+                [
+                  "a",
+                  "b"
+                ]
+              ],
+              "expected": [
+                [
+                  1,
+                  "a"
+                ],
+                [
+                  2,
+                  "b"
+                ]
+              ]
+            },
+            {
+              "args": [
+                [],
+                [
+                  1
+                ]
+              ],
+              "expected": []
+            }
+          ]
+        }
+      ],
+      "allowedPaths": [
+        "lib/compact.js",
+        "lib/deep-equal.js",
+        "lib/difference.js",
+        "lib/flatten.js",
+        "lib/get-path.js",
+        "lib/group.js",
+        "lib/sort-by.js",
+        "lib/transpose.js",
+        "lib/uniq.js",
+        "lib/zip.js"
+      ],
+      "task": "In this repository, implement these 10 functions, each exactly as its doc comment describes:\n- `compact` in `lib/compact.js`\n- `deepEqual` in `lib/deep-equal.js`\n- `difference` in `lib/difference.js`\n- `flatten` in `lib/flatten.js`\n- `getPath` in `lib/get-path.js`\n- `groupBy` in `lib/group.js`\n- `sortBy` in `lib/sort-by.js`\n- `transpose` in `lib/transpose.js`\n- `uniqBy` in `lib/uniq.js`\n- `zip` in `lib/zip.js`\nEach file currently throws 'not implemented'. Change only those 10 files."
+    }
+  ]
+}

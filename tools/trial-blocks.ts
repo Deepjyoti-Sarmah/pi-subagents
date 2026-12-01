@@ -74,13 +74,14 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 const cases = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 let failed = 0;
+const show = (value) => JSON.stringify(value, (_key, item) => typeof item === "bigint" ? String(item) + "n" : item);
 for (const fn of cases) {
   let mod;
   try { mod = await import(pathToFileURL(path.resolve(fn.file)).href); } catch (error) { console.log("FAIL import " + fn.file + ": " + error.message); failed += fn.cases.length; continue; }
   for (const c of fn.cases) {
     let got;
     try { got = mod[fn.name](...structuredClone(c.args)); } catch (error) { got = { threw: String(error && error.message) }; }
-    if (!isDeepStrictEqual(got, c.expected)) { failed++; console.log("FAIL " + fn.name + JSON.stringify(c.args) + " got " + JSON.stringify(got) + " want " + JSON.stringify(c.expected)); }
+    if (!isDeepStrictEqual(got, c.expected)) { failed++; console.log("FAIL " + fn.name + show(c.args) + " got " + show(got) + " want " + show(c.expected)); }
   }
 }
 console.log(failed === 0 ? "PASS" : failed + " case(s) failed");
@@ -99,7 +100,7 @@ function writeSources(spec: Spec, out: string, body: (f: Fn) => string): void {
   }
 }
 
-function build(spec: Spec, out: string, seed: number, options: { provider: string; model: string; agentTemplate: string }): void {
+function build(spec: Spec, out: string, seed: number, options: { provider: string; model: string; agentTemplate: string; timeoutMs?: number }): void {
   require(!fs.existsSync(out), `output already exists: ${out}`);
   writeSources(spec, out, () => STUB);
   const checks = path.join(out, "checks");
@@ -110,7 +111,7 @@ function build(spec: Spec, out: string, seed: number, options: { provider: strin
     fs.writeFileSync(casesFile, JSON.stringify(block.functions.map((f) => ({ file: f.file, name: f.name, cases: f.cases }))));
     return { blockId: block.blockId, source: path.join(out, "sources", block.source), task: block.task, check: [process.execPath, path.join(checks, "check.mjs"), casesFile], allowedPaths: block.allowedPaths };
   });
-  const config = { seed, provider: options.provider, model: options.model, agentTemplate: options.agentTemplate, timeoutMs: 900_000, subagents: {}, blocks };
+  const config = { seed, provider: options.provider, model: options.model, agentTemplate: options.agentTemplate, timeoutMs: options.timeoutMs ?? 900_000, subagents: {}, blocks };
   fs.writeFileSync(path.join(out, "trial.json"), JSON.stringify(config, null, 2) + "\n");
 }
 
@@ -160,6 +161,12 @@ function controls(spec: Spec): void {
   }
 }
 
+function positiveInteger(value: string, name: string): number {
+  const parsed = Number(value);
+  require(Number.isSafeInteger(parsed) && parsed > 0, `${name} must be a positive integer`);
+  return parsed;
+}
+
 function argument(name: string, fallback?: string): string {
   const index = process.argv.indexOf(name);
   const value = index < 0 ? fallback : process.argv[index + 1];
@@ -175,8 +182,9 @@ try {
     require(Number.isInteger(seed), "--seed must be an integer");
     build(readSpec(path.resolve(argument("--spec"))), path.resolve(argument("--out")), seed, {
       provider: argument("--provider", "FILL_IN"), model: argument("--model", "FILL_IN"), agentTemplate: argument("--agent-template", "FILL_IN"),
+      timeoutMs: positiveInteger(argument("--timeout-ms", "900000"), "--timeout-ms"),
     });
-  } else throw new Error("usage: node tools/trial-blocks.ts controls --spec <blocks.json> | build --spec <blocks.json> --out <new dir> --seed <n> [--provider p --model m --agent-template dir]");
+  } else throw new Error("usage: node tools/trial-blocks.ts controls --spec <blocks.json> | build --spec <blocks.json> --out <new dir> --seed <n> [--provider p --model m --agent-template dir --timeout-ms n]");
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

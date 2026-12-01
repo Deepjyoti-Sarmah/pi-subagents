@@ -4,15 +4,15 @@
 
 **Blocked by:** 11
 
-**Status:** needs-owner-decisions
+**Status:** built; waiting for the owner's go on the pilot
 
 Ticket 11 (95df981, `docs/evidence/ticket-11-live/`) failed its pre-registered rule, but it did not test the idea. The parent spawned 0 children in all 40 children-arm runs, because every task was small (one or two functions, ~25 s, ~10k tokens). Parent peak context rose 29% from the tool definitions alone. Block n10 also had a defective check: a BigInt answer crashed the check's JSON printing, and its expected value is not exactly representable as a Number.
 
-- [ ] owner decides the open questions below before anything is built
-- [ ] new task blocks large enough that a solo parent's context grows a lot: several files or modules, independent subparts that can be split up, real reading needed (for example, a feature across 4–8 files, or one failing test in each of several packages)
-- [ ] grader positive and negative controls for every block; no check that can crash on a valid answer (fix the n10-style serialization; print with a BigInt-safe replacer)
-- [ ] arms, thresholds, sample size, and the delegation-prompt policy written into a new protocol before the first live call; ticket 11's protocol and results left unchanged
-- [ ] report how often the children arm actually delegates (child runs per block), next to H1, so "no delegation" can't pass for "no effect" again
+- [x] owner decides the open questions below before anything is built
+- [x] new task blocks large enough that a solo parent's context grows a lot: several files or modules, independent subparts that can be split up, real reading needed (for example, a feature across 4–8 files, or one failing test in each of several packages)
+- [x] grader positive and negative controls for every block; no check that can crash on a valid answer (fix the n10-style serialization; print with a BigInt-safe replacer)
+- [x] arms, thresholds, sample size, and the delegation-prompt policy written into a new protocol before the first live call; ticket 11's protocol and results left unchanged
+- [x] report how often the children arm actually delegates (child runs per block), next to H1, so "no delegation" can't pass for "no effect" again
 - [ ] fixture corpus only; sources hashed before and after each block; all raw rows kept
 - [ ] no live call until the owner says go (cost: each block will cost several times what a ticket 11 block did)
 
@@ -27,3 +27,7 @@ Ticket 11 (95df981, `docs/evidence/ticket-11-live/`) failed its pre-registered r
 ## Evidence
 
 ## Comments
+
+2026-12-01, owner: "go with your answers". Decisions: (1) the parent chooses freely, with no delegation hint; (2) 80 pairs; (3) a 3-block unrecorded pilot, outside the main set; (4) openai-codex gpt-6.2-sol; (5) 45-minute timeout. Written into `docs/evidence/ticket-13-protocol.md` before any call.
+
+Built: `tools/ticket-13-blocks.ts` → `docs/evidence/ticket-13-blocks/{blocks,pilot}.json` (80 + 3 blocks, 10 functions each; n10 fixed; controls pass). `trial-blocks.ts`: BigInt-safe check output, `--timeout-ms`. `live-trial.ts analyze`: `--min-pairs`, `delegation` summary. Ledger: red 1244–1247, green 1248–1251, mutants 1252–1254 (no BigInt replacer; never counts delegation; ignores --min-pairs).
