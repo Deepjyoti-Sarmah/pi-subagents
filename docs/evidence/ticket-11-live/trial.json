@@ -1,0 +1,570 @@
+{
+  "seed": 20261201,
+  "provider": "openai-codex",
+  "model": "gpt-6.2-sol",
+  "agentTemplate":"<scratch>/agent-template",
+  "timeoutMs": 900000,
+  "subagents": {},
+  "blocks": [
+    {
+      "blockId": "t01",
+      "source": "<scratch>/corpus/sources/textkit",
+      "task": "In this repository, implement `slugify` in `lib/slug.js` and `titleCase` in `lib/title.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/t01.json"
+      ],
+      "allowedPaths": [
+        "lib/slug.js",
+        "lib/title.js"
+      ]
+    },
+    {
+      "blockId": "t02",
+      "source": "<scratch>/corpus/sources/textkit",
+      "task": "In this repository, implement `wrap` in `lib/wrap.js` and `padCenter` in `lib/pad.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/t02.json"
+      ],
+      "allowedPaths": [
+        "lib/wrap.js",
+        "lib/pad.js"
+      ]
+    },
+    {
+      "blockId": "t03",
+      "source": "<scratch>/corpus/sources/textkit",
+      "task": "In this repository, implement `countWords` in `lib/count.js` and `topWords` in `lib/top.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/t03.json"
+      ],
+      "allowedPaths": [
+        "lib/count.js",
+        "lib/top.js"
+      ]
+    },
+    {
+      "blockId": "t04",
+      "source": "<scratch>/corpus/sources/textkit",
+      "task": "In this repository, implement `camelToSnake` in `lib/snake.js` and `snakeToCamel` in `lib/camel.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/t04.json"
+      ],
+      "allowedPaths": [
+        "lib/snake.js",
+        "lib/camel.js"
+      ]
+    },
+    {
+      "blockId": "t05",
+      "source": "<scratch>/corpus/sources/textkit",
+      "task": "In this repository, implement `isPalindrome` in `lib/palindrome.js` and `reverseWords` in `lib/reverse.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/t05.json"
+      ],
+      "allowedPaths": [
+        "lib/palindrome.js",
+        "lib/reverse.js"
+      ]
+    },
+    {
+      "blockId": "t06",
+      "source": "<scratch>/corpus/sources/textkit",
+      "task": "In this repository, implement `truncate` in `lib/truncate.js` and `ellipsisMiddle` in `lib/middle.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/t06.json"
+      ],
+      "allowedPaths": [
+        "lib/truncate.js",
+        "lib/middle.js"
+      ]
+    },
+    {
+      "blockId": "t07",
+      "source": "<scratch>/corpus/sources/textkit",
+      "task": "In this repository, implement `escapeHtml` in `lib/escape.js` and `unescapeHtml` in `lib/unescape.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/t07.json"
+      ],
+      "allowedPaths": [
+        "lib/escape.js",
+        "lib/unescape.js"
+      ]
+    },
+    {
+      "blockId": "t08",
+      "source": "<scratch>/corpus/sources/textkit",
+      "task": "In this repository, implement `levenshtein` in `lib/distance.js` and `closest` in `lib/closest.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/t08.json"
+      ],
+      "allowedPaths": [
+        "lib/distance.js",
+        "lib/closest.js"
+      ]
+    },
+    {
+      "blockId": "t09",
+      "source": "<scratch>/corpus/sources/textkit",
+      "task": "In this repository, implement `rot13` in `lib/rot13.js` and `caesar` in `lib/caesar.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/t09.json"
+      ],
+      "allowedPaths": [
+        "lib/rot13.js",
+        "lib/caesar.js"
+      ]
+    },
+    {
+      "blockId": "t10",
+      "source": "<scratch>/corpus/sources/textkit",
+      "task": "In this repository, implement `parseQuery` in `lib/query.js` and `buildQuery` in `lib/build.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/t10.json"
+      ],
+      "allowedPaths": [
+        "lib/query.js",
+        "lib/build.js"
+      ]
+    },
+    {
+      "blockId": "n01",
+      "source": "<scratch>/corpus/sources/numbers",
+      "task": "In this repository, implement `gcd` in `lib/gcd.js` and `lcm` in `lib/lcm.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/n01.json"
+      ],
+      "allowedPaths": [
+        "lib/gcd.js",
+        "lib/lcm.js"
+      ]
+    },
+    {
+      "blockId": "n02",
+      "source": "<scratch>/corpus/sources/numbers",
+      "task": "In this repository, implement `isPrime` in `lib/prime.js` and `primesUpTo` in `lib/primes.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/n02.json"
+      ],
+      "allowedPaths": [
+        "lib/prime.js",
+        "lib/primes.js"
+      ]
+    },
+    {
+      "blockId": "n03",
+      "source": "<scratch>/corpus/sources/numbers",
+      "task": "In this repository, implement `mean` in `lib/mean.js` and `median` in `lib/median.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/n03.json"
+      ],
+      "allowedPaths": [
+        "lib/mean.js",
+        "lib/median.js"
+      ]
+    },
+    {
+      "blockId": "n04",
+      "source": "<scratch>/corpus/sources/numbers",
+      "task": "In this repository, implement `toRoman` in `lib/to-roman.js` and `fromRoman` in `lib/from-roman.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/n04.json"
+      ],
+      "allowedPaths": [
+        "lib/to-roman.js",
+        "lib/from-roman.js"
+      ]
+    },
+    {
+      "blockId": "n05",
+      "source": "<scratch>/corpus/sources/numbers",
+      "task": "In this repository, implement `clamp` in `lib/clamp.js` and `lerp` in `lib/lerp.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/n05.json"
+      ],
+      "allowedPaths": [
+        "lib/clamp.js",
+        "lib/lerp.js"
+      ]
+    },
+    {
+      "blockId": "n06",
+      "source": "<scratch>/corpus/sources/numbers",
+      "task": "In this repository, implement `fib` in `lib/fib.js` and `collatzSteps` in `lib/collatz.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/n06.json"
+      ],
+      "allowedPaths": [
+        "lib/fib.js",
+        "lib/collatz.js"
+      ]
+    },
+    {
+      "blockId": "n07",
+      "source": "<scratch>/corpus/sources/numbers",
+      "task": "In this repository, implement `toBase` in `lib/to-base.js` and `fromBase` in `lib/from-base.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/n07.json"
+      ],
+      "allowedPaths": [
+        "lib/to-base.js",
+        "lib/from-base.js"
+      ]
+    },
+    {
+      "blockId": "n08",
+      "source": "<scratch>/corpus/sources/numbers",
+      "task": "In this repository, implement `roundTo` in `lib/round.js` and `formatThousands` in `lib/thousands.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/n08.json"
+      ],
+      "allowedPaths": [
+        "lib/round.js",
+        "lib/thousands.js"
+      ]
+    },
+    {
+      "blockId": "n09",
+      "source": "<scratch>/corpus/sources/numbers",
+      "task": "In this repository, implement `mode` in `lib/mode.js` and `range` in `lib/range.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/n09.json"
+      ],
+      "allowedPaths": [
+        "lib/mode.js",
+        "lib/range.js"
+      ]
+    },
+    {
+      "blockId": "n10",
+      "source": "<scratch>/corpus/sources/numbers",
+      "task": "In this repository, implement `binomial` in `lib/binomial.js` and `factorial` in `lib/factorial.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/n10.json"
+      ],
+      "allowedPaths": [
+        "lib/binomial.js",
+        "lib/factorial.js"
+      ]
+    },
+    {
+      "blockId": "c01",
+      "source": "<scratch>/corpus/sources/collections",
+      "task": "In this repository, implement `chunk` in `lib/chunk.js` and `zip` in `lib/zip.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/c01.json"
+      ],
+      "allowedPaths": [
+        "lib/chunk.js",
+        "lib/zip.js"
+      ]
+    },
+    {
+      "blockId": "c02",
+      "source": "<scratch>/corpus/sources/collections",
+      "task": "In this repository, implement `uniqBy` in `lib/uniq.js` and `groupBy` in `lib/group.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/c02.json"
+      ],
+      "allowedPaths": [
+        "lib/uniq.js",
+        "lib/group.js"
+      ]
+    },
+    {
+      "blockId": "c03",
+      "source": "<scratch>/corpus/sources/collections",
+      "task": "In this repository, implement `flatten` in `lib/flatten.js` and `compact` in `lib/compact.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/c03.json"
+      ],
+      "allowedPaths": [
+        "lib/flatten.js",
+        "lib/compact.js"
+      ]
+    },
+    {
+      "blockId": "c04",
+      "source": "<scratch>/corpus/sources/collections",
+      "task": "In this repository, implement `deepEqual` in `lib/deep-equal.js` and `deepMerge` in `lib/merge.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/c04.json"
+      ],
+      "allowedPaths": [
+        "lib/deep-equal.js",
+        "lib/merge.js"
+      ]
+    },
+    {
+      "blockId": "c05",
+      "source": "<scratch>/corpus/sources/collections",
+      "task": "In this repository, implement `pick` in `lib/pick.js` and `omit` in `lib/omit.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/c05.json"
+      ],
+      "allowedPaths": [
+        "lib/pick.js",
+        "lib/omit.js"
+      ]
+    },
+    {
+      "blockId": "c06",
+      "source": "<scratch>/corpus/sources/collections",
+      "task": "In this repository, implement `intersection` in `lib/intersection.js` and `difference` in `lib/difference.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/c06.json"
+      ],
+      "allowedPaths": [
+        "lib/intersection.js",
+        "lib/difference.js"
+      ]
+    },
+    {
+      "blockId": "c07",
+      "source": "<scratch>/corpus/sources/collections",
+      "task": "In this repository, implement `rotate` in `lib/rotate.js` and `windows` in `lib/windows.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/c07.json"
+      ],
+      "allowedPaths": [
+        "lib/rotate.js",
+        "lib/windows.js"
+      ]
+    },
+    {
+      "blockId": "c08",
+      "source": "<scratch>/corpus/sources/collections",
+      "task": "In this repository, implement `sortBy` in `lib/sort-by.js` and `countBy` in `lib/count-by.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/c08.json"
+      ],
+      "allowedPaths": [
+        "lib/sort-by.js",
+        "lib/count-by.js"
+      ]
+    },
+    {
+      "blockId": "c09",
+      "source": "<scratch>/corpus/sources/collections",
+      "task": "In this repository, implement `getPath` in `lib/get-path.js` and `setPath` in `lib/set-path.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/c09.json"
+      ],
+      "allowedPaths": [
+        "lib/get-path.js",
+        "lib/set-path.js"
+      ]
+    },
+    {
+      "blockId": "c10",
+      "source": "<scratch>/corpus/sources/collections",
+      "task": "In this repository, implement `transpose` in `lib/transpose.js` and `spiral` in `lib/spiral.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/c10.json"
+      ],
+      "allowedPaths": [
+        "lib/transpose.js",
+        "lib/spiral.js"
+      ]
+    },
+    {
+      "blockId": "d01",
+      "source": "<scratch>/corpus/sources/dates",
+      "task": "In this repository, implement `isLeapYear` in `lib/leap.js` and `daysInMonth` in `lib/month-days.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/d01.json"
+      ],
+      "allowedPaths": [
+        "lib/leap.js",
+        "lib/month-days.js"
+      ]
+    },
+    {
+      "blockId": "d02",
+      "source": "<scratch>/corpus/sources/dates",
+      "task": "In this repository, implement `addDays` in `lib/add-days.js` and `diffDays` in `lib/diff-days.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/d02.json"
+      ],
+      "allowedPaths": [
+        "lib/add-days.js",
+        "lib/diff-days.js"
+      ]
+    },
+    {
+      "blockId": "d03",
+      "source": "<scratch>/corpus/sources/dates",
+      "task": "In this repository, implement `dayOfWeek` in `lib/weekday.js` and `isWeekend` in `lib/weekend.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/d03.json"
+      ],
+      "allowedPaths": [
+        "lib/weekday.js",
+        "lib/weekend.js"
+      ]
+    },
+    {
+      "blockId": "d04",
+      "source": "<scratch>/corpus/sources/dates",
+      "task": "In this repository, implement `parseDuration` in `lib/parse-duration.js` and `formatDuration` in `lib/format-duration.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/d04.json"
+      ],
+      "allowedPaths": [
+        "lib/parse-duration.js",
+        "lib/format-duration.js"
+      ]
+    },
+    {
+      "blockId": "d05",
+      "source": "<scratch>/corpus/sources/dates",
+      "task": "In this repository, implement `isoWeek` in `lib/iso-week.js` and `quarter` in `lib/quarter.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/d05.json"
+      ],
+      "allowedPaths": [
+        "lib/iso-week.js",
+        "lib/quarter.js"
+      ]
+    },
+    {
+      "blockId": "d06",
+      "source": "<scratch>/corpus/sources/dates",
+      "task": "In this repository, implement `parseTime` in `lib/parse-time.js` and `formatTime12` in `lib/format-time.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/d06.json"
+      ],
+      "allowedPaths": [
+        "lib/parse-time.js",
+        "lib/format-time.js"
+      ]
+    },
+    {
+      "blockId": "d07",
+      "source": "<scratch>/corpus/sources/dates",
+      "task": "In this repository, implement `overlaps` in `lib/overlaps.js` and `mergeIntervals` in `lib/merge-intervals.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/d07.json"
+      ],
+      "allowedPaths": [
+        "lib/overlaps.js",
+        "lib/merge-intervals.js"
+      ]
+    },
+    {
+      "blockId": "d08",
+      "source": "<scratch>/corpus/sources/dates",
+      "task": "In this repository, implement `businessDaysBetween` in `lib/business-days.js` and `nextBusinessDay` in `lib/next-business-day.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/d08.json"
+      ],
+      "allowedPaths": [
+        "lib/business-days.js",
+        "lib/next-business-day.js"
+      ]
+    },
+    {
+      "blockId": "d09",
+      "source": "<scratch>/corpus/sources/dates",
+      "task": "In this repository, implement `monthName` in `lib/month-name.js` and `parseMonth` in `lib/parse-month.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/d09.json"
+      ],
+      "allowedPaths": [
+        "lib/month-name.js",
+        "lib/parse-month.js"
+      ]
+    },
+    {
+      "blockId": "d10",
+      "source": "<scratch>/corpus/sources/dates",
+      "task": "In this repository, implement `ageOn` in `lib/age.js` and `endOfMonth` in `lib/end-of-month.js` exactly as their doc comments describe. Each file currently throws 'not implemented'. Change only those two files.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "<scratch>/corpus/checks/check.mjs",
+        "<scratch>/corpus/checks/d10.json"
+      ],
+      "allowedPaths": [
+        "lib/age.js",
+        "lib/end-of-month.js"
+      ]
+    }
+  ]
+}

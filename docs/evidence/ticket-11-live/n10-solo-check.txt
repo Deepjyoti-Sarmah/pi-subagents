@@ -1,0 +1,10 @@
+status 1
+file://<scratch>/corpus/checks/check.mjs:13
+    if (!isDeepStrictEqual(got, c.expected)) { failed++; console.log("FAIL " + fn.name + JSON.stringify(c.args) + " got " + JSON.stringify(got) + " want " + JSON.stringify(c.expected)); }
+                                                                                                                                 ^
+
+TypeError: Do not know how to serialize a BigInt
+    at JSON.stringify (<anonymous>)
+    at file://<scratch>/corpus/checks/check.mjs:13:130
+
+Node.js v24.14.0
