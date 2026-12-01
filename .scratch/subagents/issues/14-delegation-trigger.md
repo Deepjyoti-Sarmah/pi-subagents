@@ -27,3 +27,6 @@ Tickets 11 and 13 (pilot) both had 0 child runs. In ticket 13's pilot, 10-functi
   - New defects:
     1. In a non-interactive session (`-p`), "spawn and end your turn" kills every child. The parent needs to stay alive while runs are still active.
     2. `drive` gives no failure reason for a parent that ends without done, so it crashes instead of recording the row.
+- 2026-12-01 fixes for the probe defects (ledger: red 1263–1264, green 1265–1266; verify 1178/1182, only the 4 known hard-link failures):
+  1. New user-level `holdOpen` option in subagents.json. When the parent is about to settle with nothing to deliver but runs are still active, the extension waits for them and then delivers them in the same settle, within the three-turn cap. `drive` turns it on for the children arm, because `-p` exits on settle. It is off by default, so interactive sessions behave as before.
+  2. `drive` gives a parent that ends without DONE the failure reason "the parent ended without claiming DONE", so the row is recorded instead of crashing.

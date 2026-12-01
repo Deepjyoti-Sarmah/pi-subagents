@@ -51,6 +51,8 @@ const Config = Type.Object({
   agents: Type.Optional(AgentConfig),
   checks: Type.Optional(CheckConfig),
   defaultCheck: Type.Optional(Type.String({ minLength: 1 })),
+  /** User-level only: before the parent settles with nothing to deliver, wait for its active runs. For print mode (-p), which exits on settle. */
+  holdOpen: Type.Optional(Type.Boolean()),
 }, strict);
 type Config = Static<typeof Config>;
 const Limits = Type.Object({
@@ -93,6 +95,7 @@ interface SessionRuntime {
   context: ExtensionContext;
   idle: boolean;
   deliveryScheduled: boolean;
+  holdOpen: boolean;
   unsubscribe?: () => void;
 }
 
@@ -136,6 +139,7 @@ async function readConfig(context: ExtensionContext): Promise<Config> {
     ...(userConfig.agents === undefined ? {} : { agents: userConfig.agents }),
     ...(userConfig.checks === undefined ? {} : { checks: userConfig.checks }),
     ...(userConfig.defaultCheck === undefined ? {} : { defaultCheck: userConfig.defaultCheck }),
+    ...(userConfig.holdOpen === undefined ? {} : { holdOpen: userConfig.holdOpen }),
   };
   const projectPath = path.join(context.cwd, ".pi", "subagents.json");
   const projectText = await fs.readFile(projectPath, "utf8").catch((error: unknown) => {
@@ -148,6 +152,7 @@ async function readConfig(context: ExtensionContext): Promise<Config> {
     agents: { ...userConfig.agents, ...(projectConfig.agents ?? {}) },
     ...((userConfig.checks === undefined && projectConfig.checks === undefined) ? {} : { checks: { ...userConfig.checks, ...projectConfig.checks } }),
     ...(projectConfig.defaultCheck ?? userConfig.defaultCheck) === undefined ? {} : { defaultCheck: projectConfig.defaultCheck ?? userConfig.defaultCheck },
+    ...(userConfig.holdOpen === undefined ? {} : { holdOpen: userConfig.holdOpen }),
   };
 }
 
@@ -194,7 +199,7 @@ async function start(pi: ExtensionAPI, context: ExtensionContext): Promise<Sessi
   const runtime: SessionRuntime = {
     supervisor, stateDir, delivered: new Set(saved.delivered), uncertain: new Set(saved.uncertain),
     automaticTurns: saved.automaticTurns, capNotified: new Set(saved.capNotified), pendingAuto: new Set(), writes: Promise.resolve(),
-    context, idle: true, deliveryScheduled: false,
+    context, idle: true, deliveryScheduled: false, holdOpen: config.holdOpen === true,
   };
   runtimes.set(key, runtime);
   runtime.unsubscribe = supervisor.subscribe((snapshot) => {
@@ -288,6 +293,10 @@ export default function (pi: ExtensionAPI): void {
   });
   pi.on("agent_before_settle", async (event, context) => {
     const current = runtime(context);
+    const active = current.supervisor.list().filter((snapshot) => !terminal(snapshot));
+    if (current.holdOpen && current.automaticTurns < 3 && uncollected(current).length === 0 && active.length > 0) {
+      await current.supervisor.wait(active.map((snapshot) => snapshot.id));
+    }
     const waiting = uncollected(current);
     if (waiting.length === 0 || current.automaticTurns >= 3) {
       await stageAutomaticDelivery(pi, current, waiting, context);

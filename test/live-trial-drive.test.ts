@@ -111,3 +111,42 @@ test("drive refuses a non-fake provider unless the live run is confirmed", async
   assert.equal(provider.requests.length, 0);
   assert.equal(fs.existsSync(s.output), false);
 });
+
+test("drive records a parent that ends without DONE as unverified with a reason", async (t) => {
+  const provider = await startFakeProvider(() => ({ text: "I stopped here." }));
+  t.after(() => provider.close());
+  const s = setup(t, provider.baseUrl, "fake");
+  const result = await run(["drive", "--config", s.config, "--output", s.output, "--work", s.work]);
+  assert.equal(result.status, 0, result.stderr);
+  const rows = objects(s.output);
+  assert.equal(rows.length, 4);
+  for (const row of rows) {
+    assert.equal(row.terminalState, "unverified", JSON.stringify(row));
+    assert.match(String(row.failureReason), /without claiming DONE/);
+  }
+});
+
+/** The parent delegates a.txt and ends its turn; it says DONE only after the child's result is delivered. */
+function delegating(request: ProviderRequest): Reply {
+  const delivered = request.messages.some((message) => message.text.includes("Subagent results"));
+  if (request.tools.includes("subagents_spawn")) {
+    if (delivered) return { text: "the worker finished\nDONE" };
+    if (hasToolResult(request)) return { text: "Delegated; ending my turn." };
+    return { calls: [["subagents_spawn", { agent: "writer", task: "Change a.txt to say new.", root: ".", scope: ["a.txt"] }]] };
+  }
+  if (hasToolResult(request)) return { text: "finished\nDONE" };
+  return { calls: [["write", { path: "a.txt", content: "new\n" }]] };
+}
+
+test("drive keeps a print-mode parent alive until its child's result is delivered", async (t) => {
+  const provider = await startFakeProvider(delegating);
+  t.after(() => provider.close());
+  const s = setup(t, provider.baseUrl, "fake");
+  const result = await run(["drive", "--config", s.config, "--output", s.output, "--work", s.work]);
+  assert.equal(result.status, 0, result.stderr);
+  const good = objects(s.output).find((row) => row.blockId === "good" && row.arm === "children");
+  assert.ok(good);
+  assert.equal(good.childRuns, 1, JSON.stringify(good));
+  assert.equal(good.terminalState, "done", JSON.stringify(good));
+  assert.equal(good.groundTruthComplete, true, JSON.stringify(good));
+});
