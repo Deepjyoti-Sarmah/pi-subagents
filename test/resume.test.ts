@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { createSupervisor } from "../src/supervisor.ts";
-import { createLab, PI_COMMAND, sh, within } from "./support/lab.ts";
+import { createSupervisor, type Supervisor } from "../src/supervisor.ts";
+import { createLab, PI_COMMAND, sh, within, type Lab } from "./support/lab.ts";
 
 test("resume refuses a changed tree before it starts a child", async (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-resume-"));
@@ -122,6 +122,37 @@ test("resume accepts the tree a check recorded after the child edited the root, 
   await assert.rejects(successor.resume(original.id), /already resumed by run/);
 });
 
+test("after a crash, a changed tree is resumed only when the caller accepts it, and the journal says so", async (t) => {
+  const lab = await createLab(t, () => ({ calls: [["finish", { status: "done", summary: "s", evidence: "e" }]] }));
+  const originalAssignment = lab.assignment({ check: sh("true") });
+  const original = await lab.supervisor.spawn(originalAssignment);
+  await within(lab.supervisor.wait([original.id]), "initial run");
+  const journalFile = path.join(lab.stateDir, "journal", fs.readdirSync(path.join(lab.stateDir, "journal"))[0] ?? "");
+  const accepted = findAcceptedRecord(journalFile, original.id);
+  await lab.supervisor.close();
+  const stat = fs.readFileSync(`/proc/${process.pid}/stat`, "utf8");
+  const startTicks = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
+  const bootId = fs.readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
+  writeJournal(path.dirname(journalFile), [
+    { type: "supervisor_opened", format: 1, process: { pid: process.pid, startTicks, bootId } },
+    { type: "run_accepted", run: original.id, tree: accepted.tree, assignment: originalAssignment, agent: accepted.agent },
+    { type: "run_ended", run: original.id, ending: { state: "interrupted", reason: "simulated supervisor crash" } },
+  ]);
+  fs.writeFileSync(path.join(lab.root, "lost.txt"), "written before the crash, after the last check\n");
+
+  const successor = await reopen(lab);
+  t.after(() => successor.close());
+  await assert.rejects(successor.resume(original.id), /tree changed since the last saved tree/);
+  await assert.rejects(successor.resume(original.id, { acceptChangedTree: false }), /tree changed since the last saved tree/);
+  const resumed = await successor.resume(original.id, { acceptChangedTree: true });
+  await within(successor.wait([resumed.id]), "resumed run");
+  const record = findAcceptedRecord(path.join(lab.stateDir, "journal", fs.readdirSync(path.join(lab.stateDir, "journal")).at(-1) ?? ""), resumed.id);
+  assert.equal(record.resumes, original.id);
+  assert.notEqual(record.tree, accepted.tree);
+  assert.deepEqual(record.changedTreeAccepted, { saved: [accepted.tree] });
+  await assert.rejects(successor.resume(original.id, { acceptChangedTree: true }), /already resumed by run/);
+});
+
 test("after a restart, resume refuses a run that a journaled run already resumed", async (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-resume-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
@@ -149,6 +180,16 @@ test("after a restart, resume refuses a run that a journaled run already resumed
   assert.ok(saved);
   await assert.rejects(supervisor.resume(saved.id), new RegExp(`already resumed by run ${second}`));
 });
+
+async function reopen(lab: Lab): Promise<Supervisor> {
+  return createSupervisor({
+    stateDir: lab.stateDir, agents: {}, pi: PI_COMMAND,
+    env: {
+      HOME: path.join(lab.dir, "home"), TMPDIR: path.join(lab.dir, "tmp"),
+      PI_CODING_AGENT_DIR: path.join(lab.dir, "agent"), PI_OFFLINE: "1", PI_TELEMETRY: "0",
+    },
+  });
+}
 
 function writeJournal(directory: string, facts: Record<string, unknown>[]): void {
   let previous = "0".repeat(64);

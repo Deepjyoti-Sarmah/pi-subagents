@@ -137,8 +137,11 @@ function makeMultiAgentCoordinator(options: MultiAgentCoordinatorOptions, journa
 export interface Supervisor {
   /** Resolves once the run is durably accepted, long before it ends. Rejects if the assignment is refused. */
   spawn(assignment: Assignment, options?: { force?: boolean }): Promise<{ id: RunId; reused: boolean }>;
-  /** Starts a new run from a prior interrupted run's saved assignment and tree, without weakening its agent. */
-  resume(id: RunId): Promise<{ id: RunId; reused: false }>;
+  /**
+   * Starts a new run from a prior interrupted run's saved assignment and tree, without weakening its agent. A root that
+   * matches no saved tree is refused unless `acceptChangedTree` is true; then the journal records the trees it replaced.
+   */
+  resume(id: RunId, options?: { acceptChangedTree?: boolean }): Promise<{ id: RunId; reused: false }>;
   /** Resolves when all have ended, or at `timeoutMs` with what is known. Rejects when `signal` aborts. */
   wait(ids: readonly RunId[], options?: { signal?: AbortSignal; timeoutMs?: number }): Promise<RunSnapshot[]>;
   check(id: RunId): RunSnapshot;
@@ -433,7 +436,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     }
   }
 
-  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, acceptedTree?: string, resumes?: RunId, rootDirectoryFd?: number): DrivenRun {
+  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, acceptedTree?: string, resumes?: RunId, rootDirectoryFd?: number, changedTreeAccepted?: { saved: string[] }): DrivenRun {
     const { task, root } = assignment;
     const privateFile = privateFiles.prepare(`${id}.json`);
     let scope: ScopeGuard | null = null;
@@ -450,7 +453,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     };
     return driveRun({
       id, assignment, agent, ...(acceptedTree === undefined ? {} : { acceptedTree }),
-      ...(resumes === undefined ? {} : { resumes }), journal, logger, announce, redact,
+      ...(resumes === undefined ? {} : { resumes }),
+      ...(changedTreeAccepted === undefined ? {} : { changedTreeAccepted }), journal, logger, announce, redact,
       startChild: async (onActivity, onProgress, onLoopStop, onDenial) => {
         scope = await captureScope(root, path.join(scopeDir, `${id}-baseline`));
         return startWithPrivateFile(privateFile, JSON.stringify(config), (written) => {
@@ -515,6 +519,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     agentOverride?: AgentType,
     resumes?: RunId,
     expectedTrees?: readonly string[],
+    acceptChangedTree = false,
   ): Promise<{ id: RunId; reused: boolean }> {
     const offered = structuredClone(given);
     const key = liveKey(offered);
@@ -528,7 +533,9 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       if (admission.kind === "refused") throw new Error(admission.reason);
       const deadline = AbortSignal.timeout(admission.assignment.check?.timeoutMs ?? DEFAULT_TIMEOUT_MS);
       const acceptedTree = await trees.identify(admission.root, deadline).catch(() => null);
-      if (expectedTrees !== undefined && (acceptedTree === null || !expectedTrees.includes(acceptedTree))) throw new Error("the tree changed since the last saved tree");
+      const changed = expectedTrees !== undefined && (acceptedTree === null || !expectedTrees.includes(acceptedTree));
+      if (changed && (acceptedTree === null || !acceptChangedTree)) throw new Error("the tree changed since the last saved tree");
+      const changedTreeAccepted = changed && expectedTrees !== undefined ? { saved: [...expectedTrees] } : undefined;
       const fingerprint = resultKey(admission.assignment, admission.agent);
       if (!force && admission.assignment.check) {
         const currentTree = acceptedTree;
@@ -551,7 +558,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         catch (error) { throw new Error(`the accepted root could not be opened: ${String(error)}`); }
       }
       let run: DrivenRun;
-      try { run = begin(id, admission.assignment, admission.agent, admission.root, acceptedTree ?? undefined, resumes, rootDirectoryFd); }
+      try { run = begin(id, admission.assignment, admission.agent, admission.root, acceptedTree ?? undefined, resumes, rootDirectoryFd, changedTreeAccepted); }
       catch (error) { if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd); throw error; }
       active.add(run);
       const forget = () => {
@@ -582,7 +589,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
 
   return {
     spawn: (given, { force = false } = {}) => spawnAssignment(given, force),
-    async resume(id) {
+    async resume(id, { acceptChangedTree = false } = {}) {
       const previous = saved.get(id);
       const snapshot = restoredRuns.get(id);
       if (!previous || snapshot?.state !== "interrupted") throw new Error(`run ${id} is not an interrupted saved run`);
@@ -591,7 +598,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       if (resuming.has(id)) throw new Error(`run ${id} is already being resumed`);
       resuming.add(id);
       try {
-        const started = await spawnAssignment(previous.assignment, true, previous.agent, id, previous.trees);
+        const started = await spawnAssignment(previous.assignment, true, previous.agent, id, previous.trees, acceptChangedTree);
         previous.resumedBy = started.id;
         return { id: started.id, reused: false };
       } finally {
