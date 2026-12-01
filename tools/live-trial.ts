@@ -544,7 +544,7 @@ function runArm(config: TrialConfig, block: Block, arm: Arm, runDir: string, out
   const args = [config.piCli, "-p", "--session-dir", sessions, "--provider", config.provider, "--model", config.model,
     "--no-extensions", "--no-skills", "--no-context-files", "--no-mcp", "--offline"];
   if (arm === "children") {
-    fs.writeFileSync(path.join(agentDir, "subagents.json"), JSON.stringify(config.subagents));
+    fs.writeFileSync(path.join(agentDir, "subagents.json"), JSON.stringify({ ...config.subagents, holdOpen: true }));
     args.push("--extension", path.resolve(import.meta.dirname, "../src/extension.ts"));
   }
   args.push(block.task + DONE_INSTRUCTION);
@@ -570,7 +570,7 @@ function runArm(config: TrialConfig, block: Block, arm: Arm, runDir: string, out
   const timedOut = pi.error !== undefined && "code" in pi.error && pi.error.code === "ETIMEDOUT";
   const claimedDone = found.length === 1 && claimsDone(sessionFile);
   const terminalState: TerminalState = timedOut ? "timed_out" : pi.status !== 0 ? "failed" : claimedDone ? "done" : "unverified";
-  const failure = timedOut ? `pi exceeded ${config.timeoutMs} ms` : pi.status !== 0 ? `pi exited with status ${String(pi.status)} signal ${String(pi.signal)}` : undefined;
+  const failure = timedOut ? `pi exceeded ${config.timeoutMs} ms` : pi.status !== 0 ? `pi exited with status ${String(pi.status)} signal ${String(pi.signal)}` : claimedDone ? undefined : "the parent ended without claiming DONE";
   collectSpec({
     sessionFile, ...(stateDirs[0] === undefined ? {} : { stateDir: stateDirs[0] }),
     runId: `${block.blockId}-${arm}`, blockId: block.blockId, arm, terminalState,
