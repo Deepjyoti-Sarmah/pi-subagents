@@ -39,3 +39,9 @@ Tickets 11 and 13 (pilot) both had 0 child runs. In ticket 13's pilot, 10-functi
   | pilot-3 | 7133 / 40727 / 94 s | 8475 / 54874 / 70 s |
 
   Parent peak was 14–16% lower with children. 3 pairs is a probe, not a trial result.
+- 2026-12-02 **main trial result (amended protocol: split hint + holdOpen): FAIL on H1, safety and completion pass.** 80/80 valid pairs, codex gpt-6.2-sol, seed 20261213. Evidence: docs/evidence/ticket-13-main/.
+  - Parent peak: solo 8,992 vs children 7,739. Paired difference −1,253 (95% CI −1,725 to −821), a **13.9% reduction**, under the 20% bar. The interval is entirely below 0, so the drop is real but small.
+  - False DONE 0/80 in both arms (upper bound 4.6%). Completion 80/80 in both arms.
+  - Delegation: 80/80 children-arm runs delegated, 219 child runs in total (about 2.7 per run).
+  - Time: children 174 s vs solo 89 s (about 2×). Parent total tokens 40.8k vs 56.2k, but child usage is not counted (childTokens 0), so total cost cannot be compared.
+  - Before the trial counted, one attempt stopped on its 2nd run when /tmp filled up (the 244 MB agent template was copied per run). It was restarted from t01 with a slim template. The partial row is kept out of the record.

@@ -33,3 +33,9 @@ Ticket 11 (95df981, `docs/evidence/ticket-11-live/`) failed its pre-registered r
 Built: `tools/ticket-13-blocks.ts` → `docs/evidence/ticket-13-blocks/{blocks,pilot}.json` (80 + 3 blocks, 10 functions each; n10 fixed; controls pass). `trial-blocks.ts`: BigInt-safe check output, `--timeout-ms`. `live-trial.ts analyze`: `--min-pairs`, `delegation` summary. Ledger: red 1244–1247, green 1248–1251, mutants 1252–1254 (no BigInt replacer; never counts delegation; ignores --min-pairs).
 
 - 2026-12-01 pilot (not part of the record): 3 blocks × 2 arms, all 6 runs valid, done and correct, about 1 minute each. **0 child runs** in the children arm. Its parent peak context was 11–16% higher than solo. Per the protocol, the owner decides whether to run the main trial or stop.
+- 2026-12-02 **main trial result (amended protocol: split hint + holdOpen): FAIL on H1, safety and completion pass.** 80/80 valid pairs, codex gpt-6.2-sol, seed 20261213. Evidence: docs/evidence/ticket-13-main/.
+  - Parent peak: solo 8,992 vs children 7,739. Paired difference −1,253 (95% CI −1,725 to −821), a **13.9% reduction**, under the 20% bar. The interval is entirely below 0, so the drop is real but small.
+  - False DONE 0/80 in both arms (upper bound 4.6%). Completion 80/80 in both arms.
+  - Delegation: 80/80 children-arm runs delegated, 219 child runs in total (about 2.7 per run).
+  - Time: children 174 s vs solo 89 s (about 2×). Parent total tokens 40.8k vs 56.2k, but child usage is not counted (childTokens 0), so total cost cannot be compared.
+  - Before the trial counted, one attempt stopped on its 2nd run when /tmp filled up (the 244 MB agent template was copied per run). It was restarted from t01 with a slim template. The partial row is kept out of the record.
