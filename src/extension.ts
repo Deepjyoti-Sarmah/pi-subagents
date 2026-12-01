@@ -1,6 +1,7 @@
 import { Type, type Static } from "typebox";
 import { Value } from "typebox/value";
 import fs from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -61,10 +62,10 @@ const Limits = Type.Object({
 }, strict);
 
 const Spawn = Type.Object({
-  agent: Type.String({ minLength: 1 }),
-  task: Type.String({ minLength: 1 }),
-  root: Type.String({ minLength: 1 }),
-  scope: Type.Optional(Type.Array(Type.String({ minLength: 1 }))),
+  agent: Type.String({ minLength: 1, description: "An agent type from subagents.json; the spawn tool's description lists them." }),
+  task: Type.String({ minLength: 1, description: "Everything the child needs to know: it does not see this conversation." }),
+  root: Type.String({ minLength: 1, description: "The directory the child works in, usually the current repository." }),
+  scope: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Paths under root the child may change; it may not change others." })),
   checkName: Type.Optional(Type.String({ minLength: 1 })),
   customCheck: Type.Optional(Check),
   limits: Type.Optional(Limits),
@@ -109,6 +110,17 @@ function response(text: string, details: unknown = {}, usage?: Usage): { content
 function collectedIds(details: unknown): string[] {
   if (typeof details !== "object" || details === null || !("resultIds" in details) || !Array.isArray(details.resultIds)) return [];
   return details.resultIds.filter((id): id is string => typeof id === "string");
+}
+
+/** The user's agent type names, read once when tools are registered; empty when there are none or the file is unreadable. */
+function configuredAgentNames(): string[] {
+  const agentDir = process.env.PI_CODING_AGENT_DIR ?? path.join(os.homedir(), ".pi", "agent");
+  try {
+    const data: unknown = JSON.parse(readFileSync(path.join(agentDir, "subagents.json"), "utf8"));
+    return Value.Check(Config, data) ? Object.keys(data.agents ?? {}).sort() : [];
+  } catch {
+    return [];
+  }
 }
 
 async function readConfig(context: ExtensionContext): Promise<Config> {
@@ -303,15 +315,21 @@ export default function (pi: ExtensionAPI): void {
     await persistDeliveryState(current);
   });
 
-  const guidance = ["After spawning work, end your turn so the supervisor can deliver results when this session is idle.", "Do not sleep or poll. Use subagents_wait only when you need a specific run's result."];
-  const shared = { promptSnippet: "Supervise delegated work; spawn and end your turn, then receive results when idle.", promptGuidelines: guidance };
+  const guidance = [
+    "subagents_spawn hands a self-contained part of the work to a separate agent with its own fresh context; only its result comes back into yours.",
+    "After spawning work, end your turn so the supervisor can deliver results when this session is idle.",
+    "Do not sleep or poll. Use subagents_wait only when you need a specific run's result.",
+  ];
+  const agentNames = configuredAgentNames();
+  const agentsText = agentNames.length === 0 ? "No agent types are configured yet (add them to subagents.json)." : `Agent types: ${agentNames.join(", ")}.`;
+  const shared = (promptSnippet: string) => ({ promptSnippet, promptGuidelines: guidance });
   pi.registerCommand("subagents", {
     description: "Show supervised runs, orphans, writer copies and process containment",
     handler: (_args, context) => context.ui.notify(doctorText(runtime(context).supervisor.doctor()), "info"),
   });
   pi.registerTool({
-    name: "subagents_spawn", label: "Spawn subagent", ...shared,
-    description: "Start supervised work and return its stable run id as soon as it is accepted. Then end your turn; results arrive in one idle batch. Do not sleep or poll.",
+    name: "subagents_spawn", label: "Spawn subagent", ...shared(`Hand a self-contained part of the work to a separate agent with its own context; returns a run id. ${agentsText}`),
+    description: `Hand a self-contained part of the work (for example some of several independent files) to a separate agent that starts with a fresh context, so its reading and editing do not fill yours. Returns a stable run id as soon as it is accepted. Then end your turn; results arrive in one idle batch. Do not sleep or poll. ${agentsText}`,
     parameters: Spawn,
     async execute(_id, params, _signal, _update, context) {
       const current = runtime(context);
@@ -332,7 +350,7 @@ export default function (pi: ExtensionAPI): void {
     },
   });
   pi.registerTool({
-    name: "subagents_wait", label: "Wait for subagents", ...shared,
+    name: "subagents_wait", label: "Wait for subagents", ...shared("Wait for specific runs' results when you need them now."),
     description: "Wait for specific supervised runs, with an optional timeout. Use this only when you need a result now; otherwise end your turn and let idle delivery batch results.",
     parameters: Wait,
     async execute(_id, params, signal, _update, context) {
@@ -352,7 +370,7 @@ export default function (pi: ExtensionAPI): void {
     },
   });
   pi.registerTool({
-    name: "subagents_check", label: "Check subagent", ...shared,
+    name: "subagents_check", label: "Check subagent", ...shared("Read one run's latest state without waiting."),
     description: "Read one run's latest state without waiting.", parameters: OneId,
     async execute(_id, params, _signal, _update, context) {
       const result = runtime(context).supervisor.check(params.id);
@@ -360,7 +378,7 @@ export default function (pi: ExtensionAPI): void {
     },
   });
   pi.registerTool({
-    name: "subagents_cancel", label: "Cancel subagents", ...shared,
+    name: "subagents_cancel", label: "Cancel subagents", ...shared("Cancel runs and wait for their processes to stop."),
     description: "Cancel one or more supervised runs and wait for their processes to stop.", parameters: ManyIds,
     async execute(_id, params, _signal, _update, context) {
       const result = await runtime(context).supervisor.cancel(params.ids);
@@ -368,7 +386,7 @@ export default function (pi: ExtensionAPI): void {
     },
   });
   pi.registerTool({
-    name: "subagents_list", label: "List subagents", ...shared,
+    name: "subagents_list", label: "List subagents", ...shared("List this session's runs."),
     description: "List this session's supervised runs.", parameters: Type.Object({}, strict),
     async execute(_id, _params, _signal, _update, context) {
       const result = runtime(context).supervisor.doctor();
@@ -376,7 +394,7 @@ export default function (pi: ExtensionAPI): void {
     },
   });
   pi.registerTool({
-    name: "subagents_doctor", label: "Subagent doctor", ...shared,
+    name: "subagents_doctor", label: "Subagent doctor", ...shared("Report runs, orphans, retained writer copies and containment."),
     description: "Report runs, interrupted orphans, retained writer copies and process containment.", parameters: Type.Object({}, strict),
     async execute(_id, _params, _signal, _update, context) {
       const result = runtime(context).supervisor.doctor();

@@ -111,7 +111,7 @@ function build(spec: Spec, out: string, seed: number, options: { provider: strin
     fs.writeFileSync(casesFile, JSON.stringify(block.functions.map((f) => ({ file: f.file, name: f.name, cases: f.cases }))));
     return { blockId: block.blockId, source: path.join(out, "sources", block.source), task: block.task, check: [process.execPath, path.join(checks, "check.mjs"), casesFile], allowedPaths: block.allowedPaths };
   });
-  const config = { seed, provider: options.provider, model: options.model, agentTemplate: options.agentTemplate, timeoutMs: options.timeoutMs ?? 900_000, subagents: {}, blocks };
+  const config = { seed, provider: options.provider, model: options.model, agentTemplate: options.agentTemplate, timeoutMs: options.timeoutMs ?? 900_000, subagents: { agents: { worker: { model: `${options.provider}/${options.model}`, tools: ["read", "grep", "find", "ls", "write", "edit"] } } }, blocks };
   fs.writeFileSync(path.join(out, "trial.json"), JSON.stringify(config, null, 2) + "\n");
 }
 

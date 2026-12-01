@@ -473,6 +473,7 @@ function readConfig(file: string): TrialConfig {
   require(typeof agentTemplate === "string" && fs.statSync(agentTemplate).isDirectory(), "agentTemplate must be a directory");
   require(typeof timeoutMs === "number" && timeoutMs > 0, "timeoutMs must be positive");
   require(isRecord(subagents), "subagents must be the children arm's subagents.json object");
+  require(isRecord(subagents.agents) && Object.keys(subagents.agents).length > 0, "subagents must define at least one agent type, or the children arm cannot delegate");
   require(piCli === undefined || typeof piCli === "string", "piCli must be a path");
   require(Array.isArray(blocks) && blocks.length > 0, "blocks must be a non-empty list");
   const ids = new Set<string>();

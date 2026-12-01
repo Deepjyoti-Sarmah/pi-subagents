@@ -9,7 +9,7 @@ const Content = Type.Union([
   Type.Array(Type.Object({ text: Type.Optional(Type.String()) })),
 ]);
 const ChatRequest = Type.Object({
-  tools: Type.Optional(Type.Array(Type.Object({ function: Type.Object({ name: Type.String() }) }))),
+  tools: Type.Optional(Type.Array(Type.Object({ function: Type.Object({ name: Type.String(), description: Type.Optional(Type.String()) }) }))),
   messages: Type.Array(Type.Object({ role: Type.String(), content: Type.Optional(Content) })),
 });
 
@@ -29,6 +29,8 @@ export interface ProviderRequest {
   /** 0-based index of this request. */
   n: number;
   tools: string[];
+  /** Each offered tool's description, by name. */
+  toolDescriptions: Record<string, string>;
   messages: { role: string; text: string }[];
   rawMessages: unknown[];
 }
@@ -58,6 +60,7 @@ export async function startFakeProvider(
       const request: ProviderRequest = {
         n: requests.length,
         tools: (body.tools ?? []).map((t) => t.function.name),
+        toolDescriptions: Object.fromEntries((body.tools ?? []).map((t) => [t.function.name, t.function.description ?? ""])),
         messages: body.messages.map(({ role, content }) => ({
           role,
           text: Array.isArray(content) ? content.map((part) => part.text ?? "").join("") : (content ?? ""),
