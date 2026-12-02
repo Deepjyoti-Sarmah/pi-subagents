@@ -611,3 +611,39 @@ test("collected result ids survive reload and uncertain delivery resends the sam
   const resent = await until(() => provider.requests.find((request) => request.messages.at(-1)?.text.includes(`\"id\":\"${runId}\"`) && request.messages.at(-1)?.text.includes('\"duplicate\":true')), "duplicate resend after uncertain delivery", 20_000);
   assert.ok(resent.messages.at(-1)?.text.includes(`\"id\":\"${runId}\"`));
 });
+
+test("the user's panes setting reaches the supervisor, as subagents_doctor shows", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-panes-setting-"));
+  const agentDir = path.join(dir, "agent");
+  fs.mkdirSync(agentDir);
+  const provider = await startFakeProvider((request) => {
+    const text = request.messages.map((message) => message.text).join("\n");
+    if (request.tools.includes("subagents_doctor") && !text.includes("Supervisor diagnostics")) return { calls: [["subagents_doctor", {}]] };
+    return { text: "done" };
+  });
+  fs.writeFileSync(path.join(agentDir, "models.json"), JSON.stringify({ providers: {
+    fake: { baseUrl: provider.baseUrl, apiKey: "x", api: "openai-completions", models: [{ id: "fake" }] },
+  } }));
+  fs.writeFileSync(path.join(agentDir, "subagents.json"), JSON.stringify({
+    agents: { writer: { model: "fake/fake", tools: ["read", "write"] } },
+    panes: { enabled: true, backend: "tmux", max: 2 },
+  }));
+  const child = spawn(process.execPath, [PI_CLI, "--mode", "rpc", "--no-session", "--no-approve", "--provider", "fake", "--model", "fake", "--extension", SOURCE], {
+    cwd: dir,
+    // A tmux session that is named but not running: the backend is chosen, and its calls fail into notes.
+    env: { ...process.env, HOME: dir, PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_TELEMETRY: "0", TMUX: `${path.join(dir, "no-tmux.sock")},1,0` },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  child.stdout.resume();
+  child.stderr.resume();
+  t.after(async () => {
+    child.stdin.end();
+    if (child.exitCode === null) await beforeDeadline(once(child, "exit"), () => new Error("pi shutdown deadline"), 5_000).catch(() => {});
+    if (child.exitCode === null && child.pid !== undefined && child.pid > 0) child.kill("SIGKILL");
+    await provider.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  child.stdin.write(`${JSON.stringify({ id: "panes", type: "prompt", message: "show the doctor" })}\n`);
+  const report = await until(() => provider.requests.flatMap((request) => request.messages).find((message) => message.text.includes("Supervisor diagnostics")), "doctor report", 20_000);
+  assert.match(report.text, /"panes":\{"backend":"tmux","open":0,"headless":0\}/);
+});
