@@ -39,3 +39,7 @@ Built: `tools/ticket-13-blocks.ts` → `docs/evidence/ticket-13-blocks/{blocks,p
   - Delegation: 80/80 children-arm runs delegated, 219 child runs in total (about 2.7 per run).
   - Time: children 174 s vs solo 89 s (about 2×). Parent total tokens 40.8k vs 56.2k, but child usage is not counted (childTokens 0), so total cost cannot be compared.
   - Before the trial counted, one attempt stopped on its 2nd run when /tmp filled up (the 244 MB agent template was copied per run). It was restarted from t01 with a slim template. The partial row is kept out of the record.
+
+## Rerun (2026-12-02, after the DNS and blocked-children fixes)
+
+The codex usage limit ("Codex error: The usage limit has been reached") stopped the run partway: 46 runs per arm failed at startup. 34 pairs are valid, all with ground truth complete in both arms, and all 34 delegated. Child endings: 97 unverified, 1 timed_out, 1 blocked (a real ambiguity). Over the 34 pairs, the median change in parent peak tokens with children is -22.2%, lower in 29 of 34. Median total-token ratio (children/solo) 1.61; median time ratio 1.10. This is incomplete: the remaining 46 blocks need a rerun once the usage limit resets.
