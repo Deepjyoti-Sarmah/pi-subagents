@@ -170,6 +170,8 @@ export async function startChild(options: {
           : []),
         ...(options.env.TMPDIR ? ["--tmpfs", options.env.TMPDIR] : []),
         "--tmpfs", "/run",
+        // The tmpfs hides a resolver config that /etc/resolv.conf links into /run (systemd-resolved), which breaks provider lookups.
+        ...resolverUnderRun(),
         "--dir", path.dirname(privateSource),
         "--bind-fd", "3", sandboxRoot,
         ...(privateMount
@@ -278,3 +280,12 @@ function isToolExecutionEnd(value: unknown): value is { type: "tool_execution_en
 }
 
 
+
+/** Read-only binds that keep /etc/resolv.conf resolvable once /run is replaced by a tmpfs. */
+function resolverUnderRun(): string[] {
+  let target: string;
+  try { target = fs.realpathSync("/etc/resolv.conf"); } catch { return []; }
+  if (!target.startsWith("/run/")) return [];
+  const directory = path.dirname(target);
+  return ["--ro-bind-try", directory, directory];
+}
