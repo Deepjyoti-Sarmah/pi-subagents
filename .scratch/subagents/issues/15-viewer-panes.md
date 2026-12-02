@@ -4,7 +4,7 @@
 
 **Blocked by:** none (independent of 13/14)
 
-**Status:** spec agreed with the owner (2026-12-03); no code yet.
+**Status:** spec agreed (2026-12-03); testing amended the same day (see decision 10); no code yet.
 
 ## Decisions (owner, 2026-12-03)
 
@@ -23,7 +23,8 @@
    - **Header:** the agent name, the first line of the task (redacted the same way as logs), the scope, and live counters (requests, tokens, elapsed time). At the end it adds the ending in color, its reason, and the check output on failure.
    - **Body:** one line per tool call or edit.
    - The viewer reads only the event log. It never reads the private assignment file.
-9. **Testing:** one backend contract suite (open, close, keep, list by label, lost pane, cap) runs against a fake backend and against a headless tmux server in CI. herdr, zellij and Ghostty run the same suite but skip when their tool is not installed. herdr is checked on the owner's machine. No model calls are needed: children come from fakePi.
+9. ~~**Testing:** one backend contract suite (open, close, keep, list by label, lost pane, cap) runs against a fake backend and against a headless tmux server in CI. herdr, zellij and Ghostty run the same suite but skip when their tool is not installed. herdr is checked on the owner's machine. No model calls are needed: children come from fakePi.~~ Superseded by 10.
+10. **Testing, amended (owner, 2026-12-03):** TESTING.md forbids skips and fake versions of our own modules, so each adapter is tested only against its real tool, isolated. Stage 1: tmux on a private socket (`tmux -S <temp>/sock`). herdr follows once a private `hc` server is shown, with a control, to be isolated from the owner's running herdr (dropped otherwise). zellij (not installed) and Ghostty (it would open desktop windows) move to a follow-up ticket.
 
 ## Out of scope
 
@@ -34,12 +35,11 @@
 
 ## Tasks
 
-- [ ] `PaneBackend` interface + fake backend + contract suite
+- [ ] `PaneBackend` port; tests through S1 against real tmux on a private socket
 - [ ] viewer process (event-log tail, header, body, success/failure exit behavior)
 - [ ] supervisor wiring: settings, detection, cap, open on start, close/keep on ending, journal notes, sweep on start
 - [ ] tmux adapter (CI)
-- [ ] herdr adapter (`--no-notify` checked by a test)
-- [ ] zellij adapter
-- [ ] Ghostty adapter
+- [ ] herdr: prove a private hc server is isolated (with a control), then build the adapter (`--no-notify` checked by a test)
+- [ ] (follow-up ticket) zellij and Ghostty adapters
 - [ ] manual check on each installed backend
 - [ ] `npm run verify` green apart from the known hard-link failures
