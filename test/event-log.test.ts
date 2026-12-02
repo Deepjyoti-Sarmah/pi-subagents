@@ -1,0 +1,57 @@
+// What a viewer pane needs from the event log (ticket 15, decisions 8 and 11), read back as a viewer would.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { Type } from "typebox";
+import { Value } from "typebox/value";
+import { createLab, sh, within, writeThenFinish } from "./support/lab.ts";
+
+const LogRecord = Type.Record(Type.String(), Type.Unknown());
+
+function readLog(stateDir: string, run: string): Record<string, unknown>[] {
+  const logDir = path.join(stateDir, "logs");
+  return fs.readdirSync(logDir).sort().reverse()
+    .flatMap((name) => fs.readFileSync(path.join(logDir, name), "utf8").split("\n").filter(Boolean))
+    .map((line): unknown => JSON.parse(line))
+    .map((value) => Value.Parse(LogRecord, value))
+    .filter((record) => record.run === run);
+}
+
+test("the event log opens a run with its agent, the first task line redacted, and its scope", async (t) => {
+  const canary = "start-canary-5e1d";
+  const lab = await createLab(t, writeThenFinish(), { wantedEnv: { API_TOKEN: canary }, containment: { allowUncontained: true } });
+  const { id } = await lab.supervisor.spawn(lab.assignment({
+    task: `change a.txt for ${canary}\nthe second line stays private`, scope: ["a.txt"],
+    check: { command: ["sh", "-c", "exit 0"] },
+  }));
+  await within(lab.supervisor.wait([id]), "run to finish");
+  const start = readLog(lab.stateDir, id).find((record) => record.kind === "start");
+  assert.ok(start, "the log must open the run");
+  assert.equal(start.agent, "writer");
+  assert.equal(start.task, "change a.txt for [REDACTED]");
+  assert.deepEqual(start.scope, ["a.txt"]);
+});
+
+test("the event log has one record per tool call, naming the path it touched", async (t) => {
+  const lab = await createLab(t, ({ n }) => n === 0
+    ? { calls: [["read", { path: "a.txt" }]] }
+    : n === 1
+      ? { calls: [["write", { path: "b.txt", content: "new" }]] }
+      : { calls: [["finish", { status: "done", summary: "s", evidence: "e" }]] }, { containment: { allowUncontained: true } });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: { command: ["sh", "-c", "exit 0"] } }));
+  await within(lab.supervisor.wait([id]), "run to finish");
+  const tools = readLog(lab.stateDir, id).filter((record) => record.kind === "tool").map(({ tool, path }) => ({ tool, path }));
+  assert.deepEqual(tools, [{ tool: "read", path: "a.txt" }, { tool: "write", path: "b.txt" }, { tool: "finish", path: undefined }]);
+});
+
+test("a failed ending in the event log carries the redacted check output", async (t) => {
+  const canary = "check-canary-77ab";
+  const lab = await createLab(t, writeThenFinish(), { wantedEnv: { API_TOKEN: canary }, containment: { allowUncontained: true } });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`echo "tests broke near ${canary}"; exit 1`) }));
+  const [snapshot] = await within(lab.supervisor.wait([id]), "failing check to finish");
+  assert.equal(snapshot?.state, "failed");
+  const ending = readLog(lab.stateDir, id).find((record) => record.kind === "transition" && record.to === "failed");
+  assert.ok(ending, "the log must state the ending");
+  assert.match(String(ending.check), /tests broke near \[REDACTED\]/);
+});

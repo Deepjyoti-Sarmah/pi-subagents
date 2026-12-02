@@ -415,6 +415,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     for (const [id, snapshot] of restoredRuns) {
       if (snapshot.state !== "interrupted" || journal.records.some((record) => record.type === "run_ended" && record.run === id)) continue;
       await logger.append(id, {
+        kind: "transition",
         event: "recovery_interrupted",
         from: "running",
         to: "interrupted",
@@ -504,7 +505,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       id, assignment, agent, ...(acceptedTree === undefined ? {} : { acceptedTree }),
       ...(resumes === undefined ? {} : { resumes }),
       ...(changedTreeAccepted === undefined ? {} : { changedTreeAccepted }), journal, logger, announce, redact,
-      startChild: async (onActivity, onProgress, onLoopStop, onDenial) => {
+      startChild: async (onActivity, onProgress, onLoopStop, onDenial, onToolCall) => {
         scope = await captureScope(root, path.join(scopeDir, `${id}-baseline`));
         return startWithPrivateFile(privateFile, JSON.stringify(config), (written) => {
           const extra = readExtraEnvironment();
@@ -527,6 +528,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
             onActivity,
             onProgress,
             onDenial,
+            onToolCall,
             onLoopStop,
           });
         });
