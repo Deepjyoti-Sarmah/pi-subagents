@@ -1,0 +1,45 @@
+# 15: Viewer panes for subagents
+
+**What to build:** When enabled, each child run gets a terminal pane or window that shows a live, read-only view of the run. The view closes when the run succeeds and stays open when it fails. Backends: herdr, tmux, zellij and Ghostty, behind one interface.
+
+**Blocked by:** none (independent of 13/14)
+
+**Status:** spec agreed with the owner (2026-12-03); no code yet.
+
+## Decisions (owner, 2026-12-03)
+
+1. **Watch only.** A pane runs a *viewer* process that tails the run's event log. It holds no handle to the child and cannot send it input. The supervisor still owns the process, containment, checks and endings.
+2. **Panes never affect a run.** If opening or closing a pane fails, the backend dies or someone closes a pane by hand, the supervisor journals one note and carries on. Nothing reopens, and the run's ending never changes.
+3. **Opt-in.** Panes are off by default. Settings: `panes: { enabled: false, backend: "auto", max: 4 }`, in the supervisor options and in the pi settings. A per-spawn `pane: false` opts one run out. With no usable backend, runs stay headless and nothing errors.
+4. **Cap.** At most `max` viewers (default 4) are open at once. Runs beyond the cap stay headless, and the parent sees a count of them.
+5. **Pluggable backends from day one, all four shipped:**
+   - **herdr:** `hc run --bg --name sa-<short id> --label pi-subagents=<run> --no-notify -- <viewer>`. **`--no-notify` is required**: without it, herdr types notes into the parent terminal, which is the parent agent's input. A kept viewer is started with `--outlive-parent`. Close with `hc kill` then `hc rm`. List with `hc ls --label pi-subagents=…`. Layout is left to herdr-app, and viewers are parented under the parent terminal.
+   - **tmux:** child panes are tiled in one `subagents` window (`split-window`, `select-layout tiled`, `kill-pane`). Panes are tagged with a pane option holding the run id.
+   - **zellij:** the same tiled layout, through `zellij action` / `zellij run`.
+   - **Ghostty:** on Linux there is no pane API and no way to close a window from outside, so `ghostty -e <viewer>` opens a new window. The viewer exits on success, which closes the window, and on failure waits for a key press. libghostty (an embedding library) is not used.
+6. **Detection: the innermost backend wins.** When `backend: "auto"`, the order is herdr (`$HC_TERMINAL_SOCKET`), then tmux (`$TMUX`), then zellij (`$ZELLIJ`), then Ghostty (`$TERM_PROGRAM=ghostty`). A named backend overrides detection. If the named backend is missing, runs stay headless and the supervisor journals one note.
+7. **Closing:** a run ending `done` or `unverified` closes its viewer. `failed`, `blocked`, `timed_out`, `crashed` and `cancelled` keep it open. A kept viewer stays until the user closes it or the next supervisor start removes kept viewers of finished runs that carry its label. Ghostty windows are the exception: they can't be closed from outside, so they stay until the user dismisses them.
+8. **Viewer content:**
+   - **Header:** the agent name, the first line of the task (redacted the same way as logs), the scope, and live counters (requests, tokens, elapsed time). At the end it adds the ending in color, its reason, and the check output on failure.
+   - **Body:** one line per tool call or edit.
+   - The viewer reads only the event log. It never reads the private assignment file.
+9. **Testing:** one backend contract suite (open, close, keep, list by label, lost pane, cap) runs against a fake backend and against a headless tmux server in CI. herdr, zellij and Ghostty run the same suite but skip when their tool is not installed. herdr is checked on the owner's machine. No model calls are needed: children come from fakePi.
+
+## Out of scope
+
+- Taking over a child, or typing into it.
+- herdr's remote machines (`--on`).
+- A summary line in the parent's own pane.
+- Viewers for resumed runs. To revisit after the first version ships.
+
+## Tasks
+
+- [ ] `PaneBackend` interface + fake backend + contract suite
+- [ ] viewer process (event-log tail, header, body, success/failure exit behavior)
+- [ ] supervisor wiring: settings, detection, cap, open on start, close/keep on ending, journal notes, sweep on start
+- [ ] tmux adapter (CI)
+- [ ] herdr adapter (`--no-notify` checked by a test)
+- [ ] zellij adapter
+- [ ] Ghostty adapter
+- [ ] manual check on each installed backend
+- [ ] `npm run verify` green apart from the known hard-link failures
