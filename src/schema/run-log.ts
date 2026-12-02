@@ -14,8 +14,8 @@ export const RunLogEvent = Type.Union([
     check: Type.Optional(Type.String()),
     counters: Type.Optional(RunCounters),
   }),
-  /** Once, when the run is accepted. `task` is its first line only. */
-  Type.Object({ kind: Type.Literal("start"), agent: Type.String(), task: Type.String(), scope: Type.Optional(Type.Array(Type.String())) }),
+  /** Once, when the run is accepted. Never the task: ticket 01 keeps it off disk. */
+  Type.Object({ kind: Type.Literal("start"), agent: Type.String(), scope: Type.Optional(Type.Array(Type.String())) }),
   Type.Object({ kind: Type.Literal("tool"), tool: Type.String(), path: Type.Optional(Type.String()) }),
 ]);
 export type RunLogEvent = Static<typeof RunLogEvent>;

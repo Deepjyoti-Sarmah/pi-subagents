@@ -7,7 +7,6 @@ type Terminal = (typeof TERMINAL)[number];
 
 export interface RunView {
   agent: string | null;
-  task: string | null;
   scope: readonly string[] | null;
   counters: RunCounters | null;
   /** Wall time of the run's first record seen. */
@@ -18,14 +17,14 @@ export interface RunView {
   gap: boolean;
 }
 
-export const emptyView: RunView = { agent: null, task: null, scope: null, counters: null, startedAt: null, lines: [], ending: null, gap: false };
+export const emptyView: RunView = { agent: null, scope: null, counters: null, startedAt: null, lines: [], ending: null, gap: false };
 
 /** A run's records arrive in sequence order; one already folded in is ignored. */
 export function foldRecord(view: RunView, record: RunLogRecord): RunView {
   const seen = { ...view, startedAt: view.startedAt ?? record.wallTime, gap: view.gap || (view.startedAt === null && record.seq > 1) };
   switch (record.kind) {
     case "start":
-      return { ...seen, agent: record.agent, task: record.task, scope: record.scope ?? null };
+      return { ...seen, agent: record.agent, scope: record.scope ?? null };
     case "tool":
       return { ...seen, lines: [...view.lines, record.path === undefined ? record.tool : `${record.tool} ${record.path}`] };
     case "transition": {
@@ -57,7 +56,7 @@ export function renderView(view: RunView, run: string, now: number): string[] {
   const counters = view.counters;
   const elapsedMs = (view.ending?.at ?? now) - view.startedAt;
   const header = [
-    `${view.agent ?? "(agent not logged)"} · ${view.task ?? "(task not logged)"}`,
+    view.agent ?? "(agent not logged)",
     `scope: ${view.scope === null ? "whole root" : view.scope.join(", ")}`,
     `requests ${counters?.requests ?? 0} · tokens ${counters?.totalTokens ?? 0} · elapsed ${Math.max(0, Math.floor(elapsedMs / 1000))}s`,
     ...(view.gap ? ["(earlier records were rotated away)"] : []),

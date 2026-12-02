@@ -35,7 +35,7 @@ function startViewer(t: TestContext, events: string, run: string, ...flags: stri
 
 const eventLog = (stateDir: string) => path.join(stateDir, "logs", "events.jsonl");
 
-test("the viewer shows the header and one line per tool call, and exits when the run is done", async (t) => {
+test("the viewer shows the agent, scope and counters, one line per tool call, and exits when the run is done", async (t) => {
   const lab = await createLab(t, writeThenFinish(), { containment: { allowUncontained: true } });
   const { id } = await lab.supervisor.spawn(lab.assignment({ task: "change a.txt\nmore detail", scope: ["a.txt"], check: sh("exit 0") }));
   await within(lab.supervisor.wait([id]), "run to finish");
@@ -43,8 +43,7 @@ test("the viewer shows the header and one line per tool call, and exits when the
   assert.equal(await within(viewer.exited, "viewer to exit"), 0);
   const text = viewer.text();
   assert.match(text, /writer/);
-  assert.match(text, /change a\.txt/);
-  assert.doesNotMatch(text, /more detail/);
+  assert.doesNotMatch(text, /change a\.txt|more detail/);
   assert.match(text, /scope: a\.txt/);
   assert.match(text, /requests 2/);
   assert.match(text, /tokens \d+/);
@@ -88,7 +87,7 @@ test("the viewer follows a live log across a rotation", async (t) => {
   const line = (fields: Record<string, unknown>) =>
     `${JSON.stringify({ ...fields, run, seq: ++seq, wallTime: Date.now(), monotonicTime: seq })}\n`;
   const counters = { requests: 1, inputTokens: 5, outputTokens: 7, totalTokens: 12, cost: 0, retries: 0, reminders: 0, challenges: 0, repairs: 0, denials: 0, deadlineFires: 0, checkTimeMs: 0 };
-  fs.writeFileSync(log, line({ kind: "start", agent: "writer", task: "rotate me" }) + line({ kind: "tool", tool: "read", path: "one.txt" }));
+  fs.writeFileSync(log, line({ kind: "start", agent: "writer" }) + line({ kind: "tool", tool: "read", path: "one.txt" }));
   const viewer = startViewer(t, log, run);
   await until(() => /^read one\.txt$/m.test(viewer.text()), "viewer to show the first call", 20_000);
   // The writer appends, then rotates before the viewer looks again: the line is only in the renamed file.
