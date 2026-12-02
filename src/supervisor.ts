@@ -23,11 +23,13 @@ import { removeDeadAssignments } from "./adapters/private-files/remove-dead-assi
 import { identifyProcess } from "./adapters/process-identity/identify-process.ts";
 import { reapProcess } from "./adapters/process-identity/reap-process.ts";
 import { startProcess } from "./adapters/process/start-process.ts";
+import { createTmuxPanes } from "./adapters/tmux-panes/tmux-panes.ts";
 import { admitAssignment, problemWithAgents } from "./features/admission/admit-assignment.ts";
 import { createJudge, DEFAULT_TIMEOUT_MS } from "./features/checks/create-judge.ts";
 import { startRunDeadlines, type DeadlineLimits } from "./features/deadlines/run-deadlines.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
+import { createViewerPanes, detectPaneBackend, type PaneBackendName, type ViewerPanes } from "./features/panes/viewer-panes.ts";
 import type { AcceptedRoot } from "./ports/frozen-trees.ts";
 import type { Clock } from "./ports/clock.ts";
 import type { Journal } from "./ports/journal.ts";
@@ -136,7 +138,8 @@ function makeMultiAgentCoordinator(options: MultiAgentCoordinatorOptions, journa
 
 export interface Supervisor {
   /** Resolves once the run is durably accepted, long before it ends. Rejects if the assignment is refused. */
-  spawn(assignment: Assignment, options?: { force?: boolean }): Promise<{ id: RunId; reused: boolean }>;
+  /** `pane: false` keeps this run headless even when viewer panes are on. */
+  spawn(assignment: Assignment, options?: { force?: boolean; pane?: boolean }): Promise<{ id: RunId; reused: boolean }>;
   /**
    * Starts a new run from a prior interrupted run's saved assignment and tree, without weakening its agent. A root that
    * matches no saved tree is refused unless `acceptChangedTree` is true; then the journal records the trees it replaced.
@@ -163,6 +166,21 @@ export interface SupervisorDoctor {
   worktrees: { directory: string; state: "active" | "abandoned" | "integrated" }[];
   containment: { available: boolean; reason?: string };
   logging: { available: boolean; gap: boolean };
+  /** `backend` is null when no viewer can be shown. `headless` counts live runs left without a viewer by the cap. */
+  panes: { backend: string | null; open: number; headless: number };
+}
+
+/** Read-only viewer panes, one per run, in the terminal the parent runs in (ticket 15). Off by default. */
+export interface PaneOptions {
+  enabled?: boolean;
+  /** "auto" picks the innermost of herdr, tmux, zellij and ghostty. Only tmux is built. Default "auto". */
+  backend?: "auto" | PaneBackendName;
+  /** Most viewers open at once; later runs stay headless. Default 4. */
+  max?: number;
+  /** The command a viewer pane runs. Default: node src/viewer.ts --events <eventLog> --run <id>. */
+  viewer?: (run: { id: RunId; eventLog: string }) => readonly string[];
+  /** Where the terminal is detected from. Default process.env. */
+  environment?: Readonly<Record<string, string | undefined>>;
 }
 
 export interface SupervisorOptions {
@@ -179,6 +197,34 @@ export interface SupervisorOptions {
   deadlines?: Partial<DeadlineLimits>;
   /** Injectable timer scheduler. The default uses Node timers. */
   clock?: Clock;
+  panes?: PaneOptions;
+}
+
+const DEFAULT_PANE_MAX = 4;
+
+/** Chooses the backend. A backend that is named or detected but cannot be used leaves runs headless, with one note. */
+async function openViewerPanes(given: PaneOptions | undefined, journal: Journal): Promise<ViewerPanes> {
+  const noteFor = (backend: string) => async (run: RunId | undefined, reason: string) => {
+    await journal.append({ type: "pane_note", backend, reason, ...(run === undefined ? {} : { run }) }).catch(() => {});
+  };
+  if (given?.enabled !== true) return createViewerPanes(null, 0, noteFor("none"));
+  const environment = given.environment ?? process.env;
+  const max = given.max ?? DEFAULT_PANE_MAX;
+  const name = given.backend === undefined || given.backend === "auto" ? detectPaneBackend(environment) : given.backend;
+  if (name === null) return createViewerPanes(null, max, noteFor("none"));
+  const note = noteFor(name);
+  if (name !== "tmux") {
+    await note(undefined, `${name} viewer panes are not built yet; runs stay headless`);
+    return createViewerPanes(null, max, note);
+  }
+  const [socket = "", , session = ""] = (environment.TMUX ?? "").split(",");
+  if (socket === "" || session === "") {
+    await note(undefined, "tmux was asked for but $TMUX names no tmux session; runs stay headless");
+    return createViewerPanes(null, max, note);
+  }
+  const PATH = environment.PATH ?? process.env.PATH ?? "/usr/bin:/bin";
+  const HOME = environment.HOME ?? process.env.HOME ?? "/";
+  return createViewerPanes(createTmuxPanes(socket, session, { PATH, HOME }), max, note);
 }
 
 function checkOf(assignment: Assignment): Check {
@@ -359,6 +405,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   let logger: RunLogger = { append: async () => {}, status: () => ({ available: false, gap: true }) };
   let restoredRuns = new Map<RunId, RunSnapshot>();
   let cleanupFailures = new Map<RunId, PrivateFileRemovalFailureType>();
+  let panes: ViewerPanes = createViewerPanes(null, 0, async () => {});
   try {
     journal = await openJournal(stateDir);
     logger = await openJsonlLog(stateDir).catch(() => logger);
@@ -376,6 +423,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       }).catch(() => {});
     }
     await restoreWriters(journal);
+    panes = await openViewerPanes(options.panes, journal);
+    await panes.sweep(new Set(restoredRuns.keys())); // every restored run has ended, so its kept viewer is done
   } catch (error) {
     await stateLock.close();
     throw error;
@@ -500,11 +549,16 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     });
   }
 
+  const eventLog = path.join(stateDir, "logs", "events.jsonl");
+  const viewerFor = (id: RunId): readonly string[] => options.panes?.viewer?.({ id, eventLog })
+    ?? [process.execPath, path.join(import.meta.dirname, "viewer.ts"), "--events", eventLog, "--run", id];
+
   async function closeEverything(): Promise<void> {
     await Promise.all([...writerCoordinators].map((coordinator) => coordinator.close()));
     for (const run of active) run.requestStop({ state: "cancelled", reason: "the supervisor was closed" });
     await Promise.allSettled([...active].map((run) => run.ended));
     await Promise.allSettled([...runs.values()].map((run) => run.idle()));
+    await panes.idle();
     try {
       await journal.append({ type: "supervisor_closed" }).catch(() => {}); // a failed journal was reported by its runs
       await journal.close();
@@ -520,6 +574,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     resumes?: RunId,
     expectedTrees?: readonly string[],
     acceptChangedTree = false,
+    pane = true,
   ): Promise<{ id: RunId; reused: boolean }> {
     const offered = structuredClone(given);
     const key = liveKey(offered);
@@ -576,6 +631,11 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       }, () => {});
       await run.accepted;
       runs.set(id, run);
+      if (pane) {
+        panes.started(id, viewerFor(id));
+        const ended = () => panes.ended(id, run.snapshot().state);
+        run.ended.then(ended, ended);
+      }
       return id;
     });
     liveAssignments.set(key, pending);
@@ -588,7 +648,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   }
 
   return {
-    spawn: (given, { force = false } = {}) => spawnAssignment(given, force),
+    spawn: (given, { force = false, pane = true } = {}) => spawnAssignment(given, force, undefined, undefined, undefined, false, pane),
     async resume(id, { acceptChangedTree = false } = {}) {
       const previous = saved.get(id);
       const snapshot = restoredRuns.get(id);
@@ -630,7 +690,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       return cancelled.map((run) => run.snapshot());
     },
     list: () => [...restoredRuns.values(), ...[...runs.values()].map((run) => run.snapshot())],
-    doctor: () => describeSupervisor(restoredRuns, runs, journal.records, bwrap, logger.status()),
+    doctor: () => ({ ...describeSupervisor(restoredRuns, runs, journal.records, bwrap, logger.status()), panes: panes.status() }),
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
@@ -651,7 +711,7 @@ function describeSupervisor(
   records: readonly Record<string, unknown>[],
   containment: { available: boolean; reason?: string },
   logging: { available: boolean; gap: boolean },
-): SupervisorDoctor {
+): Omit<SupervisorDoctor, "panes"> {
   const snapshots = [...restored.values(), ...[...active.values()].map((run) => run.snapshot())];
   const orphans = snapshots.filter((run) => run.state === "interrupted").map((run) => ({
     id: run.id,

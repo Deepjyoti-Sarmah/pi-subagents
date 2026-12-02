@@ -64,6 +64,8 @@ export type RunFact = Static<typeof RunFact>;
 export const SupervisorFact = Type.Union([
   Type.Object({ type: Type.Literal("supervisor_opened"), format: Type.Literal(1), process: ProcessIdentity }, strict),
   Type.Object({ type: Type.Literal("supervisor_closed") }, strict),
+  /** A viewer pane could not be opened, closed or swept, or panes were asked for and none can be shown. Never changes a run. */
+  Type.Object({ type: Type.Literal("pane_note"), run: Type.Optional(run), backend: Type.String(), reason: Type.String() }, strict),
   Type.Object({ type: Type.Literal("writer_queued"), writer: Type.String({ minLength: 1 }), diskBytes: Type.Integer({ minimum: 0 }), resources: Type.Array(Type.String()) }, strict),
   Type.Object({ type: Type.Literal("writer_copy_planned"), writer: Type.String({ minLength: 1 }), repository: Type.String(), directory: Type.String(), base: Type.String() }, strict),
   Type.Object({ type: Type.Literal("writer_copy_created"), writer: Type.String({ minLength: 1 }), repository: Type.String(), directory: Type.String(), base: Type.String() }, strict),
