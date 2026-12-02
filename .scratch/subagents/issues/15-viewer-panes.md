@@ -47,3 +47,7 @@
 ## herdr isolation proof (2026-12-03)
 
 A private `hc` server is isolated. Recipe: short runtime dir `R=$(mktemp -d /tmp/claude-1000/hcXXXX)` (socket paths are capped at 107 bytes), temp HOME, `env -i` (never inherit `HC_TERMINAL_SOCKET`, `HC_TERMINAL_ID`, `HC_SCOPE`), inside `bwrap --unshare-pid --die-with-parent`. `hc server status` auto-starts a headless core with no GUI; `run --bg --no-notify`, `ls --label`, `kill`, `rm` and `server stop` all work. Control: the real `/run/user/1000/herdr-core/` was byte-identical before and after, and the real `hc ls --label pi-subagents=test` was empty. Test guard: assert that the resolved socket is not under `/run/user/1000/herdr-core` before the first `hc` call. Testing note delivery needs a `--parent` terminal inside the private server; `notes = false` in the temp config is the backstop. Unblocks the herdr adapter task.
+
+## Decision 11 (owner, 2026-12-03): extend the event log
+
+The current event log only has transitions with counters. To give the viewer what decision 8 needs, add: a start record (agent, redacted first line of the task, scope), one record per tool call (tool name, plus the path for edits), and the redacted check output on the ending record. Decision 8 is unchanged: the viewer reads only the event log. This work starts after the tmux branch merges, because both touch drive-run and the supervisor.
