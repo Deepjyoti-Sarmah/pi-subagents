@@ -43,3 +43,7 @@
 - [ ] (follow-up ticket) zellij and Ghostty adapters
 - [ ] manual check on each installed backend
 - [ ] `npm run verify` green apart from the known hard-link failures
+
+## herdr isolation proof (2026-12-03)
+
+A private `hc` server is isolated. Recipe: short runtime dir `R=$(mktemp -d /tmp/claude-1000/hcXXXX)` (socket paths are capped at 107 bytes), temp HOME, `env -i` (never inherit `HC_TERMINAL_SOCKET`, `HC_TERMINAL_ID`, `HC_SCOPE`), inside `bwrap --unshare-pid --die-with-parent`. `hc server status` auto-starts a headless core with no GUI; `run --bg --no-notify`, `ls --label`, `kill`, `rm` and `server stop` all work. Control: the real `/run/user/1000/herdr-core/` was byte-identical before and after, and the real `hc ls --label pi-subagents=test` was empty. Test guard: assert that the resolved socket is not under `/run/user/1000/herdr-core` before the first `hc` call. Testing note delivery needs a `--parent` terminal inside the private server; `notes = false` in the temp config is the backstop. Unblocks the herdr adapter task.
