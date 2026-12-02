@@ -4,7 +4,7 @@
 
 **Blocked by:** 13
 
-**Status:** open; waiting for the owner's decisions
+**Status:** closed (2026-12-02): trigger found (holdOpen + split hint, 80/80 runs delegated). Open defect: child runs report 0 tokens from the real provider, so childTokens is 0; the fake-provider path counts correctly.
 
 Tickets 11 and 13 (pilot) both had 0 child runs. In ticket 13's pilot, 10-function blocks still took about 1 minute and fit easily in one context. The children arm's peak context was 11–16% above solo, purely from the extension's tools.
 
