@@ -30,11 +30,11 @@ export function startPrivateTmux(t: TestContext): PrivateTmux {
   const socket = path.join(dir, "sock");
   const tmux = (...args: string[]): string =>
     execFileSync("tmux", ["-S", socket, "-f", "/dev/null", ...args], { env: cleanEnvironment(), encoding: "utf8", timeout: CALL_MS, killSignal: "SIGKILL" });
-  tmux("new-session", "-d", "-s", "parent", "-x", "200", "-y", "60", "cat");
+  tmux("new-session", "-d", "-s", "parent", "-n", "parent", "-x", "200", "-y", "60", "cat");
   const [serverPid = "", sessionId = ""] = tmux("display-message", "-p", "-t", "parent", "#{pid} #{session_id}").trim().split(" ");
-  const panes = () => tmux("list-panes", "-a", "-F", `#{pane_id}\t#{window_name}\t#{${RUN_TAG}}\t#{pane_pid}`)
+  const panes = () => tmux("list-panes", "-a", "-F", `#{pane_id}|#{window_name}|#{${RUN_TAG}}|#{pane_pid}`)
     .split("\n").filter(Boolean).map((line) => {
-      const [id = "", window = "", run = "", pid = ""] = line.split("\t");
+      const [id = "", window = "", run = "", pid = ""] = line.split("|");
       return { id, window, run, pid: Number(pid) };
     });
   t.after(async () => {
