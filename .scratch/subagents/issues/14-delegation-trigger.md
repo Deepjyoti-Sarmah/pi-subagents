@@ -49,3 +49,7 @@ Tickets 11 and 13 (pilot) both had 0 child runs. In ticket 13's pilot, 10-functi
 ## Correction (2026-12-02)
 
 The zero child tokens were not a counting fault. Every one of the 219 child runs in the main trial ended `failed` with "the model request failed: fetch failed: getaddrinfo EAI_AGAIN chatgpt.com" after 4 requests. The child bwrap mounts `--tmpfs /run`, and on this host `/etc/resolv.conf` links to `/run/systemd/resolve/stub-resolv.conf`, so name lookup failed inside the sandbox. Fixed by binding the resolver directory back read-only (test `a contained child can read the host's resolver configuration`; ledger red 1267/1268, green 1269). Usage capture is correct: a real codex `message_end` passes our schema. Consequence: ticket 13's main-trial numbers compare solo against a parent whose children all failed, so they do not measure delegation.
+
+## Blocked children (2026-12-02)
+
+In the 2-block live probe, 2 of 6 child runs implemented their functions, then ended blocked because they had no shell to run code (the instructions said not to report unverified work). Fixed in branch verify-means: the instructions now define verification as reading back the work, and say that being unable to run code is not a blocker. Ledger 1272 red, 1273 green. This has not been checked against a live model yet.
