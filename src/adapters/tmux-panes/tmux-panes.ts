@@ -21,27 +21,28 @@ export function createTmuxPanes(socket: string, session: string, environment: Re
   const target = `$${session}`;
 
   async function findPane(run: RunId): Promise<{ ok: true; pane: string | null } | { ok: false; reason: string }> {
-    const listed = await tmux("list-panes", "-a", "-F", `#{pane_id}\t#{${TAG}}`);
+    const listed = await tmux("list-panes", "-a", "-F", `#{pane_id}|#{${TAG}}`);
     if (!listed.ok) return listed;
-    const line = listed.output.split("\n").find((item) => item.split("\t")[1] === run);
-    return { ok: true, pane: line?.split("\t")[0] ?? null };
+    const line = listed.output.split("\n").find((item) => item.split("|")[1] === run);
+    return { ok: true, pane: line?.split("|")[0] ?? null };
   }
 
   return {
     name: "tmux",
     async open(run, viewer): Promise<PaneOutcome> {
-      const windows = await tmux("list-windows", "-t", target, "-F", "#{window_id}\t#{window_name}");
+      const windows = await tmux("list-windows", "-t", target, "-F", "#{window_id}|#{window_name}");
       if (!windows.ok) return { kind: "failed", reason: windows.reason };
-      const window = windows.output.split("\n").find((line) => line.split("\t")[1] === WINDOW)?.split("\t")[0];
+      const window = windows.output.split("\n").find((line) => line.split("|")[1] === WINDOW)?.split("|")[0];
       const made = window === undefined
         ? await tmux("new-window", "-d", "-n", WINDOW, "-t", `${target}:`, "-P", "-F", "#{pane_id}", "--", ...viewer)
         : await tmux("split-window", "-d", "-t", window, "-P", "-F", "#{pane_id}", "--", ...viewer);
       if (!made.ok) return { kind: "failed", reason: made.reason };
       const pane = made.output.trim();
-      const tagged = await tmux("set-option", "-p", "-t", pane, TAG, run);
-      if (!tagged.ok) return { kind: "failed", reason: tagged.reason };
+      // Tile before tagging, so a tagged pane is one already in place.
       const tiled = await tmux("select-layout", "-t", pane, "tiled");
-      return tiled.ok ? { kind: "done" } : { kind: "failed", reason: tiled.reason };
+      if (!tiled.ok) return { kind: "failed", reason: tiled.reason };
+      const tagged = await tmux("set-option", "-p", "-t", pane, TAG, run);
+      return tagged.ok ? { kind: "done" } : { kind: "failed", reason: tagged.reason };
     },
     async close(run): Promise<PaneOutcome> {
       const found = await findPane(run);
