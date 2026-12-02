@@ -53,3 +53,5 @@ The zero child tokens were not a counting fault. Every one of the 219 child runs
 ## Blocked children (2026-12-02)
 
 In the 2-block live probe, 2 of 6 child runs implemented their functions, then ended blocked because they had no shell to run code (the instructions said not to report unverified work). Fixed in branch verify-means: the instructions now define verification as reading back the work, and say that being unable to run code is not a blocker. Ledger 1272 red, 1273 green. This has not been checked against a live model yet.
+
+Live check (2026-12-02, same 2 blocks): all 4 child runs ended unverified with 0 challenges, none blocked. All 4 parent runs ended done with ground truth complete.
