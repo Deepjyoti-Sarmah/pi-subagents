@@ -41,7 +41,12 @@ export function startPrivateTmux(t: TestContext): PrivateTmux {
     // Bounded by TEARDOWN_MS: the server and pane pids are polled, never waited on without a deadline.
     let pids: number[] = [];
     try { pids = panes().map((pane) => pane.pid); tmux("kill-server"); } catch { /* the server is already gone */ }
-    const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+    // Only real pids: kill(0, 0) probes our own process group and always succeeds, so a pid tmux reports as 0 (a pane
+    // whose process is gone) would keep this wait alive until its deadline, and a failed hook skips every later one.
+    const alive = (pid: number) => {
+      if (!Number.isInteger(pid) || pid <= 0) return false;
+      try { process.kill(pid, 0); return true; } catch { return false; }
+    };
     try {
       await until(() => ![Number(serverPid), ...pids].some(alive), "private tmux server to exit", TEARDOWN_MS);
     } finally {

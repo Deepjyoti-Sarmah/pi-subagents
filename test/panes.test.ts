@@ -94,11 +94,15 @@ test("a failed run keeps its viewer open after the supervisor closes", { timeout
 
 test("an unverified run closes its viewer", { timeout: TEST_MS }, async (t) => {
   const tmux = startPrivateTmux(t);
-  const lab = await createLab(t, writeThenFinish(), {
+  const release = gate();
+  t.after(() => release.open()); // a failing test still lets the held run end, so teardown does not wait forever
+  const lab = await createLab(t, heldThenFinish(release.opened), {
     containment: { allowUncontained: true },
     panes: { enabled: true, environment: tmux.environment, viewer: tailViewer },
   });
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("sleep 30", 200) }));
+  await until(() => paneOf(tmux, id), "control: the viewer pane to open", 15_000);
+  release.open();
   const [snapshot] = await within(lab.supervisor.wait([id]), "run to end unverified", WAIT_MS);
   assert.equal(snapshot?.state, "unverified");
   await within(lab.supervisor.close(), "supervisor to close", WAIT_MS);
