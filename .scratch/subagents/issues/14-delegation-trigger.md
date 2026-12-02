@@ -4,7 +4,7 @@
 
 **Blocked by:** 13
 
-**Status:** closed (2026-12-02): trigger found (holdOpen + split hint, 80/80 runs delegated). Open defect: child runs report 0 tokens from the real provider, so childTokens is 0; the fake-provider path counts correctly.
+**Status:** reopened (2026-12-02): delegation trigger works (holdOpen + split hint, 80/80 runs delegated), but every child failed on DNS (sandbox hid /etc/resolv.conf; fixed). childTokens was 0 because children never reached the provider, not a counting bug. Child work under a real provider is still unshown.
 
 Tickets 11 and 13 (pilot) both had 0 child runs. In ticket 13's pilot, 10-function blocks still took about 1 minute and fit easily in one context. The children arm's peak context was 11–16% above solo, purely from the extension's tools.
 
@@ -45,3 +45,7 @@ Tickets 11 and 13 (pilot) both had 0 child runs. In ticket 13's pilot, 10-functi
   - Delegation: 80/80 children-arm runs delegated, 219 child runs in total (about 2.7 per run).
   - Time: children 174 s vs solo 89 s (about 2×). Parent total tokens 40.8k vs 56.2k, but child usage is not counted (childTokens 0), so total cost cannot be compared.
   - Before the trial counted, one attempt stopped on its 2nd run when /tmp filled up (the 244 MB agent template was copied per run). It was restarted from t01 with a slim template. The partial row is kept out of the record.
+
+## Correction (2026-12-02)
+
+The zero child tokens were not a counting fault. Every one of the 219 child runs in the main trial ended `failed` with "the model request failed: fetch failed: getaddrinfo EAI_AGAIN chatgpt.com" after 4 requests. The child bwrap mounts `--tmpfs /run`, and on this host `/etc/resolv.conf` links to `/run/systemd/resolve/stub-resolv.conf`, so name lookup failed inside the sandbox. Fixed by binding the resolver directory back read-only (test `a contained child can read the host's resolver configuration`; ledger red 1267/1268, green 1269). Usage capture is correct: a real codex `message_end` passes our schema. Consequence: ticket 13's main-trial numbers compare solo against a parent whose children all failed, so they do not measure delegation.

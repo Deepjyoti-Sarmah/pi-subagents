@@ -4,7 +4,7 @@
 
 **Blocked by:** 11
 
-**Status:** closed (2026-12-02): main trial run with the ticket 14 trigger; 80/80 valid pairs; H1 failed (13.9% parent-peak reduction vs 20% bar); safety and completion passed. Child token totals are unreliable (see ticket 14).
+**Status:** reopened (2026-12-02): main-trial result is INVALID. All 219 child runs failed on DNS (EAI_AGAIN chatgpt.com) because the child sandbox hid /etc/resolv.conf (fixed in merge of child-dns); the children arm was effectively solo after failed delegation. Needs a rerun after the owner says go.
 
 Ticket 11 (95df981, `docs/evidence/ticket-11-live/`) failed its pre-registered rule, but it did not test the idea. The parent spawned 0 children in all 40 children-arm runs, because every task was small (one or two functions, ~25 s, ~10k tokens). Parent peak context rose 29% from the tool definitions alone. Block n10 also had a defective check: a BigInt answer crashed the check's JSON printing, and its expected value is not exactly representable as a Number.
 
