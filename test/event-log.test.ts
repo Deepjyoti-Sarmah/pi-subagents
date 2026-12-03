@@ -18,21 +18,24 @@ function readLog(stateDir: string, run: string): Record<string, unknown>[] {
     .filter((record) => record.run === run);
 }
 
-test("the event log opens a run with its agent and scope, and never its task", async (t) => {
+test("the event log opens a run with its agent and the number of scope paths, never the task or the paths", async (t) => {
   const canary = "start-canary-5e1d";
   const lab = await createLab(t, writeThenFinish(), { wantedEnv: { API_TOKEN: canary }, containment: { allowUncontained: true } });
   const { id } = await lab.supervisor.spawn(lab.assignment({
-    task: `change a.txt for ${canary}\nthe second line stays private`, scope: ["a.txt"],
+    task: `change a.txt for ${canary}\nthe second line stays private`, scope: ["a.txt", "scope-marker-91c4.txt"],
     check: { command: ["sh", "-c", "exit 0"] },
   }));
   await within(lab.supervisor.wait([id]), "run to finish");
   const start = readLog(lab.stateDir, id).find((record) => record.kind === "start");
   assert.ok(start, "the log must open the run");
   assert.equal(start.agent, "writer");
-  assert.deepEqual(start.scope, ["a.txt"]);
+  assert.equal(start.scopeCount, 2);
+  assert.equal("scope" in start, false);
   // Ticket 01: the task never stays on disk, so the log holds no part of it (owner, 2026-12-03).
   assert.equal("task" in start, false);
   assert.equal(readLog(lab.stateDir, id).some((record) => JSON.stringify(record).includes("change a.txt")), false);
+  // Ticket 01 holds the scope private too: no record names a scope path that the child never touched.
+  assert.equal(readLog(lab.stateDir, id).some((record) => JSON.stringify(record).includes("scope-marker-91c4")), false);
 });
 
 test("the event log has one record per tool call, naming the path it touched", async (t) => {
@@ -57,3 +60,4 @@ test("a failed ending in the event log carries the redacted check output", async
   assert.ok(ending, "the log must state the ending");
   assert.match(String(ending.check), /tests broke near \[REDACTED\]/);
 });
+

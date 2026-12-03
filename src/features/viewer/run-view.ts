@@ -7,7 +7,8 @@ type Terminal = (typeof TERMINAL)[number];
 
 export interface RunView {
   agent: string | null;
-  scope: readonly string[] | null;
+  /** How many paths the scope names; null for the whole root. Ticket 01 keeps the paths off disk. */
+  scopeCount: number | null;
   counters: RunCounters | null;
   /** Wall time of the run's first record seen. */
   startedAt: number | null;
@@ -17,14 +18,14 @@ export interface RunView {
   gap: boolean;
 }
 
-export const emptyView: RunView = { agent: null, scope: null, counters: null, startedAt: null, lines: [], ending: null, gap: false };
+export const emptyView: RunView = { agent: null, scopeCount: null, counters: null, startedAt: null, lines: [], ending: null, gap: false };
 
 /** A run's records arrive in sequence order; one already folded in is ignored. */
 export function foldRecord(view: RunView, record: RunLogRecord): RunView {
   const seen = { ...view, startedAt: view.startedAt ?? record.wallTime, gap: view.gap || (view.startedAt === null && record.seq > 1) };
   switch (record.kind) {
     case "start":
-      return { ...seen, agent: record.agent, scope: record.scope ?? null };
+      return { ...seen, agent: record.agent, scopeCount: record.scopeCount ?? null };
     case "tool":
       return { ...seen, lines: [...view.lines, record.path === undefined ? record.tool : `${record.tool} ${record.path}`] };
     case "transition": {
@@ -57,7 +58,7 @@ export function renderView(view: RunView, run: string, now: number): string[] {
   const elapsedMs = (view.ending?.at ?? now) - view.startedAt;
   const header = [
     view.agent ?? "(agent not logged)",
-    `scope: ${view.scope === null ? "whole root" : view.scope.join(", ")}`,
+    `scope: ${view.scopeCount === null ? "whole root" : `${view.scopeCount} ${view.scopeCount === 1 ? "path" : "paths"}`}`,
     `requests ${counters?.requests ?? 0} · tokens ${counters?.totalTokens ?? 0} · elapsed ${Math.max(0, Math.floor(elapsedMs / 1000))}s`,
     ...(view.gap ? ["(earlier records were rotated away)"] : []),
   ];

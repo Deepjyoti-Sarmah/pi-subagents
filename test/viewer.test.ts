@@ -37,14 +37,15 @@ const eventLog = (stateDir: string) => path.join(stateDir, "logs", "events.jsonl
 
 test("the viewer shows the agent, scope and counters, one line per tool call, and exits when the run is done", async (t) => {
   const lab = await createLab(t, writeThenFinish(), { containment: { allowUncontained: true } });
-  const { id } = await lab.supervisor.spawn(lab.assignment({ task: "change a.txt\nmore detail", scope: ["a.txt"], check: sh("exit 0") }));
+  const { id } = await lab.supervisor.spawn(lab.assignment({ task: "change a.txt\nmore detail", scope: ["a.txt", "b.txt"], check: sh("exit 0") }));
   await within(lab.supervisor.wait([id]), "run to finish");
   const viewer = startViewer(t, eventLog(lab.stateDir), id);
   assert.equal(await within(viewer.exited, "viewer to exit"), 0);
   const text = viewer.text();
   assert.match(text, /writer/);
   assert.doesNotMatch(text, /change a\.txt|more detail/);
-  assert.match(text, /scope: a\.txt/);
+  assert.match(text, /scope: 2 paths/);
+  assert.doesNotMatch(text, /b\.txt/);
   assert.match(text, /requests 2/);
   assert.match(text, /tokens \d+/);
   assert.match(text, /elapsed \d+s/);

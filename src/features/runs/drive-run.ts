@@ -296,7 +296,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     // Queued before any transition of the run, so it is the run's first record; never waited for.
     void needs.logger?.append(id, {
       kind: "start", agent: needs.redact(assignment.agent),
-      ...(safeAssignment.scope === undefined ? {} : { scope: safeAssignment.scope }),
+      ...(assignment.scope === undefined ? {} : { scopeCount: assignment.scope.length }),
     }).catch(() => {});
     for (const effect of initial.effects) perform(effect);
   });
