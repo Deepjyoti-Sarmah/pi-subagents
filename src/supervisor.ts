@@ -208,6 +208,8 @@ export interface LiveRunLimits {
   maxLive?: number;
   /** A run starts only while available memory is above this fraction of the total. Default 0.15. */
   memoryFloor?: number;
+  /** A run that waits in the queue this long is cancelled. Default: it waits as long as it takes. */
+  queueTimeoutMs?: number;
 }
 
 const DEFAULT_PANE_MAX = 4;
@@ -559,7 +561,18 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         return judging.compare({ check: checkOf(assignment), root: accepted, tree, signal });
       },
       startDeadlines: (expire, suspended) => startRunDeadlines(options.clock ?? systemClock, limits, expire, suspended),
-      takeTurn: (start) => queue.enter(id, start),
+      takeTurn: (start) => {
+        const queueTimeoutMs = options.limits?.queueTimeoutMs;
+        let timer: { cancel(): void } | undefined;
+        const admitted = queue.enter(id, () => { timer?.cancel(); start(); });
+        if (!admitted && queueTimeoutMs !== undefined) {
+          timer = (options.clock ?? systemClock).schedule(queueTimeoutMs, () => runs.get(id)?.requestStop({
+            state: "cancelled",
+            reason: `waited in the queue longer than queueTimeoutMs (${queueTimeoutMs} ms)`,
+          }));
+        }
+        return admitted;
+      },
       queuePosition: () => queue.position(id),
     });
   }

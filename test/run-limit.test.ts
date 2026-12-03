@@ -133,3 +133,26 @@ test("a queued run's deadline counts from its start, not from its queueing", { t
   const ended = await reach(lab, second.id, "timed_out", "the wall deadline to expire 1000 ms after the start");
   assert.match(ended.reason ?? "", /wall/i);
 });
+
+test("queueTimeoutMs cancels a run that waits too long, and says so", { timeout: 60_000 }, async (t) => {
+  const clock = fakeClock();
+  const long = 1_000_000;
+  const lab = await heldLab(t, {
+    clock,
+    limits: { maxLive: 1, memoryFloor: 0, queueTimeoutMs: 2000 },
+    deadlines: { firstResponseMs: long, idleMs: long, toolMs: long, wallMs: long },
+  });
+  const spawned: RunId[] = [];
+  releaseAll(t, lab, () => spawned);
+  const first = await lab.supervisor.spawn(lab.assignment({ task: "first" }));
+  spawned.push(first.id);
+  await reach(lab, first.id, "running", "the first run to start");
+  const second = await lab.supervisor.spawn(lab.assignment({ task: "second" }));
+  spawned.push(second.id);
+  await reach(lab, second.id, "queued", "the second run to queue");
+  clock.advance(2000);
+  const ended = await reach(lab, second.id, "cancelled", "the queue timeout to cancel the waiting run");
+  assert.match(ended.reason ?? "", /queue/i);
+  assert.match(ended.reason ?? "", /2000 ms/);
+  assert.equal(stateOf(lab, first.id), "running", "the queue timeout touched the live run");
+});
