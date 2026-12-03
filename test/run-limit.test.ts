@@ -36,3 +36,25 @@ test("the live-run limit holds a spawn past it in the queue until a slot frees",
   await lab.supervisor.cancel([first.id]);
   await reach(lab, second.id, "running", "the queued run to start once the slot freed");
 });
+
+test("queued runs start in the order they were spawned, and report their place", { timeout: 60_000 }, async (t) => {
+  const lab = await heldLab(t, { limits: { maxLive: 1, memoryFloor: 0 } });
+  const spawned: RunId[] = [];
+  releaseAll(t, lab, () => spawned);
+  const first = await lab.supervisor.spawn(lab.assignment({ task: "first" }));
+  spawned.push(first.id);
+  await reach(lab, first.id, "running", "the first run to start");
+  const second = await lab.supervisor.spawn(lab.assignment({ task: "second" }));
+  spawned.push(second.id);
+  const third = await lab.supervisor.spawn(lab.assignment({ task: "third" }));
+  spawned.push(third.id);
+  assert.equal(lab.supervisor.check(second.id).queuePosition, 1);
+  assert.equal(lab.supervisor.check(third.id).queuePosition, 2);
+  await lab.supervisor.cancel([first.id]);
+  await reach(lab, second.id, "running", "the second run to start first");
+  assert.equal(stateOf(lab, third.id), "queued");
+  assert.equal(lab.supervisor.check(third.id).queuePosition, 1);
+  assert.equal(lab.supervisor.check(second.id).queuePosition, undefined);
+  await lab.supervisor.cancel([second.id]);
+  await reach(lab, third.id, "running", "the third run to start next");
+});

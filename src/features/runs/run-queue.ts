@@ -6,6 +6,8 @@ export interface RunQueue {
   enter(id: RunId, start: () => void): boolean;
   /** The run has ended, queued or live: its place or slot is given up. */
   leave(id: RunId): void;
+  /** 1 = next to start; undefined when the run is not waiting. */
+  position(id: RunId): number | undefined;
 }
 
 export function createRunQueue(maxLive: number): RunQueue {
@@ -27,6 +29,10 @@ export function createRunQueue(maxLive: number): RunQueue {
       }
       waiting.push({ id, start });
       return false;
+    },
+    position(id) {
+      const place = waiting.findIndex((item) => item.id === id);
+      return place < 0 ? undefined : place + 1;
     },
     leave(id) {
       const place = waiting.findIndex((item) => item.id === id);

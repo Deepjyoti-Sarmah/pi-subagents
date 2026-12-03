@@ -560,6 +560,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       },
       startDeadlines: (expire, suspended) => startRunDeadlines(options.clock ?? systemClock, limits, expire, suspended),
       takeTurn: (start) => queue.enter(id, start),
+      queuePosition: () => queue.position(id),
     });
   }
 

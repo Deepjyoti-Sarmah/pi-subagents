@@ -33,6 +33,8 @@ export interface RunNeeds {
   redact(text: string): string;
   /** The live-run limit: true when the run may start now; otherwise `start` is called when its turn comes. */
   takeTurn?(start: () => void): boolean;
+  /** While queued: the run's place, 1 = next. */
+  queuePosition?(): number | undefined;
 }
 
 export interface DrivenRun {
@@ -75,7 +77,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     structuredClone({
       id, ...(needs.resumes === undefined ? {} : { resumes: needs.resumes }),
       agent: needs.redact(assignment.agent), task: needs.redact(assignment.task), root: needs.redact(assignment.root),
-      ...describe(state), ...(waiting && state.phase !== "ended" ? { state: "queued" as const } : {}),
+      ...describe(state), ...(waiting && state.phase !== "ended" ? { state: "queued" as const, ...optionalPosition(needs.queuePosition?.()) } : {}),
       liveness: { activityCount, progressCount },
       ...(usage === undefined ? {} : { usage }),
       counters: countersFor(requestCount, retryCount, reminderCount, challengeCount, repairCount, usage, deadlineFires, checkTimeMs, denialCount),
@@ -398,4 +400,8 @@ function redactEvent(event: RunEvent, redact: (text: string) => string): RunEven
     default:
       return event satisfies never;
   }
+}
+
+function optionalPosition(position: number | undefined): { queuePosition?: number } {
+  return position === undefined ? {} : { queuePosition: position };
 }
