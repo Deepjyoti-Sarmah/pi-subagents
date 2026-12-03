@@ -700,8 +700,20 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       await run.accepted;
       runs.set(id, run);
       if (pane) {
-        panes.started(id, viewerFor(id));
-        const ended = () => panes.ended(id, run.snapshot().state);
+        // A queued run gets its viewer when it starts, so the pane cap counts only live runs (ticket 17).
+        let opened = false;
+        const open = (snapshot: RunSnapshot): void => {
+          if (opened || snapshot.id !== id || !["starting", "running", "judging"].includes(snapshot.state)) return;
+          opened = true;
+          listeners.delete(open);
+          panes.started(id, viewerFor(id));
+        };
+        listeners.add(open);
+        open(run.snapshot());
+        const ended = () => {
+          listeners.delete(open);
+          if (opened) panes.ended(id, run.snapshot().state);
+        };
         run.ended.then(ended, ended);
       }
       return id;
