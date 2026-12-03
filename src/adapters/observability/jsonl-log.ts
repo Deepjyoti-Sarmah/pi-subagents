@@ -8,14 +8,13 @@ import { RunId as RunIdSchema } from "../../schema/run-id.ts";
 const MAX_BYTES = 1_048_576;
 const ROTATIONS = 3;
 
-interface LogRecord extends RunLogEvent {
+type LogRecord = RunLogEvent & {
   run: RunId;
   seq: number;
   wallTime: number;
   monotonicTime: number;
-  kind: "transition";
   historyGap?: true;
-}
+};
 
 /** Best-effort observability. Journal writes remain the authority for admission and recovery. */
 export async function openJsonlLog(stateDir: string): Promise<RunLogger> {
@@ -69,7 +68,6 @@ export async function openJsonlLog(stateDir: string): Promise<RunLogger> {
       const next = tail.then(async () => {
         const record: LogRecord = {
           ...event,
-          kind: "transition",
           run,
           seq: (sequences.get(run) ?? 0) + 1,
           wallTime: Date.now(),
@@ -87,7 +85,7 @@ export async function openJsonlLog(stateDir: string): Promise<RunLogger> {
           if (!isNoSpace(error)) throw error;
           await fs.rm(`${file}.${ROTATIONS}`, { force: true });
           gap = true;
-          if (isTerminal(event.to)) {
+          if (event.kind === "transition" && isTerminal(event.to)) {
             const final = {
               event: event.event, from: event.from, to: event.to, ...(event.reason === undefined ? {} : { reason: event.reason }),
               kind: "transition", run, seq: record.seq, wallTime: record.wallTime, monotonicTime: record.monotonicTime, historyGap: true,

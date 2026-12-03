@@ -51,3 +51,7 @@ A private `hc` server is isolated. Recipe: short runtime dir `R=$(mktemp -d /tmp
 ## Decision 11 (owner, 2026-12-03): extend the event log
 
 The current event log only has transitions with counters. To give the viewer what decision 8 needs, add: a start record (agent, redacted first line of the task, scope), one record per tool call (tool name, plus the path for edits), and the redacted check output on the ending record. Decision 8 is unchanged: the viewer reads only the event log. This work starts after the tmux branch merges, because both touch drive-run and the supervisor.
+
+Amended (owner, 2026-12-03): the task line is dropped from the start record because of the ticket 01 rule that the task never stays on disk. The start record holds the agent and scope only, and the viewer header shows the agent, then `scope: …`, then the counters.
+
+Amended again (owner, 2026-12-03): the scope paths are private under ticket 01 too, so the start record holds only their number, `scopeCount` (absent means the whole root). The header shows `scope: N paths` or `whole root`. Closed (owner, 2026-12-03): tool records drop `path` too, since an edit path can repeat a scoped name; a tool record is `{kind, tool}` and each viewer line shows the tool name only.

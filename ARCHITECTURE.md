@@ -3,7 +3,7 @@ Dependencies point down only. **[checked]** by `npm run rules`: the table below,
 
 | Layer | Directory | Responsibility | May import |
 |---|---|---|---|
-| entry | `src/extension.ts`, `src/supervisor.ts` | wiring only | `features`, `adapters`, `core`, `ports`, `schema`; not `child` |
+| entry | `src/extension.ts`, `src/supervisor.ts`, `src/viewer.ts` | wiring only | `features`, `adapters`, `core`, `ports`, `schema`; not `child` |
 | features | `src/features/<name>/` | one removable policy each: deadlines, loops, scope, checks, delivery | `core`, `ports`, `schema` |
 | adapters | `src/adapters/<name>/` | pi process, filesystem journal, containment, git | `core`, `ports`, `schema` |
 | core | `src/core/` | pure state machine and decisions | `schema` |

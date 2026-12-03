@@ -1,15 +1,8 @@
 import type { RunId } from "../schema/run-id.ts";
-import type { RunCounters } from "../schema/run-counters.ts";
+import type { RunLogEvent } from "../schema/run-log.ts";
 
 export type { RunCounters } from "../schema/run-counters.ts";
-
-export interface RunLogEvent {
-  event: string;
-  from: string;
-  to: string;
-  reason?: string;
-  counters: RunCounters;
-}
+export type { RunLogEvent } from "../schema/run-log.ts";
 
 export interface RunLogger {
   append(run: RunId, event: RunLogEvent): Promise<void>;

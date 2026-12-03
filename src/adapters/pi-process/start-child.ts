@@ -5,7 +5,7 @@ import path from "node:path";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 import { createHash } from "node:crypto";
-import type { PromptOutcome, StartOutcome } from "../../ports/child-process.ts";
+import type { PromptOutcome, StartOutcome, ToolCall } from "../../ports/child-process.ts";
 import type { ChildActivity } from "../../ports/child-process.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
 import { Claim } from "../../schema/claim.ts";
@@ -51,6 +51,7 @@ export async function startChild(options: {
   onActivity(): void;
   onProgress(): void;
   onDenial(): void;
+  onToolCall(call: ToolCall): void;
   onLoopStop(reason: string): void;
 }): Promise<StartOutcome> {
   let gone = false;
@@ -86,6 +87,8 @@ export async function startChild(options: {
     if (Value.Check(ToolExecutionUpdate, record)) options.onActivity();
     if (Value.Check(ToolExecutionEnded, record)) {
       onActivity({ type: "tool_finished", toolCallId: record.toolCallId });
+      // A call that failed may have been denied, and a denied path is never logged.
+      options.onToolCall({ tool: record.toolName });
       if (record.toolName !== "finish") {
         options.onActivity();
         const call = startedCalls.get(record.toolCallId);

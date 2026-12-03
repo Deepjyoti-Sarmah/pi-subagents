@@ -251,3 +251,23 @@ test("the next supervisor start removes kept viewers of finished runs and leaves
     await again.close();
   }
 });
+
+test("a real tmux pane runs the real viewer, which shows the run's header and never its task", { timeout: TEST_MS }, async (t) => {
+  const tmux = startPrivateTmux(t);
+  const lab = await createLab(t, writeThenFinish(), {
+    containment: { allowUncontained: true },
+    panes: { enabled: true, environment: tmux.environment },
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ task: "header-canary task\nsecond line", check: sh("echo 'check said no'; exit 1") }));
+  const [snapshot] = await within(lab.supervisor.wait([id]), "run to fail", WAIT_MS);
+  assert.equal(snapshot?.state, "failed");
+  const pane = await until(() => paneOf(tmux, id), "viewer pane to open", WAIT_MS);
+  const screen = await until(() => {
+    const text = tmux.tmux("capture-pane", "-p", "-t", pane.id);
+    return /check said no/.test(text) ? text : undefined;
+  }, "viewer to draw the ending", WAIT_MS);
+  assert.match(screen, /^writer$/m);
+  assert.doesNotMatch(screen, /header-canary|second line/);
+  assert.match(screen, /requests \d+ · tokens \d+ · elapsed \d+s/);
+  assert.match(screen, /failed/);
+});

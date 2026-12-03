@@ -1,6 +1,6 @@
 // Carries a run through its transitions: fact durable, then state visible, then announced, then acted on.
 import { describe, initial, promptKind, requestBudgetExhausted, transition, type Recorded, type RunEffect, type RunEvent, type RunState } from "../../core/run.ts";
-import type { ChildProcess, StartOutcome } from "../../ports/child-process.ts";
+import type { ChildProcess, StartOutcome, ToolCall } from "../../ports/child-process.ts";
 import type { RunDeadlines } from "../../ports/deadlines.ts";
 import type { Journal } from "../../ports/journal.ts";
 import type { AgentType, Assignment } from "../../schema/assignment.ts";
@@ -20,7 +20,7 @@ export interface RunNeeds {
   agent: AgentType;
   journal: Pick<Journal, "append">;
   logger?: RunLogger;
-  startChild(onActivity: () => void, onProgress: () => void, onLoopStop: (reason: string) => void, onDenial: () => void): Promise<StartOutcome>;
+  startChild(onActivity: () => void, onProgress: () => void, onLoopStop: (reason: string) => void, onDenial: () => void, onToolCall: (call: ToolCall) => void): Promise<StartOutcome>;
   /** Removes what `startChild` left on disk for the child. Says why it is still there, or null. */
   removePrivateFile(): Promise<PrivateFileRemovalFailure | null>;
   /** Resolves only once nothing of the check is alive, whether it finished or was stopped by `signal`. */
@@ -89,6 +89,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   function onDenial(): void {
     denialCount += 1;
     void needs.logger?.append(id, {
+      kind: "transition",
       event: "tool_denied",
       from: state.phase,
       to: state.phase,
@@ -97,6 +98,14 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   }
 
 
+  function onToolCall(call: ToolCall): void {
+    void needs.logger?.append(id, {
+      kind: "tool", tool: needs.redact(call.tool),
+    }).catch(() => {});
+  }
+
+  /** Redacted output of the last check, while it did not pass. */
+  let unpassedCheck: string | undefined;
   let requestsReported = 0;
   // Events are handled one at a time, in the order they were posted.
   let tail: Promise<void>;
@@ -120,16 +129,19 @@ export function driveRun(needs: RunNeeds): DrivenRun {
       repairCount = state.repairs;
     }
     if (event.type === "child_refused") denialCount += 1;
+    if (event.type === "judged") unpassedCheck = event.check.outcome === "passed" ? undefined : event.check.output;
     const counters = countersFor(requestCount, retryCount, reminderCount, challengeCount, repairCount, usage, deadlineFires, checkTimeMs, denialCount);
     const outcome = state.phase === "ended" ? state.ending.state : state.phase;
     const reason = state.phase === "ended"
       ? state.ending.reason ?? terminalReason(state.ending.state)
       : undefined;
     await needs.logger?.append(id, {
+      kind: "transition",
       event: event.type,
       from: previous.phase,
       to: outcome,
       ...(reason === undefined ? {} : { reason: needs.redact(reason) }),
+      ...(state.phase === "ended" && state.ending.state !== "done" && unpassedCheck !== undefined ? { check: unpassedCheck } : {}),
       counters,
     }).catch(() => {});
     if (step.fact) needs.announce(snapshot());
@@ -175,7 +187,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   function perform(effect: RunEffect): void {
     switch (effect.type) {
       case "start_child":
-        return begin(() => startChild(onActivity, onProgress, (reason) => post({ type: "stop_requested", ending: { state: "failed", reason } }), onDenial));
+        return begin(() => startChild(onActivity, onProgress, (reason) => post({ type: "stop_requested", ending: { state: "failed", reason } }), onDenial, onToolCall));
       case "prompt_child":
         return begin(promptChild);
       case "end_deadlines":
@@ -198,8 +210,8 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }
   }
 
-  async function startChild(activity: () => void, progress: () => void, onLoopStop: (reason: string) => void, onDenial: () => void): Promise<RunEvent> {
-    const started = await needs.startChild(activity, progress, onLoopStop, onDenial);
+  async function startChild(activity: () => void, progress: () => void, onLoopStop: (reason: string) => void, onDenial: () => void, toolCall: (call: ToolCall) => void): Promise<RunEvent> {
+    const started = await needs.startChild(activity, progress, onLoopStop, onDenial, toolCall);
     if (started.kind === "unstartable") return { type: "child_unstartable", reason: started.reason };
     child = started.child;
     deadlines = needs.startDeadlines(
@@ -281,6 +293,11 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     ...(needs.resumes === undefined ? {} : { resumes: needs.resumes }),
     ...(needs.changedTreeAccepted === undefined ? {} : { changedTreeAccepted: needs.changedTreeAccepted }),
   }).then(() => {
+    // Queued before any transition of the run, so it is the run's first record; never waited for.
+    void needs.logger?.append(id, {
+      kind: "start", agent: needs.redact(assignment.agent),
+      ...(assignment.scope === undefined ? {} : { scopeCount: assignment.scope.length }),
+    }).catch(() => {});
     for (const effect of initial.effects) perform(effect);
   });
   tail = accepted;

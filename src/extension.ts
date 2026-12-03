@@ -53,6 +53,12 @@ const Config = Type.Object({
   defaultCheck: Type.Optional(Type.String({ minLength: 1 })),
   /** User-level only: before the parent settles with nothing to deliver, wait for its active runs. For print mode (-p), which exits on settle. */
   holdOpen: Type.Optional(Type.Boolean()),
+  /** User-level only: read-only viewer panes, one per run, in the terminal pi runs in (ticket 15). Off by default. */
+  panes: Type.Optional(Type.Object({
+    enabled: Type.Optional(Type.Boolean()),
+    backend: Type.Optional(Type.Union([Type.Literal("auto"), Type.Literal("herdr"), Type.Literal("tmux"), Type.Literal("zellij"), Type.Literal("ghostty")])),
+    max: Type.Optional(Type.Integer({ minimum: 0 })),
+  }, strict)),
 }, strict);
 type Config = Static<typeof Config>;
 const Limits = Type.Object({
@@ -140,6 +146,7 @@ async function readConfig(context: ExtensionContext): Promise<Config> {
     ...(userConfig.checks === undefined ? {} : { checks: userConfig.checks }),
     ...(userConfig.defaultCheck === undefined ? {} : { defaultCheck: userConfig.defaultCheck }),
     ...(userConfig.holdOpen === undefined ? {} : { holdOpen: userConfig.holdOpen }),
+    ...(userConfig.panes === undefined ? {} : { panes: userConfig.panes }),
   };
   const projectPath = path.join(context.cwd, ".pi", "subagents.json");
   const projectText = await fs.readFile(projectPath, "utf8").catch((error: unknown) => {
@@ -153,6 +160,7 @@ async function readConfig(context: ExtensionContext): Promise<Config> {
     ...((userConfig.checks === undefined && projectConfig.checks === undefined) ? {} : { checks: { ...userConfig.checks, ...projectConfig.checks } }),
     ...(projectConfig.defaultCheck ?? userConfig.defaultCheck) === undefined ? {} : { defaultCheck: projectConfig.defaultCheck ?? userConfig.defaultCheck },
     ...(userConfig.holdOpen === undefined ? {} : { holdOpen: userConfig.holdOpen }),
+    ...(userConfig.panes === undefined ? {} : { panes: userConfig.panes }),
   };
 }
 
@@ -195,7 +203,7 @@ async function start(pi: ExtensionAPI, context: ExtensionContext): Promise<Sessi
   const stateDir = path.join(agentDir, "subagents", key);
   await fs.mkdir(stateDir, { recursive: true, mode: 0o700 });
   const saved = await restoreDeliveryState(stateDir);
-  const supervisor = await createSupervisor({ stateDir, agents: config.agents, env: { PI_CODING_AGENT_DIR: agentDir } });
+  const supervisor = await createSupervisor({ stateDir, agents: config.agents, env: { PI_CODING_AGENT_DIR: agentDir }, ...(config.panes === undefined ? {} : { panes: config.panes }) });
   const runtime: SessionRuntime = {
     supervisor, stateDir, delivered: new Set(saved.delivered), uncertain: new Set(saved.uncertain),
     automaticTurns: saved.automaticTurns, capNotified: new Set(saved.capNotified), pendingAuto: new Set(), writes: Promise.resolve(),

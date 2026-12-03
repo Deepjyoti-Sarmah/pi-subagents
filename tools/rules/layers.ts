@@ -18,7 +18,7 @@ const MAY_IMPORT: Record<Layer, readonly Layer[]> = {
 };
 const PURE_LAYERS: readonly Layer[] = ["core", "ports", "schema"];
 export const EXTENSION_FILE = "src/extension.ts";
-export const ENTRY_FILES: readonly string[] = ["src/supervisor.ts", EXTENSION_FILE];
+export const ENTRY_FILES: readonly string[] = ["src/supervisor.ts", "src/viewer.ts", EXTENSION_FILE];
 
 function findLayer(relative: string): Layer | null {
   if (ENTRY_FILES.includes(relative)) return "entry";
