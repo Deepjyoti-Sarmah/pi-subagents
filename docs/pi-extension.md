@@ -73,7 +73,7 @@ While a run waits, `subagents_check` and `subagents_list` report `state: "queued
 
 ## Session state and results
 
-Each pi session has a separate supervisor state directory under `$PI_CODING_AGENT_DIR/subagents/<session-id>` and its own supervisor lock and capacity of four runs. Forked sessions use their new session id and start without inherited runs. Pi session shutdown closes the supervisor and cancels active children.
+Each pi session has a separate supervisor state directory under `$PI_CODING_AGENT_DIR/subagents/<session-id>` and its own supervisor lock and live-run limit (see `limits` under Parent settings). Forked sessions use their new session id and start without inherited runs. Pi session shutdown closes the supervisor and cancels active children.
 
 `subagents_wait` consumes each result once. Delivery state is durable across extension reloads. If a crash leaves delivery uncertain, the same run id is resent with `duplicate: true`. Child usage is reported as not counted in parent totals because pi does not expose a supported way to add it from this extension.
 
