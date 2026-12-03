@@ -242,7 +242,7 @@ function doctorText(status: SupervisorDoctor): string {
 }
 
 function terminal(snapshot: RunSnapshot): boolean {
-  return !["starting", "running", "judging"].includes(snapshot.state);
+  return !["queued", "starting", "running", "judging"].includes(snapshot.state);
 }
 
 function uncollected(current: SessionRuntime): RunSnapshot[] {

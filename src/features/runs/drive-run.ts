@@ -31,6 +31,8 @@ export interface RunNeeds {
   startDeadlines(expire: (ending: Ending) => void, suspended: (suspendedMs: number) => void): RunDeadlines;
   announce(snapshot: RunSnapshot): void;
   redact(text: string): string;
+  /** The live-run limit: true when the run may start now; otherwise `start` is called when its turn comes. */
+  takeTurn?(start: () => void): boolean;
 }
 
 export interface DrivenRun {
@@ -66,12 +68,15 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   let challengeCount = 0;
   let repairCount = 0;
   let denialCount = 0;
+  /** Accepted and waiting for a slot under the live-run limit. */
+  let waiting = false;
 
   const snapshot = (): RunSnapshot =>
     structuredClone({
       id, ...(needs.resumes === undefined ? {} : { resumes: needs.resumes }),
       agent: needs.redact(assignment.agent), task: needs.redact(assignment.task), root: needs.redact(assignment.root),
-      ...describe(state), liveness: { activityCount, progressCount },
+      ...describe(state), ...(waiting && state.phase !== "ended" ? { state: "queued" as const } : {}),
+      liveness: { activityCount, progressCount },
       ...(usage === undefined ? {} : { usage }),
       counters: countersFor(requestCount, retryCount, reminderCount, challengeCount, repairCount, usage, deadlineFires, checkTimeMs, denialCount),
     });
@@ -298,8 +303,26 @@ export function driveRun(needs: RunNeeds): DrivenRun {
       kind: "start", agent: needs.redact(assignment.agent),
       ...(assignment.scope === undefined ? {} : { scopeCount: assignment.scope.length }),
     }).catch(() => {});
-    for (const effect of initial.effects) perform(effect);
+    if (needs.takeTurn === undefined || needs.takeTurn(turnCame)) {
+      for (const effect of initial.effects) perform(effect);
+      return;
+    }
+    return needs.journal.append({ type: "run_queued", run: id }).then(() => {
+      waiting = true;
+      needs.announce(snapshot());
+    });
   });
+  /** A queued run's slot came: unless it ended while it waited, its child starts now. */
+  function turnCame(): void {
+    tail = tail.then(async () => {
+      if (!waiting || state.phase !== "starting") return;
+      await needs.journal.append({ type: "run_dequeued", run: id });
+      waiting = false;
+      needs.announce(snapshot());
+      for (const effect of initial.effects) perform(effect);
+    }).catch(giveUp);
+  }
+
   tail = accepted;
   accepted.catch((error: unknown) => ended.reject(error));
   ended.promise.catch(() => {}); // reported to whoever waits

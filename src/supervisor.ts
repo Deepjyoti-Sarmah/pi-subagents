@@ -29,6 +29,7 @@ import { createJudge, DEFAULT_TIMEOUT_MS } from "./features/checks/create-judge.
 import { startRunDeadlines, type DeadlineLimits } from "./features/deadlines/run-deadlines.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
+import { createRunQueue } from "./features/runs/run-queue.ts";
 import { createViewerPanes, detectPaneBackend, type PaneBackendName, type ViewerPanes } from "./features/panes/viewer-panes.ts";
 import type { AcceptedRoot } from "./ports/frozen-trees.ts";
 import type { Clock } from "./ports/clock.ts";
@@ -198,6 +199,15 @@ export interface SupervisorOptions {
   /** Injectable timer scheduler. The default uses Node timers. */
   clock?: Clock;
   panes?: PaneOptions;
+  limits?: LiveRunLimits;
+}
+
+/** How many children may be live at once (ticket 17). Spawns past the limit wait in a queue and start in order. */
+export interface LiveRunLimits {
+  /** Most runs live at once. Default: one per 1.5 GiB of total memory, at least 1 and at most 8. */
+  maxLive?: number;
+  /** A run starts only while available memory is above this fraction of the total. Default 0.15. */
+  memoryFloor?: number;
 }
 
 const DEFAULT_PANE_MAX = 4;
@@ -468,6 +478,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const liveAssignments = new Map<string, Promise<RunId>>();
   const completed = new Map<string, { id: RunId; tree: string }[]>();
   const listeners = new Set<(snapshot: RunSnapshot) => void>();
+  const queue = createRunQueue(options.limits?.maxLive ?? 8);
   let closing: Promise<void> | null = null;
 
   function find(id: RunId): DrivenRun {
@@ -548,6 +559,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         return judging.compare({ check: checkOf(assignment), root: accepted, tree, signal });
       },
       startDeadlines: (expire, suspended) => startRunDeadlines(options.clock ?? systemClock, limits, expire, suspended),
+      takeTurn: (start) => queue.enter(id, start),
     });
   }
 
@@ -620,6 +632,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       active.add(run);
       const forget = () => {
         void active.delete(run);
+        queue.leave(id);
         if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd);
         if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
       };

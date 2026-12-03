@@ -19,7 +19,7 @@ export function detectPaneBackend(environment: Readonly<Record<string, string | 
 export function closesViewer(state: RunSnapshot["state"]): boolean {
   switch (state) {
     case "done": case "unverified": return true;
-    case "starting": case "running": case "judging":
+    case "queued": case "starting": case "running": case "judging":
     case "blocked": case "failed": case "cancelled": case "timed_out": case "crashed": case "interrupted": return false;
   }
 }
