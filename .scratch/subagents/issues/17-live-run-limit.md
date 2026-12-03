@@ -20,6 +20,21 @@
    - A supervisor restart restores the queue from the journal.
 3. **The deadline starts when the run starts.** Queue time does not count. An optional `queueTimeout` cancels a run that waits too long; its ending reason says so.
 
+## Measurement (2026-12-03)
+
+One child under the supervisor with bwrap, no model calls, five samples one second apart while the run was held (VmRSS and VmHWM from /proc, summed over the bwrap wrapper and the child). Machine: 16 GB (MemTotal 16047084 kB), Node 24.14.0, pi 1.6.0.
+
+| child | steady RSS | peak (VmHWM) |
+|---|---|---|
+| fakePi script (`test/support/fake-pi.ts`) | 48.6 MB (bwrap 2.4 + node 46.2) | 48.6 MB |
+| real pi, fake provider holding the first request | 167.0 MB (bwrap 2.4 + pi 164.6) | 167.1 MB |
+
+All five samples were within 20 kB of each other; peak equalled steady, since no request finished.
+
+What this does not cover: a real model's context, tool subprocesses (`npm test`, compilers) and long sessions. The owner's report (20 children, 95% of 16 GB, about 0.75 GB each) is the only figure for that load. An idle child is about 4.5 times lighter than that figure, and 1.5 GB is about twice it.
+
+**Chosen default:** `maxLive = clamp(floor(totalRAM / 1.5 GiB), 1, 8)`, which is 8 on this 16 GB machine (10 before the cap). Unchanged from the spec: the measurement does not argue for a different number. Under real load the 15% `memoryFloor` is what protects the machine, not `maxLive`.
+
 ## Open questions
 
 - What does a queued run report through the existing status and wait tools? Check S1.
