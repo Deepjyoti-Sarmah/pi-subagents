@@ -5,6 +5,34 @@ import { fakePi } from "./support/fake-pi.ts";
 import { createLab, until, type Lab } from "./support/lab.ts";
 import type { RunId, RunSnapshot, SupervisorOptions } from "../src/supervisor.ts";
 
+/** The clock port's test double, as in test/deadlines.test.ts: TESTING.md allows faking the clock. */
+function fakeClock() {
+  let monotonic = 0;
+  let boot = 0;
+  let nextId = 0;
+  const timers = new Map<number, { at: number; run(): void }>();
+  const flush = () => {
+    for (const [id, timer] of [...timers].sort((a, b) => a[1].at - b[1].at)) {
+      if (timer.at > boot) continue;
+      timers.delete(id);
+      timer.run();
+    }
+  };
+  return {
+    read: () => ({ monotonicMs: monotonic, bootMs: boot }),
+    schedule(delayMs: number, run: () => void) {
+      const id = ++nextId;
+      timers.set(id, { at: boot + delayMs, run });
+      return { cancel: () => void timers.delete(id) };
+    },
+    advance(byMs: number) {
+      monotonic += byMs;
+      boot += byMs;
+      flush();
+    },
+  };
+}
+
 /** A pi that never answers its prompt: a run stays live until it is stopped. */
 const heldPi = (t: TestContext): string[] => fakePi(t, "");
 
@@ -77,4 +105,31 @@ test("cancelling a queued run ends it cancelled without starting a child", { tim
   await reach(lab, third.id, "running", "the run behind the cancelled one to start");
   assert.equal(stateOf(lab, second.id), "cancelled");
   assert.equal(lab.supervisor.check(second.id).counters?.requests ?? 0, 0);
+});
+
+test("a queued run's deadline counts from its start, not from its queueing", { timeout: 60_000 }, async (t) => {
+  const clock = fakeClock();
+  const long = 1_000_000;
+  const lab = await heldLab(t, {
+    clock,
+    limits: { maxLive: 1, memoryFloor: 0 },
+    deadlines: { firstResponseMs: long, idleMs: long, toolMs: long, wallMs: long },
+  });
+  const spawned: RunId[] = [];
+  releaseAll(t, lab, () => spawned);
+  const first = await lab.supervisor.spawn(lab.assignment({ task: "first" }));
+  spawned.push(first.id);
+  await reach(lab, first.id, "running", "the first run to start");
+  const second = await lab.supervisor.spawn(lab.assignment({ task: "second", limits: { wallMs: 1000 } }));
+  spawned.push(second.id);
+  clock.advance(1500);
+  assert.equal(stateOf(lab, second.id), "queued", "the wall deadline ran while the run waited");
+  await lab.supervisor.cancel([first.id]);
+  await reach(lab, second.id, "running", "the queued run to start");
+  clock.advance(600);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(stateOf(lab, second.id), "running", "time spent queued counted against the wall deadline");
+  clock.advance(500);
+  const ended = await reach(lab, second.id, "timed_out", "the wall deadline to expire 1000 ms after the start");
+  assert.match(ended.reason ?? "", /wall/i);
 });
