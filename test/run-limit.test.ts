@@ -58,3 +58,23 @@ test("queued runs start in the order they were spawned, and report their place",
   await lab.supervisor.cancel([second.id]);
   await reach(lab, third.id, "running", "the third run to start next");
 });
+
+test("cancelling a queued run ends it cancelled without starting a child", { timeout: 60_000 }, async (t) => {
+  const lab = await heldLab(t, { limits: { maxLive: 1, memoryFloor: 0 } });
+  const spawned: RunId[] = [];
+  releaseAll(t, lab, () => spawned);
+  const first = await lab.supervisor.spawn(lab.assignment({ task: "first" }));
+  spawned.push(first.id);
+  await reach(lab, first.id, "running", "the first run to start");
+  const second = await lab.supervisor.spawn(lab.assignment({ task: "second" }));
+  spawned.push(second.id);
+  const third = await lab.supervisor.spawn(lab.assignment({ task: "third" }));
+  spawned.push(third.id);
+  await lab.supervisor.cancel([second.id]);
+  await reach(lab, second.id, "cancelled", "the queued run to end cancelled");
+  assert.equal(lab.supervisor.check(third.id).queuePosition, 1);
+  await lab.supervisor.cancel([first.id]);
+  await reach(lab, third.id, "running", "the run behind the cancelled one to start");
+  assert.equal(stateOf(lab, second.id), "cancelled");
+  assert.equal(lab.supervisor.check(second.id).counters?.requests ?? 0, 0);
+});
