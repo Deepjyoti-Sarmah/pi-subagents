@@ -39,7 +39,7 @@
 - [ ] viewer process (event-log tail, header, body, success/failure exit behavior)
 - [ ] supervisor wiring: settings, detection, cap, open on start, close/keep on ending, journal notes, sweep on start
 - [ ] tmux adapter (CI)
-- [ ] herdr: prove a private hc server is isolated (with a control), then build the adapter (`--no-notify` checked by a test)
+- [x] herdr: prove a private hc server is isolated (with a control), then build the adapter (`--no-notify` checked by a test)
 - [ ] (follow-up ticket) zellij and Ghostty adapters
 - [ ] manual check on each installed backend
 - [ ] `npm run verify` green apart from the known hard-link failures

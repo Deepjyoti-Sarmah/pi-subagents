@@ -23,6 +23,7 @@ import { removeDeadAssignments } from "./adapters/private-files/remove-dead-assi
 import { identifyProcess } from "./adapters/process-identity/identify-process.ts";
 import { reapProcess } from "./adapters/process-identity/reap-process.ts";
 import { startProcess } from "./adapters/process/start-process.ts";
+import { createHerdrPanes } from "./adapters/herdr-panes/herdr-panes.ts";
 import { createTmuxPanes } from "./adapters/tmux-panes/tmux-panes.ts";
 import { admitAssignment, problemWithAgents } from "./features/admission/admit-assignment.ts";
 import { createJudge, DEFAULT_TIMEOUT_MS } from "./features/checks/create-judge.ts";
@@ -176,7 +177,7 @@ export interface SupervisorDoctor {
 /** Read-only viewer panes, one per run, in the terminal the parent runs in (ticket 15). Off by default. */
 export interface PaneOptions {
   enabled?: boolean;
-  /** "auto" picks the innermost of herdr, tmux, zellij and ghostty. Only tmux is built. Default "auto". */
+  /** "auto" picks the innermost of herdr, tmux, zellij and ghostty. herdr and tmux are built. Default "auto". */
   backend?: "auto" | PaneBackendName;
   /** Most viewers open at once; later runs stay headless. Default 4. */
   max?: number;
@@ -239,6 +240,18 @@ async function openViewerPanes(given: PaneOptions | undefined, journal: Journal)
   const name = given.backend === undefined || given.backend === "auto" ? detectPaneBackend(environment) : given.backend;
   if (name === null) return createViewerPanes(null, max, noteFor("none"));
   const note = noteFor(name);
+  const PATH = environment.PATH ?? process.env.PATH ?? "/usr/bin:/bin";
+  const HOME = environment.HOME ?? process.env.HOME ?? "/";
+  if (name === "herdr") {
+    const socket = environment.HC_TERMINAL_SOCKET ?? "";
+    if (socket === "") {
+      await note(undefined, "herdr was asked for but $HC_TERMINAL_SOCKET names no herdr core; runs stay headless");
+      return createViewerPanes(null, max, note);
+    }
+    // Only the core's socket and the parent terminal: viewers are parented under it, and no call reaches another core.
+    const parent = environment.HC_TERMINAL_ID;
+    return createViewerPanes(createHerdrPanes({ PATH, HOME, HC_SOCKET: socket, ...(parent ? { HC_TERMINAL_ID: parent } : {}) }), max, note);
+  }
   if (name !== "tmux") {
     await note(undefined, `${name} viewer panes are not built yet; runs stay headless`);
     return createViewerPanes(null, max, note);
@@ -248,8 +261,6 @@ async function openViewerPanes(given: PaneOptions | undefined, journal: Journal)
     await note(undefined, "tmux was asked for but $TMUX names no tmux session; runs stay headless");
     return createViewerPanes(null, max, note);
   }
-  const PATH = environment.PATH ?? process.env.PATH ?? "/usr/bin:/bin";
-  const HOME = environment.HOME ?? process.env.HOME ?? "/";
   return createViewerPanes(createTmuxPanes(socket, session, { PATH, HOME }), max, note);
 }
 
