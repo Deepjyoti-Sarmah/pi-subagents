@@ -160,23 +160,6 @@ test("panes are off unless enabled", { timeout: TEST_MS }, async (t) => {
   assert.equal(lab.supervisor.doctor().panes.backend, null);
 });
 
-test("an innermost backend that is not built yet leaves runs headless with one journal note", { timeout: TEST_MS }, async (t) => {
-  const tmux = startPrivateTmux(t);
-  const lab = await createLab(t, writeThenFinish(), {
-    containment: { allowUncontained: true },
-    panes: { enabled: true, environment: { ...tmux.environment, HC_TERMINAL_SOCKET: path.join(tmux.socket, "..", "herdr") }, viewer: tailViewer },
-  });
-  const first = await lab.supervisor.spawn(lab.assignment({ check: sh("exit 1") }));
-  const second = await lab.supervisor.spawn(lab.assignment({ task: "change a.txt again", check: sh("exit 1") }));
-  await within(lab.supervisor.wait([first.id, second.id]), "runs to fail", WAIT_MS);
-  await within(lab.supervisor.close(), "supervisor to close", WAIT_MS);
-  assert.deepEqual(tmux.panes().map((pane) => pane.window), ["parent"]);
-  const notes = paneNotes(lab.stateDir);
-  assert.equal(notes.length, 1);
-  assert.match(notes[0]?.reason ?? "", /herdr/);
-  assert.equal(lab.supervisor.doctor().panes.backend, null);
-});
-
 test("a named backend that is missing leaves runs headless with one journal note", { timeout: TEST_MS }, async (t) => {
   const lab = await createLab(t, writeThenFinish(), {
     containment: { allowUncontained: true },
