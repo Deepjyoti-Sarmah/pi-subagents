@@ -10,11 +10,28 @@ export interface RunQueue {
   position(id: RunId): number | undefined;
 }
 
-export function createRunQueue(maxLive: number): RunQueue {
+export interface RunQueueOptions {
+  maxLive: number;
+  /** False while starting another child would leave too little memory. */
+  roomToStart(): boolean;
+  /** Calls `again` later, to retry starts held back for memory. */
+  retryLater(again: () => void): void;
+}
+
+export function createRunQueue({ maxLive, roomToStart, retryLater }: RunQueueOptions): RunQueue {
   const live = new Set<RunId>();
   const waiting: { id: RunId; start: () => void }[] = [];
+  let retrying = false;
+  const hasRoom = (): boolean => {
+    if (roomToStart()) return true;
+    if (!retrying) {
+      retrying = true;
+      retryLater(() => { retrying = false; pump(); });
+    }
+    return false;
+  };
   const pump = (): void => {
-    while (live.size < maxLive) {
+    while (live.size < maxLive && waiting.length > 0 && hasRoom()) {
       const next = waiting.shift();
       if (next === undefined) return;
       live.add(next.id);
@@ -23,7 +40,7 @@ export function createRunQueue(maxLive: number): RunQueue {
   };
   return {
     enter(id, start) {
-      if (waiting.length === 0 && live.size < maxLive) {
+      if (waiting.length === 0 && live.size < maxLive && hasRoom()) {
         live.add(id);
         return true;
       }

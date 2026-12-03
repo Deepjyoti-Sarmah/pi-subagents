@@ -156,3 +156,17 @@ test("queueTimeoutMs cancels a run that waits too long, and says so", { timeout:
   assert.match(ended.reason ?? "", /2000 ms/);
   assert.equal(stateOf(lab, first.id), "running", "the queue timeout touched the live run");
 });
+
+test("the memory floor holds starts back", { timeout: 60_000 }, async (t) => {
+  // Memory is read for real (TESTING.md fakes only the provider and the clock): a floor of the whole of memory can never be met.
+  const lab = await heldLab(t, { limits: { maxLive: 4, memoryFloor: 1 } });
+  const spawned: RunId[] = [];
+  releaseAll(t, lab, () => spawned);
+  const held = await lab.supervisor.spawn(lab.assignment({ task: "held" }));
+  spawned.push(held.id);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  assert.equal(stateOf(lab, held.id), "queued", "a run started with memory below the floor");
+  assert.equal(lab.supervisor.check(held.id).queuePosition, 1);
+  await lab.supervisor.cancel([held.id]);
+  await reach(lab, held.id, "cancelled", "the held run to end cancelled");
+});

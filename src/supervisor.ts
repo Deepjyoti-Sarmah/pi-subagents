@@ -30,6 +30,8 @@ import { startRunDeadlines, type DeadlineLimits } from "./features/deadlines/run
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
 import { createRunQueue } from "./features/runs/run-queue.ts";
+import { procMeminfo } from "./adapters/memory/proc-meminfo.ts";
+import type { Memory } from "./ports/memory.ts";
 import { createViewerPanes, detectPaneBackend, type PaneBackendName, type ViewerPanes } from "./features/panes/viewer-panes.ts";
 import type { AcceptedRoot } from "./ports/frozen-trees.ts";
 import type { Clock } from "./ports/clock.ts";
@@ -200,6 +202,8 @@ export interface SupervisorOptions {
   clock?: Clock;
   panes?: PaneOptions;
   limits?: LiveRunLimits;
+  /** The memory reading for the live-run limit. Default: /proc/meminfo. */
+  memory?: Memory;
 }
 
 /** How many children may be live at once (ticket 17). Spawns past the limit wait in a queue and start in order. */
@@ -213,6 +217,16 @@ export interface LiveRunLimits {
 }
 
 const DEFAULT_PANE_MAX = 4;
+const DEFAULT_MEMORY_FLOOR = 0.15;
+const MEMORY_RETRY_MS = 1000;
+const GIB = 1024 ** 3;
+
+/** One live run per 1.5 GiB of total memory, at least 1 and at most 8 (measured in ticket 17). */
+function defaultMaxLive(memory: Memory): number {
+  const reading = memory.read();
+  if (reading === undefined) return 1;
+  return Math.min(8, Math.max(1, Math.floor(reading.totalBytes / (1.5 * GIB))));
+}
 
 /** Chooses the backend. A backend that is named or detected but cannot be used leaves runs headless, with one note. */
 async function openViewerPanes(given: PaneOptions | undefined, journal: Journal): Promise<ViewerPanes> {
@@ -480,7 +494,17 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const liveAssignments = new Map<string, Promise<RunId>>();
   const completed = new Map<string, { id: RunId; tree: string }[]>();
   const listeners = new Set<(snapshot: RunSnapshot) => void>();
-  const queue = createRunQueue(options.limits?.maxLive ?? 8);
+  const memory = options.memory ?? procMeminfo;
+  const memoryFloor = options.limits?.memoryFloor ?? DEFAULT_MEMORY_FLOOR;
+  const queue = createRunQueue({
+    maxLive: options.limits?.maxLive ?? defaultMaxLive(memory),
+    // A failed reading never holds starts back.
+    roomToStart: () => {
+      const reading = memory.read();
+      return reading === undefined || reading.availableBytes > memoryFloor * reading.totalBytes;
+    },
+    retryLater: (again) => void (options.clock ?? systemClock).schedule(MEMORY_RETRY_MS, again),
+  });
   let closing: Promise<void> | null = null;
 
   function find(id: RunId): DrivenRun {
