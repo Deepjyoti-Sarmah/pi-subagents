@@ -73,7 +73,8 @@ test("the journal is LF-only JSON lines with contiguous sequence numbers, each c
 });
 
 test("records of runs that begin at the same time are written one after the other", async (t) => {
-  const lab = await createLab(t, () => ({ hang: true }), { pi: ["/nonexistent/pi"] });
+  // Every run live at once, so the live-run limit (ticket 17) queues none of them.
+  const lab = await createLab(t, () => ({ hang: true }), { pi: ["/nonexistent/pi"], limits: { maxLive: 20, memoryFloor: 0 } });
   const spawned = await Promise.all(Array.from({ length: 20 }, (_, i) => lab.supervisor.spawn(lab.assignment({ task: `run ${i}` }))));
   await within(lab.supervisor.wait(spawned.map(({ id }) => id)), "wait");
   const raw = chained(read(journalFile(lab.stateDir)));
