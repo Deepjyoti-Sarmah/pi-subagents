@@ -1,9 +1,11 @@
 // Ticket 17: spawns past the live-run limit wait in a queue and start as slots free.
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { fakePi } from "./support/fake-pi.ts";
 import { createLab, until, type Lab } from "./support/lab.ts";
-import type { RunId, RunSnapshot, SupervisorOptions } from "../src/supervisor.ts";
+import { createSupervisor, type RunId, type RunSnapshot, type Supervisor, type SupervisorOptions } from "../src/supervisor.ts";
 
 /** The clock port's test double, as in test/deadlines.test.ts: TESTING.md allows faking the clock. */
 function fakeClock() {
@@ -169,4 +171,44 @@ test("the memory floor holds starts back", { timeout: 60_000 }, async (t) => {
   assert.equal(lab.supervisor.check(held.id).queuePosition, 1);
   await lab.supervisor.cancel([held.id]);
   await reach(lab, held.id, "cancelled", "the held run to end cancelled");
+});
+
+test("a supervisor restart restores the queue from the journal", { timeout: 90_000 }, async (t) => {
+  const pi = heldPi(t);
+  const limits = { maxLive: 1, memoryFloor: 0 };
+  const lab = await createLab(t, () => ({ hang: true }), { pi, limits });
+  const spawned: RunId[] = [];
+  releaseAll(t, lab, () => spawned);
+  const first = await lab.supervisor.spawn(lab.assignment({ task: "first" }));
+  spawned.push(first.id);
+  await reach(lab, first.id, "running", "the first run to start");
+  const second = await lab.supervisor.spawn(lab.assignment({ task: "second" }));
+  spawned.push(second.id);
+  await reach(lab, second.id, "queued", "the second run to queue");
+  // A crash: the journal as it stood with one run live and one queued, without the endings a clean close writes.
+  const journalDir = path.join(lab.stateDir, "journal");
+  const crashed = path.join(lab.dir, "crashed-journal");
+  fs.cpSync(journalDir, crashed, { recursive: true });
+  await lab.supervisor.close();
+  fs.rmSync(journalDir, { recursive: true, force: true });
+  fs.cpSync(crashed, journalDir, { recursive: true });
+
+  let successor: Supervisor | undefined;
+  t.after(async () => { await successor?.close(); });
+  successor = await createSupervisor({
+    stateDir: lab.stateDir,
+    agents: { writer: { model: "fake/fake", tools: ["read", "write", "edit", "ls"] } },
+    pi,
+    limits,
+    env: {
+      HOME: path.join(lab.dir, "home"), TMPDIR: path.join(lab.dir, "tmp"), PI_CODING_AGENT_DIR: path.join(lab.dir, "agent"),
+      PI_OFFLINE: "1", PI_TELEMETRY: "0",
+    },
+  });
+  const restarted = successor;
+  const stateAfter = (id: RunId): RunSnapshot["state"] | undefined => restarted.list().find((run) => run.id === id)?.state;
+  assert.equal(stateAfter(first.id), "interrupted", "the live run was not ended by the restart");
+  await until(() => stateAfter(second.id) === "running", "the queued run to start after the restart", 20_000);
+  await restarted.cancel([second.id]);
+  await until(() => stateAfter(second.id) === "cancelled", "the restored run to end cancelled", 20_000);
 });

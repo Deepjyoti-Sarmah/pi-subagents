@@ -286,9 +286,11 @@ interface SavedRun {
 async function restoreRuns(
   journal: Journal,
   cleanupFailures: ReadonlyMap<RunId, PrivateFileRemovalFailureType>,
-): Promise<Map<RunId, RunSnapshot>> {
+): Promise<{ restored: Map<RunId, RunSnapshot>; queued: RunId[] }> {
   const restored = new Map<RunId, RunSnapshot>();
   const unfinished = new Set<RunId>();
+  /** Queued and never started, in journal order (ticket 17): these wait again rather than end. */
+  const waiting = new Set<RunId>();
   const children = new Map<RunId, import("./schema/run-facts.ts").ProcessIdentity>();
   for (const record of journal.records) {
     if (record.type === "run_accepted" && Value.Check(RunId, record.run)
@@ -319,6 +321,10 @@ async function restoreRuns(
         startTicks: record.process.startTicks,
         bootId: record.process.bootId,
       });
+    } else if (record.type === "run_queued") {
+      waiting.add(id);
+    } else if (record.type === "run_dequeued") {
+      waiting.delete(id);
     } else if (record.type === "claimed" && Value.Check(ClaimSchema, record.claim)) {
       snapshot.claim = Value.Parse(ClaimSchema, record.claim);
     } else if (record.type === "checked" && Value.Check(CheckResultSchema, record.check)) {
@@ -333,8 +339,13 @@ async function restoreRuns(
           snapshot.privateFileRemovalFailure = Value.Parse(PrivateFileRemovalFailure, record.privateFileRemovalFailure);
         }
         unfinished.delete(id);
+        waiting.delete(id);
       }
     }
+  }
+  for (const id of waiting) {
+    unfinished.delete(id);
+    restored.delete(id);
   }
   for (const id of unfinished) {
     await reapProcess(children.get(id));
@@ -347,7 +358,7 @@ async function restoreRuns(
       ...(failure === undefined ? {} : { privateFileRemovalFailure: failure }),
     });
   }
-  return restored;
+  return { restored, queued: [...waiting] };
 }
 
 async function restoreWriters(journal: Journal): Promise<void> {
@@ -430,6 +441,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   let journal: Journal;
   let logger: RunLogger = { append: async () => {}, status: () => ({ available: false, gap: true }) };
   let restoredRuns = new Map<RunId, RunSnapshot>();
+  let restoredQueue: RunId[] = [];
   let cleanupFailures = new Map<RunId, PrivateFileRemovalFailureType>();
   let panes: ViewerPanes = createViewerPanes(null, 0, async () => {});
   try {
@@ -437,7 +449,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     logger = await openJsonlLog(stateDir).catch(() => logger);
     cleanupFailures = await removeDeadAssignments(stateDir, journal.records, identifyProcess);
     await journal.append({ type: "supervisor_opened", format: 1, process: await identifyProcess(process.pid) });
-    restoredRuns = await restoreRuns(journal, cleanupFailures);
+    ({ restored: restoredRuns, queued: restoredQueue } = await restoreRuns(journal, cleanupFailures));
     for (const [id, snapshot] of restoredRuns) {
       if (snapshot.state !== "interrupted" || journal.records.some((record) => record.type === "run_ended" && record.run === id)) continue;
       await logger.append(id, {
@@ -523,7 +535,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     }
   }
 
-  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, acceptedTree?: string, resumes?: RunId, rootDirectoryFd?: number, changedTreeAccepted?: { saved: string[] }): DrivenRun {
+  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, acceptedTree?: string, resumes?: RunId, rootDirectoryFd?: number, changedTreeAccepted?: { saved: string[] }, recovered = false): DrivenRun {
     const { task, root } = assignment;
     const privateFile = privateFiles.prepare(`${id}.json`);
     let scope: ScopeGuard | null = null;
@@ -542,6 +554,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       id, assignment, agent, ...(acceptedTree === undefined ? {} : { acceptedTree }),
       ...(resumes === undefined ? {} : { resumes }),
       ...(changedTreeAccepted === undefined ? {} : { changedTreeAccepted }), journal, logger, announce, redact,
+      ...(recovered ? { recovered } : {}),
       startChild: async (onActivity, onProgress, onLoopStop, onDenial, onToolCall) => {
         scope = await captureScope(root, path.join(scopeDir, `${id}-baseline`));
         return startWithPrivateFile(privateFile, JSON.stringify(config), (written) => {
@@ -627,6 +640,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     expectedTrees?: readonly string[],
     acceptChangedTree = false,
     pane = true,
+    /** A queued run restored from the journal: it keeps its id and is not accepted again. */
+    restored?: RunId,
   ): Promise<{ id: RunId; reused: boolean }> {
     const offered = structuredClone(given);
     const key = liveKey(offered);
@@ -644,7 +659,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       if (changed && (acceptedTree === null || !acceptChangedTree)) throw new Error("the tree changed since the last saved tree");
       const changedTreeAccepted = changed && expectedTrees !== undefined ? { saved: [...expectedTrees] } : undefined;
       const fingerprint = resultKey(admission.assignment, admission.agent);
-      if (!force && admission.assignment.check) {
+      if (!force && restored === undefined && admission.assignment.check) {
         const currentTree = acceptedTree;
         const previous = completed.get(fingerprint)?.find((item) => item.tree === currentTree);
         if (previous) {
@@ -653,7 +668,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
           return previous.id;
         }
       }
-      const id = Value.Parse(RunId, randomUUID());
+      const id = restored ?? Value.Parse(RunId, randomUUID());
       if (!bwrap.available && !options.containment?.allowUncontained) {
         await journal.append({ type: "containment_refused", run: id, reason: bwrap.reason });
         throw new Error(bwrap.reason);
@@ -665,7 +680,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         catch (error) { throw new Error(`the accepted root could not be opened: ${String(error)}`); }
       }
       let run: DrivenRun;
-      try { run = begin(id, admission.assignment, admission.agent, admission.root, acceptedTree ?? undefined, resumes, rootDirectoryFd, changedTreeAccepted); }
+      try { run = begin(id, admission.assignment, admission.agent, admission.root, acceptedTree ?? undefined, resumes, rootDirectoryFd, changedTreeAccepted, restored !== undefined); }
       catch (error) { if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd); throw error; }
       active.add(run);
       const forget = () => {
@@ -697,6 +712,20 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     } catch (error) {
       if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
       throw error;
+    }
+  }
+
+  // Runs still queued when the last supervisor stopped wait again, in journal order (ticket 17).
+  for (const id of restoredQueue) {
+    const previous = saved.get(id);
+    try {
+      if (previous === undefined) throw new Error("its assignment was not saved");
+      await spawnAssignment(previous.assignment, true, previous.agent, undefined, undefined, false, true, id);
+    } catch (error) {
+      const reason = `the restored queued run could not be admitted again: ${String(error instanceof Error ? error.message : error)}`;
+      await journal.append({ type: "run_ended", run: id, ending: { state: "failed", reason } });
+      const snapshot = restoredSnapshot(journal.records, id);
+      if (snapshot !== undefined) restoredRuns.set(id, { ...snapshot, state: "failed", reason });
     }
   }
 
@@ -795,4 +824,11 @@ function describeSupervisor(
     },
     logging,
   };
+}
+
+function restoredSnapshot(records: readonly Record<string, unknown>[], id: RunId): RunSnapshot | undefined {
+  const accepted = records.find((record) => record.type === "run_accepted" && record.run === id);
+  if (accepted === undefined || !Value.Check(AssignmentSchema, accepted.assignment)) return undefined;
+  const { agent, task, root } = Value.Parse(AssignmentSchema, accepted.assignment);
+  return { id, agent, task, root, state: "failed", liveness: { activityCount: 0, progressCount: 0 } };
 }
