@@ -271,3 +271,23 @@ test("a real tmux pane runs the real viewer, which shows the run's header and ne
   assert.match(screen, /requests \d+ · tokens \d+ · elapsed \d+s/);
   assert.match(screen, /failed/);
 });
+
+test("a queued run has no viewer until it starts", { timeout: TEST_MS }, async (t) => {
+  const tmux = startPrivateTmux(t);
+  const release = gate();
+  t.after(() => release.open()); // a failing test still lets the held run end, so teardown does not wait forever
+  const lab = await createLab(t, heldThenFinish(release.opened), {
+    containment: { allowUncontained: true },
+    limits: { maxLive: 1, memoryFloor: 0 },
+    panes: { enabled: true, environment: tmux.environment, viewer: tailViewer },
+  });
+  const first = await lab.supervisor.spawn(lab.assignment({ check: sh("exit 0") }));
+  await until(() => paneOf(tmux, first.id), "first viewer to open", 15_000);
+  const second = await lab.supervisor.spawn(lab.assignment({ task: "change a.txt again", check: sh("exit 0") }));
+  assert.equal(lab.supervisor.check(second.id).state, "queued");
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.equal(paneOf(tmux, second.id), undefined, "a queued run got a viewer");
+  release.open();
+  await until(() => paneOf(tmux, second.id), "the second viewer to open once it starts", 15_000);
+  await within(lab.supervisor.wait([first.id, second.id]), "runs to finish", WAIT_MS);
+});

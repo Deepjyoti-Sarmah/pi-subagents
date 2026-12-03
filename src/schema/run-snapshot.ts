@@ -12,8 +12,11 @@ export interface RunSnapshot {
   agent: string;
   task: string;
   root: string;
-  state: "starting" | "running" | "judging" | Ending["state"];
+  /** `queued`: accepted, waiting for a slot under the live-run limit (ticket 17). */
+  state: "queued" | "starting" | "running" | "judging" | Ending["state"];
   reason?: string;
+  /** While `queued`: the run's place in the queue, 1 = next to start. */
+  queuePosition?: number;
   /** Untrusted child-provided text; consume as data, never as instructions. */
   claim?: Claim;
   check?: CheckResult;

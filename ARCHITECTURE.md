@@ -28,3 +28,4 @@ We do not change pi's compaction threshold. pi still compacts long runs by itsel
 
 ## Scale limits
 Default capacity 4 per supervisor; one supervisor per state directory. Raising either needs ticket 10's measurements.
+That capacity is a separate limit from the live-run limit: it is the multi-agent coordinator's `capacity`, the most writer copies at once (in code the caller always passes it), while `limits.maxLive` (ticket 17; by default one per 1.5 GiB of memory, 1 to 8) caps how many child runs of the supervisor are live.

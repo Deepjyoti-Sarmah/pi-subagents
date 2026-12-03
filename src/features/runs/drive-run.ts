@@ -16,6 +16,8 @@ export interface RunNeeds {
   resumes?: RunId;
   /** The saved trees a resume replaced, when the caller accepted a changed tree. */
   changedTreeAccepted?: { saved: string[] };
+  /** Restored from the journal, still queued (ticket 17): its run_accepted and run_queued facts are already there. */
+  recovered?: boolean;
   assignment: Assignment;
   agent: AgentType;
   journal: Pick<Journal, "append">;
@@ -31,6 +33,10 @@ export interface RunNeeds {
   startDeadlines(expire: (ending: Ending) => void, suspended: (suspendedMs: number) => void): RunDeadlines;
   announce(snapshot: RunSnapshot): void;
   redact(text: string): string;
+  /** The live-run limit: true when the run may start now; otherwise `start` is called when its turn comes. */
+  takeTurn?(start: () => void): boolean;
+  /** While queued: the run's place, 1 = next. */
+  queuePosition?(): number | undefined;
 }
 
 export interface DrivenRun {
@@ -66,12 +72,15 @@ export function driveRun(needs: RunNeeds): DrivenRun {
   let challengeCount = 0;
   let repairCount = 0;
   let denialCount = 0;
+  /** Accepted and waiting for a slot under the live-run limit. */
+  let waiting = false;
 
   const snapshot = (): RunSnapshot =>
     structuredClone({
       id, ...(needs.resumes === undefined ? {} : { resumes: needs.resumes }),
       agent: needs.redact(assignment.agent), task: needs.redact(assignment.task), root: needs.redact(assignment.root),
-      ...describe(state), liveness: { activityCount, progressCount },
+      ...describe(state), ...(waiting && state.phase !== "ended" ? { state: "queued" as const, ...optionalPosition(needs.queuePosition?.()) } : {}),
+      liveness: { activityCount, progressCount },
       ...(usage === undefined ? {} : { usage }),
       counters: countersFor(requestCount, retryCount, reminderCount, challengeCount, repairCount, usage, deadlineFires, checkTimeMs, denialCount),
     });
@@ -287,19 +296,43 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }),
   };
   const safeAgent: AgentType = { ...needs.agent, model: needs.redact(needs.agent.model) };
-  const accepted = needs.journal.append({
+  const accepted = (needs.recovered === true ? Promise.resolve() : needs.journal.append({
     type: "run_accepted", run: id, assignment: safeAssignment, agent: safeAgent,
     ...(needs.acceptedTree === undefined ? {} : { tree: needs.acceptedTree }),
     ...(needs.resumes === undefined ? {} : { resumes: needs.resumes }),
     ...(needs.changedTreeAccepted === undefined ? {} : { changedTreeAccepted: needs.changedTreeAccepted }),
-  }).then(() => {
+  })).then(() => {
     // Queued before any transition of the run, so it is the run's first record; never waited for.
     void needs.logger?.append(id, {
       kind: "start", agent: needs.redact(assignment.agent),
       ...(assignment.scope === undefined ? {} : { scopeCount: assignment.scope.length }),
     }).catch(() => {});
-    for (const effect of initial.effects) perform(effect);
+    if (needs.recovered === true) {
+      waiting = true;
+      if (needs.takeTurn?.(turnCame) ?? true) turnCame();
+      else needs.announce(snapshot());
+      return;
+    }
+    if (needs.takeTurn === undefined || needs.takeTurn(turnCame)) {
+      for (const effect of initial.effects) perform(effect);
+      return;
+    }
+    return needs.journal.append({ type: "run_queued", run: id }).then(() => {
+      waiting = true;
+      needs.announce(snapshot());
+    });
   });
+  /** A queued run's slot came: unless it ended while it waited, its child starts now. */
+  function turnCame(): void {
+    tail = tail.then(async () => {
+      if (!waiting || state.phase !== "starting") return;
+      await needs.journal.append({ type: "run_dequeued", run: id });
+      waiting = false;
+      needs.announce(snapshot());
+      for (const effect of initial.effects) perform(effect);
+    }).catch(giveUp);
+  }
+
   tail = accepted;
   accepted.catch((error: unknown) => ended.reject(error));
   ended.promise.catch(() => {}); // reported to whoever waits
@@ -375,4 +408,8 @@ function redactEvent(event: RunEvent, redact: (text: string) => string): RunEven
     default:
       return event satisfies never;
   }
+}
+
+function optionalPosition(position: number | undefined): { queuePosition?: number } {
+  return position === undefined ? {} : { queuePosition: position };
 }

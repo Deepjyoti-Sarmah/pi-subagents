@@ -59,6 +59,12 @@ const Config = Type.Object({
     backend: Type.Optional(Type.Union([Type.Literal("auto"), Type.Literal("herdr"), Type.Literal("tmux"), Type.Literal("zellij"), Type.Literal("ghostty")])),
     max: Type.Optional(Type.Integer({ minimum: 0 })),
   }, strict)),
+  /** User-level only: how many child runs may be live at once; the rest wait in a queue (ticket 17). */
+  limits: Type.Optional(Type.Object({
+    maxLive: Type.Optional(Type.Integer({ minimum: 1 })),
+    memoryFloor: Type.Optional(Type.Number({ minimum: 0, maximum: 1 })),
+    queueTimeoutMs: Type.Optional(Type.Integer({ minimum: 1 })),
+  }, strict)),
 }, strict);
 type Config = Static<typeof Config>;
 const Limits = Type.Object({
@@ -147,6 +153,7 @@ async function readConfig(context: ExtensionContext): Promise<Config> {
     ...(userConfig.defaultCheck === undefined ? {} : { defaultCheck: userConfig.defaultCheck }),
     ...(userConfig.holdOpen === undefined ? {} : { holdOpen: userConfig.holdOpen }),
     ...(userConfig.panes === undefined ? {} : { panes: userConfig.panes }),
+    ...(userConfig.limits === undefined ? {} : { limits: userConfig.limits }),
   };
   const projectPath = path.join(context.cwd, ".pi", "subagents.json");
   const projectText = await fs.readFile(projectPath, "utf8").catch((error: unknown) => {
@@ -161,6 +168,7 @@ async function readConfig(context: ExtensionContext): Promise<Config> {
     ...(projectConfig.defaultCheck ?? userConfig.defaultCheck) === undefined ? {} : { defaultCheck: projectConfig.defaultCheck ?? userConfig.defaultCheck },
     ...(userConfig.holdOpen === undefined ? {} : { holdOpen: userConfig.holdOpen }),
     ...(userConfig.panes === undefined ? {} : { panes: userConfig.panes }),
+    ...(userConfig.limits === undefined ? {} : { limits: userConfig.limits }),
   };
 }
 
@@ -203,7 +211,7 @@ async function start(pi: ExtensionAPI, context: ExtensionContext): Promise<Sessi
   const stateDir = path.join(agentDir, "subagents", key);
   await fs.mkdir(stateDir, { recursive: true, mode: 0o700 });
   const saved = await restoreDeliveryState(stateDir);
-  const supervisor = await createSupervisor({ stateDir, agents: config.agents, env: { PI_CODING_AGENT_DIR: agentDir }, ...(config.panes === undefined ? {} : { panes: config.panes }) });
+  const supervisor = await createSupervisor({ stateDir, agents: config.agents, env: { PI_CODING_AGENT_DIR: agentDir }, ...(config.panes === undefined ? {} : { panes: config.panes }), ...(config.limits === undefined ? {} : { limits: config.limits }) });
   const runtime: SessionRuntime = {
     supervisor, stateDir, delivered: new Set(saved.delivered), uncertain: new Set(saved.uncertain),
     automaticTurns: saved.automaticTurns, capNotified: new Set(saved.capNotified), pendingAuto: new Set(), writes: Promise.resolve(),
@@ -242,7 +250,7 @@ function doctorText(status: SupervisorDoctor): string {
 }
 
 function terminal(snapshot: RunSnapshot): boolean {
-  return !["starting", "running", "judging"].includes(snapshot.state);
+  return !["queued", "starting", "running", "judging"].includes(snapshot.state);
 }
 
 function uncollected(current: SessionRuntime): RunSnapshot[] {

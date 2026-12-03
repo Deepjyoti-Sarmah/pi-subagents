@@ -29,6 +29,9 @@ import { createJudge, DEFAULT_TIMEOUT_MS } from "./features/checks/create-judge.
 import { startRunDeadlines, type DeadlineLimits } from "./features/deadlines/run-deadlines.ts";
 import { driveRun, type DrivenRun } from "./features/runs/drive-run.ts";
 import { startWithPrivateFile } from "./features/runs/start-with-private-file.ts";
+import { createRunQueue } from "./features/runs/run-queue.ts";
+import { procMeminfo } from "./adapters/memory/proc-meminfo.ts";
+import type { Memory } from "./ports/memory.ts";
 import { createViewerPanes, detectPaneBackend, type PaneBackendName, type ViewerPanes } from "./features/panes/viewer-panes.ts";
 import type { AcceptedRoot } from "./ports/frozen-trees.ts";
 import type { Clock } from "./ports/clock.ts";
@@ -198,9 +201,32 @@ export interface SupervisorOptions {
   /** Injectable timer scheduler. The default uses Node timers. */
   clock?: Clock;
   panes?: PaneOptions;
+  limits?: LiveRunLimits;
+  /** The memory reading for the live-run limit. Default: /proc/meminfo. */
+  memory?: Memory;
+}
+
+/** How many children may be live at once (ticket 17). Spawns past the limit wait in a queue and start in order. */
+export interface LiveRunLimits {
+  /** Most runs live at once. Default: one per 1.5 GiB of total memory, at least 1 and at most 8. */
+  maxLive?: number;
+  /** A run starts only while available memory is above this fraction of the total. Default 0.15. */
+  memoryFloor?: number;
+  /** A run that waits in the queue this long is cancelled. Default: it waits as long as it takes. */
+  queueTimeoutMs?: number;
 }
 
 const DEFAULT_PANE_MAX = 4;
+const DEFAULT_MEMORY_FLOOR = 0.15;
+const MEMORY_RETRY_MS = 1000;
+const GIB = 1024 ** 3;
+
+/** One live run per 1.5 GiB of total memory, at least 1 and at most 8 (measured in ticket 17). */
+function defaultMaxLive(memory: Memory): number {
+  const reading = memory.read();
+  if (reading === undefined) return 1;
+  return Math.min(8, Math.max(1, Math.floor(reading.totalBytes / (1.5 * GIB))));
+}
 
 /** Chooses the backend. A backend that is named or detected but cannot be used leaves runs headless, with one note. */
 async function openViewerPanes(given: PaneOptions | undefined, journal: Journal): Promise<ViewerPanes> {
@@ -260,9 +286,11 @@ interface SavedRun {
 async function restoreRuns(
   journal: Journal,
   cleanupFailures: ReadonlyMap<RunId, PrivateFileRemovalFailureType>,
-): Promise<Map<RunId, RunSnapshot>> {
+): Promise<{ restored: Map<RunId, RunSnapshot>; queued: RunId[] }> {
   const restored = new Map<RunId, RunSnapshot>();
   const unfinished = new Set<RunId>();
+  /** Queued and never started, in journal order (ticket 17): these wait again rather than end. */
+  const waiting = new Set<RunId>();
   const children = new Map<RunId, import("./schema/run-facts.ts").ProcessIdentity>();
   for (const record of journal.records) {
     if (record.type === "run_accepted" && Value.Check(RunId, record.run)
@@ -293,6 +321,10 @@ async function restoreRuns(
         startTicks: record.process.startTicks,
         bootId: record.process.bootId,
       });
+    } else if (record.type === "run_queued") {
+      waiting.add(id);
+    } else if (record.type === "run_dequeued") {
+      waiting.delete(id);
     } else if (record.type === "claimed" && Value.Check(ClaimSchema, record.claim)) {
       snapshot.claim = Value.Parse(ClaimSchema, record.claim);
     } else if (record.type === "checked" && Value.Check(CheckResultSchema, record.check)) {
@@ -307,8 +339,13 @@ async function restoreRuns(
           snapshot.privateFileRemovalFailure = Value.Parse(PrivateFileRemovalFailure, record.privateFileRemovalFailure);
         }
         unfinished.delete(id);
+        waiting.delete(id);
       }
     }
+  }
+  for (const id of waiting) {
+    unfinished.delete(id);
+    restored.delete(id);
   }
   for (const id of unfinished) {
     await reapProcess(children.get(id));
@@ -321,7 +358,7 @@ async function restoreRuns(
       ...(failure === undefined ? {} : { privateFileRemovalFailure: failure }),
     });
   }
-  return restored;
+  return { restored, queued: [...waiting] };
 }
 
 async function restoreWriters(journal: Journal): Promise<void> {
@@ -404,6 +441,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   let journal: Journal;
   let logger: RunLogger = { append: async () => {}, status: () => ({ available: false, gap: true }) };
   let restoredRuns = new Map<RunId, RunSnapshot>();
+  let restoredQueue: RunId[] = [];
   let cleanupFailures = new Map<RunId, PrivateFileRemovalFailureType>();
   let panes: ViewerPanes = createViewerPanes(null, 0, async () => {});
   try {
@@ -411,7 +449,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     logger = await openJsonlLog(stateDir).catch(() => logger);
     cleanupFailures = await removeDeadAssignments(stateDir, journal.records, identifyProcess);
     await journal.append({ type: "supervisor_opened", format: 1, process: await identifyProcess(process.pid) });
-    restoredRuns = await restoreRuns(journal, cleanupFailures);
+    ({ restored: restoredRuns, queued: restoredQueue } = await restoreRuns(journal, cleanupFailures));
     for (const [id, snapshot] of restoredRuns) {
       if (snapshot.state !== "interrupted" || journal.records.some((record) => record.type === "run_ended" && record.run === id)) continue;
       await logger.append(id, {
@@ -468,6 +506,17 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   const liveAssignments = new Map<string, Promise<RunId>>();
   const completed = new Map<string, { id: RunId; tree: string }[]>();
   const listeners = new Set<(snapshot: RunSnapshot) => void>();
+  const memory = options.memory ?? procMeminfo;
+  const memoryFloor = options.limits?.memoryFloor ?? DEFAULT_MEMORY_FLOOR;
+  const queue = createRunQueue({
+    maxLive: options.limits?.maxLive ?? defaultMaxLive(memory),
+    // A failed reading never holds starts back.
+    roomToStart: () => {
+      const reading = memory.read();
+      return reading === undefined || reading.availableBytes > memoryFloor * reading.totalBytes;
+    },
+    retryLater: (again) => void (options.clock ?? systemClock).schedule(MEMORY_RETRY_MS, again),
+  });
   let closing: Promise<void> | null = null;
 
   function find(id: RunId): DrivenRun {
@@ -486,7 +535,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     }
   }
 
-  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, acceptedTree?: string, resumes?: RunId, rootDirectoryFd?: number, changedTreeAccepted?: { saved: string[] }): DrivenRun {
+  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, acceptedTree?: string, resumes?: RunId, rootDirectoryFd?: number, changedTreeAccepted?: { saved: string[] }, recovered = false): DrivenRun {
     const { task, root } = assignment;
     const privateFile = privateFiles.prepare(`${id}.json`);
     let scope: ScopeGuard | null = null;
@@ -505,6 +554,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       id, assignment, agent, ...(acceptedTree === undefined ? {} : { acceptedTree }),
       ...(resumes === undefined ? {} : { resumes }),
       ...(changedTreeAccepted === undefined ? {} : { changedTreeAccepted }), journal, logger, announce, redact,
+      ...(recovered ? { recovered } : {}),
       startChild: async (onActivity, onProgress, onLoopStop, onDenial, onToolCall) => {
         scope = await captureScope(root, path.join(scopeDir, `${id}-baseline`));
         return startWithPrivateFile(privateFile, JSON.stringify(config), (written) => {
@@ -548,6 +598,19 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         return judging.compare({ check: checkOf(assignment), root: accepted, tree, signal });
       },
       startDeadlines: (expire, suspended) => startRunDeadlines(options.clock ?? systemClock, limits, expire, suspended),
+      takeTurn: (start) => {
+        const queueTimeoutMs = options.limits?.queueTimeoutMs;
+        let timer: { cancel(): void } | undefined;
+        const admitted = queue.enter(id, () => { timer?.cancel(); start(); });
+        if (!admitted && queueTimeoutMs !== undefined) {
+          timer = (options.clock ?? systemClock).schedule(queueTimeoutMs, () => runs.get(id)?.requestStop({
+            state: "cancelled",
+            reason: `waited in the queue longer than queueTimeoutMs (${queueTimeoutMs} ms)`,
+          }));
+        }
+        return admitted;
+      },
+      queuePosition: () => queue.position(id),
     });
   }
 
@@ -577,6 +640,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     expectedTrees?: readonly string[],
     acceptChangedTree = false,
     pane = true,
+    /** A queued run restored from the journal: it keeps its id and is not accepted again. */
+    restored?: RunId,
   ): Promise<{ id: RunId; reused: boolean }> {
     const offered = structuredClone(given);
     const key = liveKey(offered);
@@ -594,7 +659,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       if (changed && (acceptedTree === null || !acceptChangedTree)) throw new Error("the tree changed since the last saved tree");
       const changedTreeAccepted = changed && expectedTrees !== undefined ? { saved: [...expectedTrees] } : undefined;
       const fingerprint = resultKey(admission.assignment, admission.agent);
-      if (!force && admission.assignment.check) {
+      if (!force && restored === undefined && admission.assignment.check) {
         const currentTree = acceptedTree;
         const previous = completed.get(fingerprint)?.find((item) => item.tree === currentTree);
         if (previous) {
@@ -603,7 +668,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
           return previous.id;
         }
       }
-      const id = Value.Parse(RunId, randomUUID());
+      const id = restored ?? Value.Parse(RunId, randomUUID());
       if (!bwrap.available && !options.containment?.allowUncontained) {
         await journal.append({ type: "containment_refused", run: id, reason: bwrap.reason });
         throw new Error(bwrap.reason);
@@ -615,11 +680,12 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         catch (error) { throw new Error(`the accepted root could not be opened: ${String(error)}`); }
       }
       let run: DrivenRun;
-      try { run = begin(id, admission.assignment, admission.agent, admission.root, acceptedTree ?? undefined, resumes, rootDirectoryFd, changedTreeAccepted); }
+      try { run = begin(id, admission.assignment, admission.agent, admission.root, acceptedTree ?? undefined, resumes, rootDirectoryFd, changedTreeAccepted, restored !== undefined); }
       catch (error) { if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd); throw error; }
       active.add(run);
       const forget = () => {
         void active.delete(run);
+        queue.leave(id);
         if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd);
         if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
       };
@@ -634,8 +700,20 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       await run.accepted;
       runs.set(id, run);
       if (pane) {
-        panes.started(id, viewerFor(id));
-        const ended = () => panes.ended(id, run.snapshot().state);
+        // A queued run gets its viewer when it starts, so the pane cap counts only live runs (ticket 17).
+        let opened = false;
+        const open = (snapshot: RunSnapshot): void => {
+          if (opened || snapshot.id !== id || !["starting", "running", "judging"].includes(snapshot.state)) return;
+          opened = true;
+          listeners.delete(open);
+          panes.started(id, viewerFor(id));
+        };
+        listeners.add(open);
+        open(run.snapshot());
+        const ended = () => {
+          listeners.delete(open);
+          if (opened) panes.ended(id, run.snapshot().state);
+        };
         run.ended.then(ended, ended);
       }
       return id;
@@ -646,6 +724,20 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     } catch (error) {
       if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
       throw error;
+    }
+  }
+
+  // Runs still queued when the last supervisor stopped wait again, in journal order (ticket 17).
+  for (const id of restoredQueue) {
+    const previous = saved.get(id);
+    try {
+      if (previous === undefined) throw new Error("its assignment was not saved");
+      await spawnAssignment(previous.assignment, true, previous.agent, undefined, undefined, false, true, id);
+    } catch (error) {
+      const reason = `the restored queued run could not be admitted again: ${String(error instanceof Error ? error.message : error)}`;
+      await journal.append({ type: "run_ended", run: id, ending: { state: "failed", reason } });
+      const snapshot = restoredSnapshot(journal.records, id);
+      if (snapshot !== undefined) restoredRuns.set(id, { ...snapshot, state: "failed", reason });
     }
   }
 
@@ -744,4 +836,11 @@ function describeSupervisor(
     },
     logging,
   };
+}
+
+function restoredSnapshot(records: readonly Record<string, unknown>[], id: RunId): RunSnapshot | undefined {
+  const accepted = records.find((record) => record.type === "run_accepted" && record.run === id);
+  if (accepted === undefined || !Value.Check(AssignmentSchema, accepted.assignment)) return undefined;
+  const { agent, task, root } = Value.Parse(AssignmentSchema, accepted.assignment);
+  return { id, agent, task, root, state: "failed", liveness: { activityCount: 0, progressCount: 0 } };
 }

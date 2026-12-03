@@ -39,6 +39,10 @@ export const RunFact = Type.Union([
   Type.Object({ type: Type.Literal("run_accepted"), run, assignment: Assignment, agent: AgentType, tree: Type.Optional(Type.String()), resumes: Type.Optional(run),
     /** Present when the caller resumed from a tree that matches none of the saved ones; holds the saved trees it replaced. */
     changedTreeAccepted: Type.Optional(Type.Object({ saved: Type.Array(Type.String()) }, strict)) }, strict),
+  /** The run waits for a slot under the live-run limit. Holds nothing of the assignment. */
+  Type.Object({ type: Type.Literal("run_queued"), run }, strict),
+  /** A queued run took its slot; its child starts next. */
+  Type.Object({ type: Type.Literal("run_dequeued"), run }, strict),
   Type.Object({ type: Type.Literal("child_started"), run, process: ProcessIdentity }, strict),
   Type.Object({ type: Type.Literal("clock_jump"), run, suspendedMs: Type.Integer({ minimum: 1 }) }, strict),
   Type.Object({ type: Type.Literal("containment_refused"), run, reason: Type.String() }, strict),
