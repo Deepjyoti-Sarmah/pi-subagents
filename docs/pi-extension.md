@@ -22,6 +22,55 @@ The parent can choose a configured check with `checkName`. When omitted, `defaul
 
 Project-local `.pi/subagents.json` uses the same shape and is merged over user configuration only when pi reports the project as trusted. Untrusted project configuration is ignored.
 
+## Parent settings
+
+These keys are read from user configuration only; project-local `.pi/subagents.json` cannot set them.
+
+```json
+{
+  "holdOpen": true,
+  "panes": { "enabled": true, "backend": "auto", "max": 4 },
+  "limits": { "maxLive": 4, "memoryFloor": 0.15, "queueTimeoutMs": 600000 }
+}
+```
+
+`holdOpen` (default `false`): before the parent settles with nothing to deliver, it waits for its active runs. Use it for print mode (`-p`), which exits on settle.
+
+### Viewer panes
+
+`panes` opens one read-only viewer pane per run in the terminal pi runs in. Panes are off by default.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `false` | Turns viewer panes on. |
+| `backend` | `"auto"` | `"herdr"`, `"tmux"` or `"auto"`. Auto picks the innermost terminal: herdr (`$HC_TERMINAL_SOCKET`), then tmux (`$TMUX`). |
+| `max` | `4` | Most viewers open at once. Later runs stay headless. |
+
+zellij and Ghostty are accepted names but not built yet (ticket 16): auto detection that lands on them, or naming them, leaves runs headless. A named backend that is not present (no `$HC_TERMINAL_SOCKET` or no `$TMUX`) also leaves runs headless. In each case nothing errors; the supervisor journals one note.
+
+A queued run gets its viewer when it starts, so the cap counts only live runs.
+
+The viewer shows the agent name, the scope as a count (`scope: N paths` or `whole root`), request and token counters, elapsed time, and one line per tool call with the tool name only. When the run ends it shows the ending state, its reason, and the check output.
+
+- A `done` or `unverified` run closes its pane.
+- Any other ending (`blocked`, `failed`, `cancelled`, `timed_out`, `crashed`, `interrupted`) keeps the pane open with the final state on screen, so you can read why. Kept panes are removed the next time the supervisor starts.
+
+The viewer only tails the run's event log. It never reads the private assignment file and holds no handle to the child. The event log never holds task text, scope paths or edit paths.
+
+### Live-run limit
+
+`limits` caps how many child runs are live at once. Spawns past the limit wait in a queue and start in order.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `maxLive` | one per 1.5 GiB of total memory, at least 1, at most 8 | Most runs live at once. |
+| `memoryFloor` | `0.15` | A run starts only while available memory is above this fraction of the total. |
+| `queueTimeoutMs` | none (waits as long as it takes) | A run that waits in the queue this long ends `cancelled`, with a reason that says so. |
+
+These are parent settings. The per-spawn `limits` argument of `subagents_spawn` (deadlines and request budget) is separate.
+
+While a run waits, `subagents_check` and `subagents_list` report `state: "queued"` and `queuePosition` (1 is next to start). `subagents_wait` keeps waiting, since a queued run has not ended, and `subagents_cancel` removes it from the queue with the ending `cancelled`. The position leaves the snapshot when the run starts. Deadlines start when the run starts; queue time does not count. Runs still queued when the supervisor stops wait again, in order, when it restarts.
+
 ## Session state and results
 
 Each pi session has a separate supervisor state directory under `$PI_CODING_AGENT_DIR/subagents/<session-id>` and its own supervisor lock and capacity of four runs. Forked sessions use their new session id and start without inherited runs. Pi session shutdown closes the supervisor and cancels active children.
