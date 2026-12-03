@@ -8,7 +8,8 @@ export type ChildActivity =
   | { type: "tool_finished"; toolCallId: string };
 
 /** A tool call as a viewer shows it: the path is given when the call names one. */
-export interface ToolCall { tool: string; path?: string }
+/** A finished tool call, by name only: its arguments can repeat private assignment text (ticket 01). */
+export interface ToolCall { tool: string }
 
 export type PromptOutcome =
   /** pi will do nothing more by itself. Its exit code never says whether the work succeeded; stopReason does. */

@@ -100,7 +100,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
 
   function onToolCall(call: ToolCall): void {
     void needs.logger?.append(id, {
-      kind: "tool", tool: needs.redact(call.tool), ...(call.path === undefined ? {} : { path: needs.redact(call.path) }),
+      kind: "tool", tool: needs.redact(call.tool),
     }).catch(() => {});
   }
 

@@ -38,7 +38,7 @@ test("the event log opens a run with its agent and the number of scope paths, ne
   assert.equal(readLog(lab.stateDir, id).some((record) => JSON.stringify(record).includes("scope-marker-91c4")), false);
 });
 
-test("the event log has one record per tool call, naming the path it touched", async (t) => {
+test("the event log has one record per tool call, naming the tool only", async (t) => {
   const lab = await createLab(t, ({ n }) => n === 0
     ? { calls: [["read", { path: "a.txt" }]] }
     : n === 1
@@ -46,8 +46,8 @@ test("the event log has one record per tool call, naming the path it touched", a
       : { calls: [["finish", { status: "done", summary: "s", evidence: "e" }]] }, { containment: { allowUncontained: true } });
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: { command: ["sh", "-c", "exit 0"] } }));
   await within(lab.supervisor.wait([id]), "run to finish");
-  const tools = readLog(lab.stateDir, id).filter((record) => record.kind === "tool").map(({ tool, path }) => ({ tool, path }));
-  assert.deepEqual(tools, [{ tool: "read", path: "a.txt" }, { tool: "write", path: "b.txt" }, { tool: "finish", path: undefined }]);
+  const tools = readLog(lab.stateDir, id).filter((record) => record.kind === "tool").map((record) => Object.keys(record).filter((key) => !["run", "seq", "wallTime", "monotonicTime", "historyGap"].includes(key)).sort().map((key) => `${key}=${String(record[key])}`).join(" "));
+  assert.deepEqual(tools, ["kind=tool tool=read", "kind=tool tool=write", "kind=tool tool=finish"]);
 });
 
 test("a failed ending in the event log carries the redacted check output", async (t) => {
@@ -61,3 +61,16 @@ test("a failed ending in the event log carries the redacted check output", async
   assert.match(String(ending.check), /tests broke near \[REDACTED\]/);
 });
 
+
+test("an edit of a scoped file whose name is private leaves no trace of the name in the event log", async (t) => {
+  const marked = "edit-marker-3f7a.txt";
+  const lab = await createLab(t, ({ n }) => n === 0
+    ? { calls: [["write", { path: marked, content: "new" }]] }
+    : { calls: [["finish", { status: "done", summary: "s", evidence: "e" }]] }, { containment: { allowUncontained: true } });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ scope: [marked], check: { command: ["sh", "-c", "exit 0"] } }));
+  await within(lab.supervisor.wait([id]), "run to finish");
+  const tools = readLog(lab.stateDir, id).filter((record) => record.kind === "tool");
+  assert.ok(tools.some((record) => record.tool === "write"), "control: the edit was logged");
+  // Ticket 01: a scoped name is private, and the child names the scope's files, so no record names any path.
+  assert.deepEqual(readLog(lab.stateDir, id).filter((record) => JSON.stringify(record).includes("edit-marker-3f7a")), []);
+});

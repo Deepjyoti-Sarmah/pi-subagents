@@ -27,7 +27,7 @@ export function foldRecord(view: RunView, record: RunLogRecord): RunView {
     case "start":
       return { ...seen, agent: record.agent, scopeCount: record.scopeCount ?? null };
     case "tool":
-      return { ...seen, lines: [...view.lines, record.path === undefined ? record.tool : `${record.tool} ${record.path}`] };
+      return { ...seen, lines: [...view.lines, record.tool] };
     case "transition": {
       const counted = record.counters === undefined ? seen : { ...seen, counters: record.counters };
       const state = terminalState(record.to);

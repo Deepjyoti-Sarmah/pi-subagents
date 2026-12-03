@@ -88,8 +88,7 @@ export async function startChild(options: {
     if (Value.Check(ToolExecutionEnded, record)) {
       onActivity({ type: "tool_finished", toolCallId: record.toolCallId });
       // A call that failed may have been denied, and a denied path is never logged.
-      const named = record.isError ? undefined : startedCalls.get(record.toolCallId)?.args;
-      options.onToolCall({ tool: record.toolName, ...(typeof named === "object" && named !== null && "path" in named && typeof named.path === "string" ? { path: named.path } : {}) });
+      options.onToolCall({ tool: record.toolName });
       if (record.toolName !== "finish") {
         options.onActivity();
         const call = startedCalls.get(record.toolCallId);

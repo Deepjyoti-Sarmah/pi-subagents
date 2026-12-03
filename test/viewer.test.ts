@@ -49,7 +49,8 @@ test("the viewer shows the agent, scope and counters, one line per tool call, an
   assert.match(text, /requests 2/);
   assert.match(text, /tokens \d+/);
   assert.match(text, /elapsed \d+s/);
-  assert.match(text, /^write a\.txt$/m);
+  assert.match(text, /^write$/m);
+  assert.doesNotMatch(text, /a\.txt/);
   assert.match(text, /^finish$/m);
   assert.match(viewer.frame(), /\x1b\[32mdone/);
   assert.match(text, /supervisor check passed/);
@@ -88,14 +89,14 @@ test("the viewer follows a live log across a rotation", async (t) => {
   const line = (fields: Record<string, unknown>) =>
     `${JSON.stringify({ ...fields, run, seq: ++seq, wallTime: Date.now(), monotonicTime: seq })}\n`;
   const counters = { requests: 1, inputTokens: 5, outputTokens: 7, totalTokens: 12, cost: 0, retries: 0, reminders: 0, challenges: 0, repairs: 0, denials: 0, deadlineFires: 0, checkTimeMs: 0 };
-  fs.writeFileSync(log, line({ kind: "start", agent: "writer" }) + line({ kind: "tool", tool: "read", path: "one.txt" }));
+  fs.writeFileSync(log, line({ kind: "start", agent: "writer" }) + line({ kind: "tool", tool: "read" }));
   const viewer = startViewer(t, log, run);
-  await until(() => /^read one\.txt$/m.test(viewer.text()), "viewer to show the first call", 20_000);
+  await until(() => /^read$/m.test(viewer.text()), "viewer to show the first call", 20_000);
   // The writer appends, then rotates before the viewer looks again: the line is only in the renamed file.
-  fs.appendFileSync(log, line({ kind: "tool", tool: "edit", path: "two.txt" }));
+  fs.appendFileSync(log, line({ kind: "tool", tool: "edit" }));
   fs.renameSync(log, `${log}.1`);
   fs.writeFileSync(log, line({ kind: "transition", event: "released", from: "judging", to: "done", reason: "supervisor check passed", counters }));
   assert.equal(await within(viewer.exited, "viewer to exit", 20_000), 0);
-  assert.match(viewer.text(), /^edit two\.txt$/m);
+  assert.match(viewer.text(), /^edit$/m);
   assert.match(viewer.text(), /tokens 12/);
 });
