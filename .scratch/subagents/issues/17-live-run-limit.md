@@ -37,8 +37,10 @@ What this does not cover: a real model's context, tool subprocesses (`npm test`,
 
 ## Open questions
 
-- What does a queued run report through the existing status and wait tools? Check S1.
-- Does the ticket 15 pane cap count queued runs? Proposed: no, only live ones.
+Answered from S1 (2026-12-03), as proposed:
+
+- **A queued run reports `state: "queued"` and `queuePosition` (1 is next to start).** `check`, `list` and `subscribe` show it; `wait` keeps waiting, since a queued run has not ended; `cancel` ends it. S1's `RunSnapshot.state` is a closed union that callers switch on (the extension's `terminal()` and the pane feature's `closesViewer`), so reporting `starting` instead would hide the queue and leave the position with no state to belong to. `queued` is added to the union and to both switches as not ended. The position leaves the snapshot when the run starts.
+- **The pane cap counts only live runs.** A viewer opens when the run starts, not when it is accepted: a queued run has no child and no events to watch, and opening at acceptance would let queued runs fill the cap and leave live runs headless.
 
 ## Tasks
 
