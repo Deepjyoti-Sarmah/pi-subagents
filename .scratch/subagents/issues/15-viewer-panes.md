@@ -54,4 +54,4 @@ The current event log only has transitions with counters. To give the viewer wha
 
 Amended (owner, 2026-12-03): the task line is dropped from the start record because of the ticket 01 rule that the task never stays on disk. The start record holds the agent and scope only, and the viewer header shows the agent, then `scope: …`, then the counters.
 
-Amended again (owner, 2026-12-03): the scope paths are private under ticket 01 too, so the start record holds only their number, `scopeCount` (absent means the whole root). The header shows `scope: N paths` or `whole root`. Open: tool records still log edit paths, which can repeat a scoped name.
+Amended again (owner, 2026-12-03): the scope paths are private under ticket 01 too, so the start record holds only their number, `scopeCount` (absent means the whole root). The header shows `scope: N paths` or `whole root`. Closed (owner, 2026-12-03): tool records drop `path` too, since an edit path can repeat a scoped name; a tool record is `{kind, tool}` and each viewer line shows the tool name only.
