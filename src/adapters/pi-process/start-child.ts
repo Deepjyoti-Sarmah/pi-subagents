@@ -44,7 +44,7 @@ export async function startChild(options: {
   directory: string;
   rootDirectoryFd?: number;
   env: Readonly<Record<string, string>>;
-  containment: { path: string; available: boolean };
+  containment: { path: string; available: boolean; writablePaths?: readonly string[] };
   identify(pid: number): Promise<ProcessIdentity>;
   rootProblem(): Promise<string | null>;
   startProcess: StartProcess;
@@ -169,9 +169,9 @@ export async function startChild(options: {
         options.containment.path, "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "/", "/",
         "--unsetenv", "PWD",
         ...(options.env.PI_CODING_AGENT_DIR
-          ? ["--bind", options.env.PI_CODING_AGENT_DIR, options.env.PI_CODING_AGENT_DIR,
-              ...linkedAuthFolder(options.env.PI_CODING_AGENT_DIR)]
+          ? ["--bind", options.env.PI_CODING_AGENT_DIR, options.env.PI_CODING_AGENT_DIR]
           : []),
+        ...(options.containment.writablePaths ?? []).flatMap((writable) => ["--bind", writable, writable]),
         ...(options.env.TMPDIR ? ["--tmpfs", options.env.TMPDIR] : []),
         "--tmpfs", "/run",
         // The tmpfs hides a resolver config that /etc/resolv.conf links into /run (systemd-resolved), which breaks provider lookups.
@@ -263,18 +263,6 @@ function privateFilePath(env: Readonly<Record<string, string>>): string | null {
     return Value.Check(PrivateFile, value) ? value.file : null;
   } catch {
     return null;
-  }
-}
-
-/** pi locks auth.json beside its real path, so a linked auth.json needs its folder writable too. */
-function linkedAuthFolder(agentDir: string): string[] {
-  const link = path.join(agentDir, "auth.json");
-  try {
-    if (!fs.lstatSync(link).isSymbolicLink()) return [];
-    const folder = path.dirname(fs.realpathSync(link));
-    return ["--bind", folder, folder];
-  } catch {
-    return [];
   }
 }
 

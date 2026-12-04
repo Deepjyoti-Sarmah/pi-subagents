@@ -196,8 +196,12 @@ export interface SupervisorOptions {
   pi?: readonly string[];
   /** Environment added to the allowlist every child gets. Never journaled. */
   env?: Readonly<Record<string, string>>;
-  /** PID namespace containment. Uncontained children require an explicit opt-in. */
-  containment?: { bwrapPath?: string; allowUncontained?: boolean };
+  /**
+   * PID namespace containment. Uncontained children require an explicit opt-in.
+   * `writablePaths`: absolute folders a contained child may write besides its agent folder. Default none; the live trial
+   * names its shared auth folder here so children can lock the one auth.json every run links to.
+   */
+  containment?: { bwrapPath?: string; allowUncontained?: boolean; writablePaths?: readonly string[] };
   /** Defaults are first response 120 s, idle 180 s, tool 15 min and total child time 30 min. */
   deadlines?: Partial<DeadlineLimits>;
   /** Injectable timer scheduler. The default uses Node timers. */
@@ -502,6 +506,10 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
 
   const inherited = readInheritedEnvironment();
   const bwrap = probeBwrap(options.containment?.bwrapPath);
+  const writablePaths = [...(options.containment?.writablePaths ?? [])];
+  for (const writable of writablePaths) {
+    if (!path.isAbsolute(writable)) throw new Error(`a writable path must be absolute: ${writable}`);
+  }
   const inheritedSecrets = Object.entries(inherited)
     .filter(([name, value]) => /(?:SECRET|TOKEN|PASSWORD|CREDENTIAL|API_KEY)/i.test(name) && value.length > 0)
     .map(([, value]) => value);
@@ -591,7 +599,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
             directory: root,
             ...(rootDirectoryFd === undefined ? {} : { rootDirectoryFd }),
             env: { ...inherited, ...extra, [CHILD_CONFIG_ENV]: JSON.stringify(written) },
-            containment: { path: bwrap.path, available: bwrap.available },
+            containment: { path: bwrap.path, available: bwrap.available, ...(writablePaths.length === 0 ? {} : { writablePaths }) },
             identify: identifyProcess,
             rootProblem: async () => {
               try {

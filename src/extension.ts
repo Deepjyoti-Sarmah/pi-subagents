@@ -51,6 +51,8 @@ const Config = Type.Object({
   agents: Type.Optional(AgentConfig),
   checks: Type.Optional(CheckConfig),
   defaultCheck: Type.Optional(Type.String({ minLength: 1 })),
+  /** User-level only: absolute folders a child may write besides its agent folder. Off by default; the live trial sets its shared auth folder. */
+  writablePaths: Type.Optional(Type.Array(Type.String({ minLength: 1 }))),
   /** User-level only: before the parent settles with nothing to deliver, wait for its active runs. For print mode (-p), which exits on settle. */
   holdOpen: Type.Optional(Type.Boolean()),
   /** User-level only: read-only viewer panes, one per run, in the terminal pi runs in (ticket 15). Off by default. */
@@ -154,6 +156,7 @@ async function readConfig(context: ExtensionContext): Promise<Config> {
     ...(userConfig.holdOpen === undefined ? {} : { holdOpen: userConfig.holdOpen }),
     ...(userConfig.panes === undefined ? {} : { panes: userConfig.panes }),
     ...(userConfig.limits === undefined ? {} : { limits: userConfig.limits }),
+    ...(userConfig.writablePaths === undefined ? {} : { writablePaths: userConfig.writablePaths }),
   };
   const projectPath = path.join(context.cwd, ".pi", "subagents.json");
   const projectText = await fs.readFile(projectPath, "utf8").catch((error: unknown) => {
@@ -169,6 +172,7 @@ async function readConfig(context: ExtensionContext): Promise<Config> {
     ...(userConfig.holdOpen === undefined ? {} : { holdOpen: userConfig.holdOpen }),
     ...(userConfig.panes === undefined ? {} : { panes: userConfig.panes }),
     ...(userConfig.limits === undefined ? {} : { limits: userConfig.limits }),
+    ...(userConfig.writablePaths === undefined ? {} : { writablePaths: userConfig.writablePaths }),
   };
 }
 
@@ -211,7 +215,7 @@ async function start(pi: ExtensionAPI, context: ExtensionContext): Promise<Sessi
   const stateDir = path.join(agentDir, "subagents", key);
   await fs.mkdir(stateDir, { recursive: true, mode: 0o700 });
   const saved = await restoreDeliveryState(stateDir);
-  const supervisor = await createSupervisor({ stateDir, agents: config.agents, env: { PI_CODING_AGENT_DIR: agentDir }, ...(config.panes === undefined ? {} : { panes: config.panes }), ...(config.limits === undefined ? {} : { limits: config.limits }) });
+  const supervisor = await createSupervisor({ stateDir, agents: config.agents, env: { PI_CODING_AGENT_DIR: agentDir }, ...(config.panes === undefined ? {} : { panes: config.panes }), ...(config.limits === undefined ? {} : { limits: config.limits }), ...(config.writablePaths === undefined ? {} : { containment: { writablePaths: config.writablePaths } }) });
   const runtime: SessionRuntime = {
     supervisor, stateDir, delivered: new Set(saved.delivered), uncertain: new Set(saved.uncertain),
     automaticTurns: saved.automaticTurns, capNotified: new Set(saved.capNotified), pendingAuto: new Set(), writes: Promise.resolve(),

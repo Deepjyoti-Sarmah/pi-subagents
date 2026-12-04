@@ -541,7 +541,7 @@ function runArm(config: TrialConfig, block: Block, arm: Arm, runDir: string, out
   fs.cpSync(block.source, workspace, { recursive: true, verbatimSymlinks: true });
   fs.cpSync(config.agentTemplate, agentDir, { recursive: true });
   // A refresh token is single use: a refresh in one copy kills every other copy. All runs share one file instead,
-  // kept in a small folder of its own that a child's sandbox can make writable for pi's lock.
+  // kept in a small folder of its own that the children arm names as writable, so a child can take pi's lock.
   if (sharedAuth !== undefined) {
     fs.rmSync(path.join(agentDir, "auth.json"), { force: true });
     fs.symlinkSync(sharedAuth, path.join(agentDir, "auth.json"));
@@ -550,7 +550,8 @@ function runArm(config: TrialConfig, block: Block, arm: Arm, runDir: string, out
   const args = [config.piCli, "-p", "--session-dir", sessions, "--provider", config.provider, "--model", config.model,
     "--no-extensions", "--no-skills", "--no-context-files", "--no-mcp", "--offline"];
   if (arm === "children") {
-    fs.writeFileSync(path.join(agentDir, "subagents.json"), JSON.stringify({ ...config.subagents, holdOpen: true }));
+    fs.writeFileSync(path.join(agentDir, "subagents.json"), JSON.stringify({ ...config.subagents, holdOpen: true,
+      ...(sharedAuth === undefined ? {} : { writablePaths: [path.dirname(sharedAuth)] }) }));
     args.push("--extension", path.resolve(import.meta.dirname, "../src/extension.ts"));
   }
   args.push(block.task + DONE_INSTRUCTION);
