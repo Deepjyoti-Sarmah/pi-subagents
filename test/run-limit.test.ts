@@ -25,8 +25,12 @@ function fakeClock() {
     schedule(delayMs: number, run: () => void) {
       const id = ++nextId;
       timers.set(id, { at: boot + delayMs, run });
+      // A timer due now fires as soon as the current step yields, as a real one would.
+      if (delayMs <= 0) queueMicrotask(flush);
       return { cancel: () => void timers.delete(id) };
     },
+    /** Timers set for exactly `delayMs` that have neither fired nor been cancelled. */
+    pending: (delayMs: number) => [...timers.values()].filter((timer) => timer.at - boot === delayMs).length,
     advance(byMs: number) {
       monotonic += byMs;
       boot += byMs;
@@ -157,6 +161,49 @@ test("queueTimeoutMs cancels a run that waits too long, and says so", { timeout:
   assert.match(ended.reason ?? "", /queue/i);
   assert.match(ended.reason ?? "", /2000 ms/);
   assert.equal(stateOf(lab, first.id), "running", "the queue timeout touched the live run");
+});
+
+test("a queue timeout of 0 ms still cancels the queued run, and says so", { timeout: 60_000 }, async (t) => {
+  const clock = fakeClock();
+  const long = 1_000_000;
+  const lab = await heldLab(t, {
+    clock,
+    limits: { maxLive: 1, memoryFloor: 0, queueTimeoutMs: 0 },
+    deadlines: { firstResponseMs: long, idleMs: long, toolMs: long, wallMs: long },
+  });
+  const spawned: RunId[] = [];
+  releaseAll(t, lab, () => spawned);
+  const first = await lab.supervisor.spawn(lab.assignment({ task: "first" }));
+  spawned.push(first.id);
+  await reach(lab, first.id, "running", "the first run to start");
+  const second = await lab.supervisor.spawn(lab.assignment({ task: "second" }));
+  spawned.push(second.id);
+  const ended = await reach(lab, second.id, "cancelled", "the 0 ms queue timeout to cancel the waiting run");
+  assert.match(ended.reason ?? "", /queueTimeoutMs \(0 ms\)/);
+  assert.equal(stateOf(lab, first.id), "running", "the queue timeout touched the live run");
+});
+
+test("cancelling a queued run cancels its queue timeout", { timeout: 60_000 }, async (t) => {
+  const clock = fakeClock();
+  const long = 1_000_000;
+  const queueTimeoutMs = 777_777;
+  const lab = await heldLab(t, {
+    clock,
+    limits: { maxLive: 1, memoryFloor: 0, queueTimeoutMs },
+    deadlines: { firstResponseMs: long, idleMs: long, toolMs: long, wallMs: long },
+  });
+  const spawned: RunId[] = [];
+  releaseAll(t, lab, () => spawned);
+  const first = await lab.supervisor.spawn(lab.assignment({ task: "first" }));
+  spawned.push(first.id);
+  await reach(lab, first.id, "running", "the first run to start");
+  const second = await lab.supervisor.spawn(lab.assignment({ task: "second" }));
+  spawned.push(second.id);
+  await reach(lab, second.id, "queued", "the second run to queue");
+  assert.equal(clock.pending(queueTimeoutMs), 1, "no queue timeout was set for the waiting run");
+  await lab.supervisor.cancel([second.id]);
+  await reach(lab, second.id, "cancelled", "the queued run to end cancelled");
+  await until(() => clock.pending(queueTimeoutMs) === 0 || undefined, "the ended run's queue timeout to be cancelled", 5_000);
 });
 
 test("the memory floor holds starts back", { timeout: 60_000 }, async (t) => {

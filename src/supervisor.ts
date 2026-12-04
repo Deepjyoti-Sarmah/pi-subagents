@@ -561,7 +561,9 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       toolMs: assignment.limits?.toolMs ?? options.deadlines?.toolMs ?? 15 * 60_000,
       wallMs: assignment.limits?.wallMs ?? options.deadlines?.wallMs ?? 30 * 60_000,
     };
-    return driveRun({
+    // The queue timeout stops this run itself, not whatever `runs` holds under its id, and goes when the run ends (ticket 17).
+    let queueTimer: { cancel(): void } | undefined;
+    const driven: DrivenRun = driveRun({
       id, assignment, agent, ...(acceptedTree === undefined ? {} : { acceptedTree }),
       ...(resumes === undefined ? {} : { resumes }),
       ...(changedTreeAccepted === undefined ? {} : { changedTreeAccepted }), journal, logger, announce, redact,
@@ -611,10 +613,9 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       startDeadlines: (expire, suspended) => startRunDeadlines(options.clock ?? systemClock, limits, expire, suspended),
       takeTurn: (start) => {
         const queueTimeoutMs = options.limits?.queueTimeoutMs;
-        let timer: { cancel(): void } | undefined;
-        const admitted = queue.enter(id, () => { timer?.cancel(); start(); });
+        const admitted = queue.enter(id, () => { queueTimer?.cancel(); start(); });
         if (!admitted && queueTimeoutMs !== undefined) {
-          timer = (options.clock ?? systemClock).schedule(queueTimeoutMs, () => runs.get(id)?.requestStop({
+          queueTimer = (options.clock ?? systemClock).schedule(queueTimeoutMs, () => driven.requestStop({
             state: "cancelled",
             reason: `waited in the queue longer than queueTimeoutMs (${queueTimeoutMs} ms)`,
           }));
@@ -623,6 +624,9 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       },
       queuePosition: () => queue.position(id),
     });
+    const cancelQueueTimer = () => queueTimer?.cancel();
+    driven.ended.then(cancelQueueTimer, cancelQueueTimer);
+    return driven;
   }
 
   const eventLog = path.join(stateDir, "logs", "events.jsonl");
