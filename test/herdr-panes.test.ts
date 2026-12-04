@@ -153,9 +153,10 @@ test("a real herdr terminal runs the real viewer, which shows the run's header a
   const [snapshot] = await within(lab.supervisor.wait([id]), "run to fail", WAIT_MS);
   assert.equal(snapshot?.state, "failed");
   const viewer = await until(() => viewerOf(herdr, id), "viewer terminal to open", WAIT_MS);
-  const screen = await until(() => { const text = herdr.read(viewer.address); return /check said no/.test(text) ? text : undefined; }, "viewer to draw the ending", WAIT_MS);
+  const screen = await until(() => { const text = herdr.read(viewer.address); return /check failed — see subagents_check/.test(text) ? text : undefined; }, "viewer to draw the ending", WAIT_MS);
   assert.match(screen, /^writer$/m);
   assert.doesNotMatch(screen, /header-canary|second line/);
+  assert.doesNotMatch(screen, /check said no/, "the check output reached the viewer");
   assert.match(screen, /requests \d+ · tokens \d+ · elapsed \d+s/);
   assert.match(screen, /failed/);
 });

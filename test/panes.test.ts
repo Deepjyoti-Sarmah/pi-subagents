@@ -247,10 +247,11 @@ test("a real tmux pane runs the real viewer, which shows the run's header and ne
   const pane = await until(() => paneOf(tmux, id), "viewer pane to open", WAIT_MS);
   const screen = await until(() => {
     const text = tmux.tmux("capture-pane", "-p", "-t", pane.id);
-    return /check said no/.test(text) ? text : undefined;
+    return /check failed — see subagents_check/.test(text) ? text : undefined;
   }, "viewer to draw the ending", WAIT_MS);
   assert.match(screen, /^writer$/m);
   assert.doesNotMatch(screen, /header-canary|second line/);
+  assert.doesNotMatch(screen, /check said no/, "the check output reached the viewer");
   assert.match(screen, /requests \d+ · tokens \d+ · elapsed \d+s/);
   assert.match(screen, /failed/);
 });
