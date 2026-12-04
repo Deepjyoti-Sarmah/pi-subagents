@@ -294,13 +294,15 @@ interface SavedRun {
   resumedBy?: RunId;
 }
 
+const QUEUED_AT_RESTART = "the supervisor restarted while this run was queued; spawn it again";
+
 async function restoreRuns(
   journal: Journal,
   cleanupFailures: ReadonlyMap<RunId, PrivateFileRemovalFailureType>,
-): Promise<{ restored: Map<RunId, RunSnapshot>; queued: RunId[] }> {
+): Promise<Map<RunId, RunSnapshot>> {
   const restored = new Map<RunId, RunSnapshot>();
   const unfinished = new Set<RunId>();
-  /** Queued and never started, in journal order (ticket 17): these wait again rather than end. */
+  /** Queued and never started (ticket 17): these end failed rather than wait again. */
   const waiting = new Set<RunId>();
   const children = new Map<RunId, import("./schema/run-facts.ts").ProcessIdentity>();
   for (const record of journal.records) {
@@ -354,9 +356,12 @@ async function restoreRuns(
       }
     }
   }
+  // Owner decision 2026-12-04: the journal holds only the redacted assignment, so a queued run is never started from it.
   for (const id of waiting) {
     unfinished.delete(id);
-    restored.delete(id);
+    const snapshot = restored.get(id);
+    if (snapshot !== undefined) { snapshot.state = "failed"; snapshot.reason = QUEUED_AT_RESTART; }
+    await journal.append({ type: "run_ended", run: id, ending: { state: "failed", reason: QUEUED_AT_RESTART } });
   }
   for (const id of unfinished) {
     await reapProcess(children.get(id));
@@ -369,7 +374,7 @@ async function restoreRuns(
       ...(failure === undefined ? {} : { privateFileRemovalFailure: failure }),
     });
   }
-  return { restored, queued: [...waiting] };
+  return restored;
 }
 
 async function restoreWriters(journal: Journal): Promise<void> {
@@ -452,7 +457,6 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   let journal: Journal;
   let logger: RunLogger = { append: async () => {}, status: () => ({ available: false, gap: true }) };
   let restoredRuns = new Map<RunId, RunSnapshot>();
-  let restoredQueue: RunId[] = [];
   let cleanupFailures = new Map<RunId, PrivateFileRemovalFailureType>();
   let panes: ViewerPanes = createViewerPanes(null, 0, async () => {});
   try {
@@ -460,7 +464,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     logger = await openJsonlLog(stateDir).catch(() => logger);
     cleanupFailures = await removeDeadAssignments(stateDir, journal.records, identifyProcess);
     await journal.append({ type: "supervisor_opened", format: 1, process: await identifyProcess(process.pid) });
-    ({ restored: restoredRuns, queued: restoredQueue } = await restoreRuns(journal, cleanupFailures));
+    restoredRuns = await restoreRuns(journal, cleanupFailures);
     for (const [id, snapshot] of restoredRuns) {
       if (snapshot.state !== "interrupted" || journal.records.some((record) => record.type === "run_ended" && record.run === id)) continue;
       await logger.append(id, {
@@ -546,7 +550,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     }
   }
 
-  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, acceptedTree?: string, resumes?: RunId, rootDirectoryFd?: number, changedTreeAccepted?: { saved: string[] }, recovered = false): DrivenRun {
+  function begin(id: RunId, assignment: Assignment, agent: AgentType, accepted: AcceptedRoot, acceptedTree?: string, resumes?: RunId, rootDirectoryFd?: number, changedTreeAccepted?: { saved: string[] }): DrivenRun {
     const { task, root } = assignment;
     const privateFile = privateFiles.prepare(`${id}.json`);
     let scope: ScopeGuard | null = null;
@@ -561,11 +565,12 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       toolMs: assignment.limits?.toolMs ?? options.deadlines?.toolMs ?? 15 * 60_000,
       wallMs: assignment.limits?.wallMs ?? options.deadlines?.wallMs ?? 30 * 60_000,
     };
-    return driveRun({
+    // The queue timeout stops this run itself, not whatever `runs` holds under its id, and goes when the run ends (ticket 17).
+    let queueTimer: { cancel(): void } | undefined;
+    const driven: DrivenRun = driveRun({
       id, assignment, agent, ...(acceptedTree === undefined ? {} : { acceptedTree }),
       ...(resumes === undefined ? {} : { resumes }),
       ...(changedTreeAccepted === undefined ? {} : { changedTreeAccepted }), journal, logger, announce, redact,
-      ...(recovered ? { recovered } : {}),
       startChild: async (onActivity, onProgress, onLoopStop, onDenial, onToolCall) => {
         scope = await captureScope(root, path.join(scopeDir, `${id}-baseline`));
         return startWithPrivateFile(privateFile, JSON.stringify(config), (written) => {
@@ -611,10 +616,9 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       startDeadlines: (expire, suspended) => startRunDeadlines(options.clock ?? systemClock, limits, expire, suspended),
       takeTurn: (start) => {
         const queueTimeoutMs = options.limits?.queueTimeoutMs;
-        let timer: { cancel(): void } | undefined;
-        const admitted = queue.enter(id, () => { timer?.cancel(); start(); });
+        const admitted = queue.enter(id, () => { queueTimer?.cancel(); start(); });
         if (!admitted && queueTimeoutMs !== undefined) {
-          timer = (options.clock ?? systemClock).schedule(queueTimeoutMs, () => runs.get(id)?.requestStop({
+          queueTimer = (options.clock ?? systemClock).schedule(queueTimeoutMs, () => driven.requestStop({
             state: "cancelled",
             reason: `waited in the queue longer than queueTimeoutMs (${queueTimeoutMs} ms)`,
           }));
@@ -623,6 +627,9 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       },
       queuePosition: () => queue.position(id),
     });
+    const cancelQueueTimer = () => queueTimer?.cancel();
+    driven.ended.then(cancelQueueTimer, cancelQueueTimer);
+    return driven;
   }
 
   const eventLog = path.join(stateDir, "logs", "events.jsonl");
@@ -651,8 +658,6 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     expectedTrees?: readonly string[],
     acceptChangedTree = false,
     pane = true,
-    /** A queued run restored from the journal: it keeps its id and is not accepted again. */
-    restored?: RunId,
   ): Promise<{ id: RunId; reused: boolean }> {
     const offered = structuredClone(given);
     const key = liveKey(offered);
@@ -670,7 +675,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       if (changed && (acceptedTree === null || !acceptChangedTree)) throw new Error("the tree changed since the last saved tree");
       const changedTreeAccepted = changed && expectedTrees !== undefined ? { saved: [...expectedTrees] } : undefined;
       const fingerprint = resultKey(admission.assignment, admission.agent);
-      if (!force && restored === undefined && admission.assignment.check) {
+      if (!force && admission.assignment.check) {
         const currentTree = acceptedTree;
         const previous = completed.get(fingerprint)?.find((item) => item.tree === currentTree);
         if (previous) {
@@ -679,7 +684,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
           return previous.id;
         }
       }
-      const id = restored ?? Value.Parse(RunId, randomUUID());
+      const id = Value.Parse(RunId, randomUUID());
       if (!bwrap.available && !options.containment?.allowUncontained) {
         await journal.append({ type: "containment_refused", run: id, reason: bwrap.reason });
         throw new Error(bwrap.reason);
@@ -691,7 +696,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
         catch (error) { throw new Error(`the accepted root could not be opened: ${String(error)}`); }
       }
       let run: DrivenRun;
-      try { run = begin(id, admission.assignment, admission.agent, admission.root, acceptedTree ?? undefined, resumes, rootDirectoryFd, changedTreeAccepted, restored !== undefined); }
+      try { run = begin(id, admission.assignment, admission.agent, admission.root, acceptedTree ?? undefined, resumes, rootDirectoryFd, changedTreeAccepted); }
       catch (error) { if (rootDirectoryFd !== undefined) fs.closeSync(rootDirectoryFd); throw error; }
       active.add(run);
       const forget = () => {
@@ -735,20 +740,6 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     } catch (error) {
       if (liveAssignments.get(key) === pending) liveAssignments.delete(key);
       throw error;
-    }
-  }
-
-  // Runs still queued when the last supervisor stopped wait again, in journal order (ticket 17).
-  for (const id of restoredQueue) {
-    const previous = saved.get(id);
-    try {
-      if (previous === undefined) throw new Error("its assignment was not saved");
-      await spawnAssignment(previous.assignment, true, previous.agent, undefined, undefined, false, true, id);
-    } catch (error) {
-      const reason = `the restored queued run could not be admitted again: ${String(error instanceof Error ? error.message : error)}`;
-      await journal.append({ type: "run_ended", run: id, ending: { state: "failed", reason } });
-      const snapshot = restoredSnapshot(journal.records, id);
-      if (snapshot !== undefined) restoredRuns.set(id, { ...snapshot, state: "failed", reason });
     }
   }
 

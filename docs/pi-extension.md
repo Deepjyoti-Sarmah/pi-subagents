@@ -50,7 +50,7 @@ zellij and Ghostty are accepted names but not built yet (ticket 16): auto detect
 
 A queued run gets its viewer when it starts, so the cap counts only live runs.
 
-The viewer shows the agent name, the scope as a count (`scope: N paths` or `whole root`), request and token counters, elapsed time, and one line per tool call with the tool name only. When the run ends it shows the ending state, its reason, and the check output.
+The viewer shows the agent name, the scope as a count (`scope: N paths` or `whole root`), request and token counters, elapsed time, and one line per tool call with the tool name only. When the run ends it shows the ending state and its reason; when the check did not pass it shows `check failed — see subagents_check` instead of the output, which the event log never holds.
 
 - A `done` or `unverified` run closes its pane.
 - Any other ending (`blocked`, `failed`, `cancelled`, `timed_out`, `crashed`, `interrupted`) keeps the pane open with the final state on screen, so you can read why. Kept panes are removed the next time the supervisor starts.
@@ -69,7 +69,7 @@ The viewer only tails the run's event log. It never reads the private assignment
 
 These are parent settings. The per-spawn `limits` argument of `subagents_spawn` (deadlines and request budget) is separate.
 
-While a run waits, `subagents_check` and `subagents_list` report `state: "queued"` and `queuePosition` (1 is next to start). `subagents_wait` keeps waiting, since a queued run has not ended, and `subagents_cancel` removes it from the queue with the ending `cancelled`. The position leaves the snapshot when the run starts. Deadlines start when the run starts; queue time does not count. Runs still queued when the supervisor stops wait again, in order, when it restarts.
+While a run waits, `subagents_check` and `subagents_list` report `state: "queued"` and `queuePosition` (1 is next to start). `subagents_wait` keeps waiting, since a queued run has not ended, and `subagents_cancel` removes it from the queue with the ending `cancelled`. The position leaves the snapshot when the run starts. Deadlines start when the run starts; queue time does not count. A run still queued when the supervisor stops is not started after a restart: it ends `failed` with the reason "the supervisor restarted while this run was queued; spawn it again", because the journal keeps only the redacted assignment.
 
 ## Session state and results
 

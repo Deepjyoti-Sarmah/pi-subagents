@@ -25,8 +25,12 @@ function fakeClock() {
     schedule(delayMs: number, run: () => void) {
       const id = ++nextId;
       timers.set(id, { at: boot + delayMs, run });
+      // A timer due now fires as soon as the current step yields, as a real one would.
+      if (delayMs <= 0) queueMicrotask(flush);
       return { cancel: () => void timers.delete(id) };
     },
+    /** Timers set for exactly `delayMs` that have neither fired nor been cancelled. */
+    pending: (delayMs: number) => [...timers.values()].filter((timer) => timer.at - boot === delayMs).length,
     advance(byMs: number) {
       monotonic += byMs;
       boot += byMs;
@@ -159,6 +163,49 @@ test("queueTimeoutMs cancels a run that waits too long, and says so", { timeout:
   assert.equal(stateOf(lab, first.id), "running", "the queue timeout touched the live run");
 });
 
+test("a queue timeout of 0 ms still cancels the queued run, and says so", { timeout: 60_000 }, async (t) => {
+  const clock = fakeClock();
+  const long = 1_000_000;
+  const lab = await heldLab(t, {
+    clock,
+    limits: { maxLive: 1, memoryFloor: 0, queueTimeoutMs: 0 },
+    deadlines: { firstResponseMs: long, idleMs: long, toolMs: long, wallMs: long },
+  });
+  const spawned: RunId[] = [];
+  releaseAll(t, lab, () => spawned);
+  const first = await lab.supervisor.spawn(lab.assignment({ task: "first" }));
+  spawned.push(first.id);
+  await reach(lab, first.id, "running", "the first run to start");
+  const second = await lab.supervisor.spawn(lab.assignment({ task: "second" }));
+  spawned.push(second.id);
+  const ended = await reach(lab, second.id, "cancelled", "the 0 ms queue timeout to cancel the waiting run");
+  assert.match(ended.reason ?? "", /queueTimeoutMs \(0 ms\)/);
+  assert.equal(stateOf(lab, first.id), "running", "the queue timeout touched the live run");
+});
+
+test("cancelling a queued run cancels its queue timeout", { timeout: 60_000 }, async (t) => {
+  const clock = fakeClock();
+  const long = 1_000_000;
+  const queueTimeoutMs = 777_777;
+  const lab = await heldLab(t, {
+    clock,
+    limits: { maxLive: 1, memoryFloor: 0, queueTimeoutMs },
+    deadlines: { firstResponseMs: long, idleMs: long, toolMs: long, wallMs: long },
+  });
+  const spawned: RunId[] = [];
+  releaseAll(t, lab, () => spawned);
+  const first = await lab.supervisor.spawn(lab.assignment({ task: "first" }));
+  spawned.push(first.id);
+  await reach(lab, first.id, "running", "the first run to start");
+  const second = await lab.supervisor.spawn(lab.assignment({ task: "second" }));
+  spawned.push(second.id);
+  await reach(lab, second.id, "queued", "the second run to queue");
+  assert.equal(clock.pending(queueTimeoutMs), 1, "no queue timeout was set for the waiting run");
+  await lab.supervisor.cancel([second.id]);
+  await reach(lab, second.id, "cancelled", "the queued run to end cancelled");
+  await until(() => clock.pending(queueTimeoutMs) === 0 || undefined, "the ended run's queue timeout to be cancelled", 5_000);
+});
+
 test("the memory floor holds starts back", { timeout: 60_000 }, async (t) => {
   // Memory is read for real (TESTING.md fakes only the provider and the clock): a floor of the whole of memory can never be met.
   const lab = await heldLab(t, { limits: { maxLive: 4, memoryFloor: 1 } });
@@ -173,7 +220,7 @@ test("the memory floor holds starts back", { timeout: 60_000 }, async (t) => {
   await reach(lab, held.id, "cancelled", "the held run to end cancelled");
 });
 
-test("a supervisor restart restores the queue from the journal", { timeout: 90_000 }, async (t) => {
+test("a run still queued at a supervisor restart ends failed instead of running", { timeout: 90_000 }, async (t) => {
   const pi = heldPi(t);
   const limits = { maxLive: 1, memoryFloor: 0 };
   const lab = await createLab(t, () => ({ hang: true }), { pi, limits });
@@ -208,7 +255,9 @@ test("a supervisor restart restores the queue from the journal", { timeout: 90_0
   const restarted = successor;
   const stateAfter = (id: RunId): RunSnapshot["state"] | undefined => restarted.list().find((run) => run.id === id)?.state;
   assert.equal(stateAfter(first.id), "interrupted", "the live run was not ended by the restart");
-  await until(() => stateAfter(second.id) === "running", "the queued run to start after the restart", 20_000);
-  await restarted.cancel([second.id]);
-  await until(() => stateAfter(second.id) === "cancelled", "the restored run to end cancelled", 20_000);
+  // Owner decision 2026-12-04: the journal holds only the redacted assignment, so the run is not started from it.
+  const ended = await until(() => restarted.list().find((run) => run.id === second.id && run.state !== "queued"), "the queued run to end after the restart", 20_000);
+  assert.equal(ended.state, "failed", "a run queued before the restart was started from the journal");
+  assert.match(ended.reason ?? "", /restarted while this run was queued; spawn it again/);
+  assert.equal(ended.counters?.requests ?? 0, 0, "the restored queued run made a request");
 });

@@ -18,6 +18,7 @@
    - It starts in order when a slot frees.
    - `cancel` removes it from the queue with the ending `cancelled`.
    - A supervisor restart restores the queue from the journal.
+   - Amended (owner decision 2026-12-04): a run still queued at a restart is not started. It ends `failed` with the reason "the supervisor restarted while this run was queued; spawn it again", because the journal holds only the redacted assignment and starting from it could run altered text.
 3. **The deadline starts when the run starts.** Queue time does not count. An optional `queueTimeout` cancels a run that waits too long; its ending reason says so.
 
 ## Measurement (2026-12-03)
@@ -45,6 +46,6 @@ Answered from S1 (2026-12-03), as proposed:
 ## Tasks
 
 - [ ] measure the real RSS of one child (no model calls: a fakePi child) to set the default
-- [ ] S1 tests: limit honored, ordering, cancel while queued, deadline from start, queue timeout, memory floor holds starts, restart restores the queue
+- [ ] S1 tests: limit honored, ordering, cancel while queued, deadline from start, queue timeout, memory floor holds starts, restart fails a queued run (amended 2026-12-04)
 - [ ] implementation in features/runs (scheduler) and the supervisor
 - [ ] `npm run verify` green apart from the known hard-link failures

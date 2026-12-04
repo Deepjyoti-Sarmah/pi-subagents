@@ -10,8 +10,8 @@ export const RunLogEvent = Type.Union([
     from: Type.String(),
     to: Type.String(),
     reason: Type.Optional(Type.String()),
-    /** Output of the last check that did not pass, on an ending that is not done. */
-    check: Type.Optional(Type.String()),
+    /** Outcome of the last check that did not pass, on an ending that is not done. Never its output (owner, 2026-12-04). */
+    checkOutcome: Type.Optional(Type.Union([Type.Literal("failed"), Type.Literal("unavailable")])),
     counters: Type.Optional(RunCounters),
   }),
   /** Once, when the run is accepted. Never the task nor the scope paths, only their number: ticket 01 keeps both off disk. */

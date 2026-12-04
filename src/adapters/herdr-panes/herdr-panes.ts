@@ -48,28 +48,33 @@ export function createHerdrPanes(environment: Readonly<Record<string, string>>):
     return { ok: true, rows };
   }
 
+  async function removeByLabel(run: RunId): Promise<PaneOutcome> {
+    const found = await find(run);
+    if (!found.ok) return { kind: "failed", reason: found.reason };
+    if (found.rows.length === 0) return { kind: "failed", reason: "the viewer terminal was already gone" };
+    for (const row of found.rows) {
+      if (row.state === "live") {
+        const killed = await hc("kill", row.address, "--json");
+        if (!killed.ok) return { kind: "failed", reason: killed.reason };
+      }
+      const removed = await hc("rm", row.address, "--json");
+      if (!removed.ok) return { kind: "failed", reason: removed.reason };
+    }
+    return { kind: "done" };
+  }
+
   return {
     name: "herdr",
     async open(run, viewer): Promise<PaneOutcome> {
       // Whether a viewer is kept is known only when its run ends (decision 7), so every viewer outlives the parent's program.
       const made = await hc("run", "--bg", "--json", "--name", `sa-${run.slice(0, 8)}`, "--label", `${LABEL}=${run}`,
         "--no-notify", "--outlive-parent", "--", ...viewer);
-      return made.ok ? { kind: "done" } : { kind: "failed", reason: made.reason };
+      if (made.ok) return { kind: "done" };
+      // A call that timed out may still have made the terminal: best effort, remove whatever carries this run's label.
+      await removeByLabel(run);
+      return { kind: "failed", reason: made.reason };
     },
-    async close(run): Promise<PaneOutcome> {
-      const found = await find(run);
-      if (!found.ok) return { kind: "failed", reason: found.reason };
-      if (found.rows.length === 0) return { kind: "failed", reason: "the viewer terminal was already gone" };
-      for (const row of found.rows) {
-        if (row.state === "live") {
-          const killed = await hc("kill", row.address, "--json");
-          if (!killed.ok) return { kind: "failed", reason: killed.reason };
-        }
-        const removed = await hc("rm", row.address, "--json");
-        if (!removed.ok) return { kind: "failed", reason: removed.reason };
-      }
-      return { kind: "done" };
-    },
+    close: removeByLabel,
     async list() {
       const found = await find();
       if (!found.ok) return { kind: "failed", reason: found.reason };
