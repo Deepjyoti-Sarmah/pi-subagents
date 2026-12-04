@@ -540,6 +540,12 @@ function runArm(config: TrialConfig, block: Block, arm: Arm, runDir: string, out
   const sessions = path.join(runDir, "sessions");
   fs.cpSync(block.source, workspace, { recursive: true, verbatimSymlinks: true });
   fs.cpSync(config.agentTemplate, agentDir, { recursive: true });
+  // A refresh token is single use: a refresh in one copy kills every other copy. All runs share the template's file instead.
+  const sharedAuth = path.join(config.agentTemplate, "auth.json");
+  if (fs.existsSync(sharedAuth)) {
+    fs.rmSync(path.join(agentDir, "auth.json"), { force: true });
+    fs.symlinkSync(sharedAuth, path.join(agentDir, "auth.json"));
+  }
   for (const directory of [home, tmp, sessions]) fs.mkdirSync(directory, { recursive: true });
   const args = [config.piCli, "-p", "--session-dir", sessions, "--provider", config.provider, "--model", config.model,
     "--no-extensions", "--no-skills", "--no-context-files", "--no-mcp", "--offline"];
