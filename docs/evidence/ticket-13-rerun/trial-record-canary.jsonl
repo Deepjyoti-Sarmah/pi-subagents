@@ -1,0 +1,2 @@
+{"kind":"trial","seed":20261213,"provider":"openai-codex","model":"gpt-6.2-sol","piCli":"/home/deepjyoti/.pi/agent/install/releases/1.6.0/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js","configHash":"fccf9d59fbe96e6164ffd19f12ad5dfb6411db8e4f0a34343ab7ff611fbfa7a7","blocks":1}
+{"kind":"block","blockId":"n10","order":["children","solo"],"sourceHashBefore":"e18d9fcfb7455f0d3ae43d27a1cb70c0a11e1f4b689360d0f16327c7c8be880f","sourceHashAfter":"e18d9fcfb7455f0d3ae43d27a1cb70c0a11e1f4b689360d0f16327c7c8be880f"}

@@ -43,3 +43,10 @@ Built: `tools/ticket-13-blocks.ts` → `docs/evidence/ticket-13-blocks/{blocks,p
 ## Rerun (2026-12-02, after the DNS and blocked-children fixes)
 
 The codex usage limit ("Codex error: The usage limit has been reached") stopped the run partway: 46 runs per arm failed at startup. 34 pairs are valid, all with ground truth complete in both arms, and all 34 delegated. Child endings: 97 unverified, 1 timed_out, 1 blocked (a real ambiguity). Over the 34 pairs, the median change in parent peak tokens with children is -22.2%, lower in 29 of 34. Median total-token ratio (children/solo) 1.61; median time ratio 1.10. This is incomplete: the remaining 46 blocks need a rerun once the usage limit resets.
+
+## Rerun continued (2026-12-04): 50 of 80 valid, stopped on Codex sign-in
+
+- Ran the 46 blocks missing from 2026-12-02 (n10, n16–n20, c01–c20, d01–d20) with the same settings (blocks-split, holdOpen, codex gpt-6.2-sol, seed 20261213, 45 min). Canary n10 first: valid, 3 child runs, all done.
+- 16 new valid pairs (n10, n16–n20, c01–c10). With the 34 from 2026-12-02 that makes **50/80 valid**. c11–c14 are invalid: every run exited in under a second with `OpenAI Codex token refresh failed (401) refresh_token_reused`. Each run had its own copy of auth.json; once one copy refreshed the single-use refresh token, every other copy was dead. The driver was stopped after c14. c11–c20 and d01–d20 (30 blocks) remain.
+- Caveat: today's arm order was drawn from seed 20261213 over the 46-block list (and the canary alone), not over the full 80, so it differs from the order the 80-block run would have given. It is still a seeded random order.
+- Raw rows and configs: docs/evidence/ticket-13-rerun/. No analysis yet; it waits for all 80.

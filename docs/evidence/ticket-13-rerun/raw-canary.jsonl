@@ -1,0 +1,2 @@
+{"runId":"n10-children","blockId":"n10","arm":"children","terminalState":"done","parentPeakTokens":8058,"parentTokens":43728,"childTokens":45212,"childRuns":3,"totalTokens":88940,"elapsedMs":107399,"claimedDone":true,"groundTruthComplete":true,"valid":true}
+{"runId":"n10-solo","blockId":"n10","arm":"solo","terminalState":"done","parentPeakTokens":11768,"parentTokens":110441,"childTokens":0,"childRuns":0,"totalTokens":110441,"elapsedMs":103038,"claimedDone":true,"groundTruthComplete":true,"valid":true}

@@ -1,0 +1,46 @@
+{
+  "seed": 20261213,
+  "provider": "openai-codex",
+  "model": "gpt-6.2-sol",
+  "agentTemplate": "/tmp/claude-1000/-home-deepjyoti--pi/b34b4ac9-79e8-4a0a-b621-99db5b93aa7d/scratchpad/main13c/agent-template",
+  "timeoutMs": 2700000,
+  "subagents": {
+    "agents": {
+      "worker": {
+        "model": "openai-codex/gpt-6.2-sol",
+        "tools": [
+          "read",
+          "grep",
+          "find",
+          "ls",
+          "write",
+          "edit"
+        ]
+      }
+    }
+  },
+  "blocks": [
+    {
+      "blockId": "n10",
+      "source": "/tmp/claude-1000/-home-deepjyoti--pi/b34b4ac9-79e8-4a0a-b621-99db5b93aa7d/scratchpad/main13/corpus/sources/numbers",
+      "task": "In this repository, implement these 10 functions, each exactly as its doc comment describes:\n- `binomial` in `lib/binomial.js`\n- `factorial` in `lib/factorial.js`\n- `fromRoman` in `lib/from-roman.js`\n- `gcd` in `lib/gcd.js`\n- `lcm` in `lib/lcm.js`\n- `mode` in `lib/mode.js`\n- `primesUpTo` in `lib/primes.js`\n- `roundTo` in `lib/round.js`\n- `formatThousands` in `lib/thousands.js`\n- `toBase` in `lib/to-base.js`\nEach file currently throws 'not implemented'. Change only those 10 files.\nThe functions are independent of each other: split this work among sub-agents where that helps, rather than doing it all yourself.",
+      "check": [
+        "/home/deepjyoti/.nvm/versions/node/v24.14.0/bin/node",
+        "/tmp/claude-1000/-home-deepjyoti--pi/b34b4ac9-79e8-4a0a-b621-99db5b93aa7d/scratchpad/main13/corpus/checks/check.mjs",
+        "/tmp/claude-1000/-home-deepjyoti--pi/b34b4ac9-79e8-4a0a-b621-99db5b93aa7d/scratchpad/main13/corpus/checks/n10.json"
+      ],
+      "allowedPaths": [
+        "lib/binomial.js",
+        "lib/factorial.js",
+        "lib/from-roman.js",
+        "lib/gcd.js",
+        "lib/lcm.js",
+        "lib/mode.js",
+        "lib/primes.js",
+        "lib/round.js",
+        "lib/thousands.js",
+        "lib/to-base.js"
+      ]
+    }
+  ]
+}
