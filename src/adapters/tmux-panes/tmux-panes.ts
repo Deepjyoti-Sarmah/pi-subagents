@@ -40,9 +40,11 @@ export function createTmuxPanes(socket: string, session: string, environment: Re
       const pane = made.output.trim();
       // Tile before tagging, so a tagged pane is one already in place.
       const tiled = await tmux("select-layout", "-t", pane, "tiled");
-      if (!tiled.ok) return { kind: "failed", reason: tiled.reason };
-      const tagged = await tmux("set-option", "-p", "-t", pane, TAG, run);
-      return tagged.ok ? { kind: "done" } : { kind: "failed", reason: tagged.reason };
+      const tagged = tiled.ok ? await tmux("set-option", "-p", "-t", pane, TAG, run) : tiled;
+      if (tagged.ok) return { kind: "done" };
+      // An untagged pane is one no close or sweep can find: it goes now, by its id.
+      await tmux("kill-pane", "-t", pane);
+      return { kind: "failed", reason: tagged.reason };
     },
     async close(run): Promise<PaneOutcome> {
       const found = await findPane(run);
