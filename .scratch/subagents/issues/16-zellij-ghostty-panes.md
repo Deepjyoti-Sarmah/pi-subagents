@@ -4,7 +4,12 @@
 
 **Blocked by:** 15 (port, viewer, wiring)
 
-**Status:** not started.
+**Status:** Ghostty built (owner OK to test with real windows, 2026-12-04); zellij not started.
+
+## Tasks
+
+- [x] Ghostty: `ghostty --gtk-single-instance=false -e <viewer> --wait-key`, one window per run, tested against real Ghostty with a private HOME/XDG config (test/ghostty-panes.test.ts)
+- [ ] zellij (not installed)
 
 ## Notes
 
