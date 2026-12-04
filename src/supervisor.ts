@@ -23,6 +23,7 @@ import { removeDeadAssignments } from "./adapters/private-files/remove-dead-assi
 import { identifyProcess } from "./adapters/process-identity/identify-process.ts";
 import { reapProcess } from "./adapters/process-identity/reap-process.ts";
 import { startProcess } from "./adapters/process/start-process.ts";
+import { createGhosttyPanes } from "./adapters/ghostty-panes/ghostty-panes.ts";
 import { createHerdrPanes } from "./adapters/herdr-panes/herdr-panes.ts";
 import { createTmuxPanes } from "./adapters/tmux-panes/tmux-panes.ts";
 import { admitAssignment, problemWithAgents } from "./features/admission/admit-assignment.ts";
@@ -177,11 +178,11 @@ export interface SupervisorDoctor {
 /** Read-only viewer panes, one per run, in the terminal the parent runs in (ticket 15). Off by default. */
 export interface PaneOptions {
   enabled?: boolean;
-  /** "auto" picks the innermost of herdr, tmux, zellij and ghostty. herdr and tmux are built. Default "auto". */
+  /** "auto" picks the innermost of herdr, tmux, zellij and ghostty. herdr, tmux and ghostty are built. Default "auto". */
   backend?: "auto" | PaneBackendName;
   /** Most viewers open at once; later runs stay headless. Default 4. */
   max?: number;
-  /** The command a viewer pane runs. Default: node src/viewer.ts --events <eventLog> --run <id>. */
+  /** The command a viewer pane runs. Default: node src/viewer.ts --events <eventLog> --run <id>, plus --wait-key in Ghostty. */
   viewer?: (run: { id: RunId; eventLog: string }) => readonly string[];
   /** Where the terminal is detected from. Default process.env. */
   environment?: Readonly<Record<string, string | undefined>>;
@@ -251,6 +252,16 @@ async function openViewerPanes(given: PaneOptions | undefined, journal: Journal)
     // Only the core's socket and the parent terminal: viewers are parented under it, and no call reaches another core.
     const parent = environment.HC_TERMINAL_ID;
     return createViewerPanes(createHerdrPanes({ PATH, HOME, HC_SOCKET: socket, ...(parent ? { HC_TERMINAL_ID: parent } : {}) }), max, note);
+  }
+  if (name === "ghostty") {
+    // A window needs the display and the XDG dirs Ghostty reads its config from; nothing else is passed on.
+    const shown = ["DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_DATA_DIRS", "DBUS_SESSION_BUS_ADDRESS", "LANG"]
+      .flatMap((key) => environment[key] ? [[key, environment[key]] as const] : []);
+    if (!environment.DISPLAY && !environment.WAYLAND_DISPLAY) {
+      await note(undefined, "ghostty was asked for but neither $DISPLAY nor $WAYLAND_DISPLAY is set; runs stay headless");
+      return createViewerPanes(null, max, note);
+    }
+    return createViewerPanes(createGhosttyPanes({ PATH, HOME, ...Object.fromEntries(shown) }), max, note);
   }
   if (name !== "tmux") {
     await note(undefined, `${name} viewer panes are not built yet; runs stay headless`);
@@ -634,7 +645,9 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
 
   const eventLog = path.join(stateDir, "logs", "events.jsonl");
   const viewerFor = (id: RunId): readonly string[] => options.panes?.viewer?.({ id, eventLog })
-    ?? [process.execPath, path.join(import.meta.dirname, "viewer.ts"), "--events", eventLog, "--run", id];
+    ?? [process.execPath, path.join(import.meta.dirname, "viewer.ts"), "--events", eventLog, "--run", id,
+      // A Ghostty window can't be closed from outside, so a kept viewer waits for a key instead (decision 5).
+      ...(panes.status().backend === "ghostty" ? ["--wait-key"] : [])];
 
   async function closeEverything(): Promise<void> {
     await Promise.all([...writerCoordinators].map((coordinator) => coordinator.close()));
