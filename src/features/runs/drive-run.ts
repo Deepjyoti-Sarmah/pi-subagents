@@ -16,8 +16,6 @@ export interface RunNeeds {
   resumes?: RunId;
   /** The saved trees a resume replaced, when the caller accepted a changed tree. */
   changedTreeAccepted?: { saved: string[] };
-  /** Restored from the journal, still queued (ticket 17): its run_accepted and run_queued facts are already there. */
-  recovered?: boolean;
   assignment: Assignment;
   agent: AgentType;
   journal: Pick<Journal, "append">;
@@ -296,23 +294,17 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }),
   };
   const safeAgent: AgentType = { ...needs.agent, model: needs.redact(needs.agent.model) };
-  const accepted = (needs.recovered === true ? Promise.resolve() : needs.journal.append({
+  const accepted = needs.journal.append({
     type: "run_accepted", run: id, assignment: safeAssignment, agent: safeAgent,
     ...(needs.acceptedTree === undefined ? {} : { tree: needs.acceptedTree }),
     ...(needs.resumes === undefined ? {} : { resumes: needs.resumes }),
     ...(needs.changedTreeAccepted === undefined ? {} : { changedTreeAccepted: needs.changedTreeAccepted }),
-  })).then(() => {
+  }).then(() => {
     // Queued before any transition of the run, so it is the run's first record; never waited for.
     void needs.logger?.append(id, {
       kind: "start", agent: needs.redact(assignment.agent),
       ...(assignment.scope === undefined ? {} : { scopeCount: assignment.scope.length }),
     }).catch(() => {});
-    if (needs.recovered === true) {
-      waiting = true;
-      if (needs.takeTurn?.(turnCame) ?? true) turnCame();
-      else needs.announce(snapshot());
-      return;
-    }
     if (needs.takeTurn === undefined || needs.takeTurn(turnCame)) {
       for (const effect of initial.effects) perform(effect);
       return;

@@ -220,7 +220,7 @@ test("the memory floor holds starts back", { timeout: 60_000 }, async (t) => {
   await reach(lab, held.id, "cancelled", "the held run to end cancelled");
 });
 
-test("a supervisor restart restores the queue from the journal", { timeout: 90_000 }, async (t) => {
+test("a run still queued at a supervisor restart ends failed instead of running", { timeout: 90_000 }, async (t) => {
   const pi = heldPi(t);
   const limits = { maxLive: 1, memoryFloor: 0 };
   const lab = await createLab(t, () => ({ hang: true }), { pi, limits });
@@ -255,7 +255,9 @@ test("a supervisor restart restores the queue from the journal", { timeout: 90_0
   const restarted = successor;
   const stateAfter = (id: RunId): RunSnapshot["state"] | undefined => restarted.list().find((run) => run.id === id)?.state;
   assert.equal(stateAfter(first.id), "interrupted", "the live run was not ended by the restart");
-  await until(() => stateAfter(second.id) === "running", "the queued run to start after the restart", 20_000);
-  await restarted.cancel([second.id]);
-  await until(() => stateAfter(second.id) === "cancelled", "the restored run to end cancelled", 20_000);
+  // Owner decision 2026-12-04: the journal holds only the redacted assignment, so the run is not started from it.
+  const ended = await until(() => restarted.list().find((run) => run.id === second.id && run.state !== "queued"), "the queued run to end after the restart", 20_000);
+  assert.equal(ended.state, "failed", "a run queued before the restart was started from the journal");
+  assert.match(ended.reason ?? "", /restarted while this run was queued; spawn it again/);
+  assert.equal(ended.counters?.requests ?? 0, 0, "the restored queued run made a request");
 });

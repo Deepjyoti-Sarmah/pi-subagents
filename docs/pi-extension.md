@@ -69,7 +69,7 @@ The viewer only tails the run's event log. It never reads the private assignment
 
 These are parent settings. The per-spawn `limits` argument of `subagents_spawn` (deadlines and request budget) is separate.
 
-While a run waits, `subagents_check` and `subagents_list` report `state: "queued"` and `queuePosition` (1 is next to start). `subagents_wait` keeps waiting, since a queued run has not ended, and `subagents_cancel` removes it from the queue with the ending `cancelled`. The position leaves the snapshot when the run starts. Deadlines start when the run starts; queue time does not count. Runs still queued when the supervisor stops wait again, in order, when it restarts.
+While a run waits, `subagents_check` and `subagents_list` report `state: "queued"` and `queuePosition` (1 is next to start). `subagents_wait` keeps waiting, since a queued run has not ended, and `subagents_cancel` removes it from the queue with the ending `cancelled`. The position leaves the snapshot when the run starts. Deadlines start when the run starts; queue time does not count. A run still queued when the supervisor stops is not started after a restart: it ends `failed` with the reason "the supervisor restarted while this run was queued; spawn it again", because the journal keeps only the redacted assignment.
 
 ## Session state and results
 
