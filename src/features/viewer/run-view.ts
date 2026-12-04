@@ -13,7 +13,7 @@ export interface RunView {
   /** Wall time of the run's first record seen. */
   startedAt: number | null;
   lines: readonly string[];
-  ending: { state: Terminal; reason: string | null; check: string | null; at: number } | null;
+  ending: { state: Terminal; reason: string | null; checkOutcome: "failed" | "unavailable" | null; at: number } | null;
   /** Records before the first one seen were rotated away. */
   gap: boolean;
 }
@@ -32,7 +32,7 @@ export function foldRecord(view: RunView, record: RunLogRecord): RunView {
       const counted = record.counters === undefined ? seen : { ...seen, counters: record.counters };
       const state = terminalState(record.to);
       if (state === null) return counted;
-      return { ...counted, ending: { state, reason: record.reason ?? null, check: record.check ?? null, at: record.wallTime } };
+      return { ...counted, ending: { state, reason: record.reason ?? null, checkOutcome: record.checkOutcome ?? null, at: record.wallTime } };
     }
     default:
       return record satisfies never;
@@ -67,7 +67,8 @@ export function renderView(view: RunView, run: string, now: number): string[] {
   const ending = view.ending;
   if (ending === null) return out;
   out.push(rule, `${colourOf(ending.state)}${ending.state}${RESET}${ending.reason === null ? "" : ` · ${ending.reason}`}`);
-  if (ending.check !== null) out.push("check output:", ...ending.check.split("\n"));
+  // The output is not in the event log (owner, 2026-12-04): subagents_check has it.
+  if (ending.checkOutcome !== null) out.push(`check ${ending.checkOutcome} — see subagents_check`);
   return out;
 }
 

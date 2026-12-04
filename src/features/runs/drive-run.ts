@@ -111,8 +111,8 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }).catch(() => {});
   }
 
-  /** Redacted output of the last check, while it did not pass. */
-  let unpassedCheck: string | undefined;
+  /** Outcome of the last check, while it did not pass. Its output stays out of the event log (owner, 2026-12-04). */
+  let unpassedCheck: "failed" | "unavailable" | undefined;
   let requestsReported = 0;
   // Events are handled one at a time, in the order they were posted.
   let tail: Promise<void>;
@@ -136,7 +136,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
       repairCount = state.repairs;
     }
     if (event.type === "child_refused") denialCount += 1;
-    if (event.type === "judged") unpassedCheck = event.check.outcome === "passed" ? undefined : event.check.output;
+    if (event.type === "judged") unpassedCheck = event.check.outcome === "passed" ? undefined : event.check.outcome;
     const counters = countersFor(requestCount, retryCount, reminderCount, challengeCount, repairCount, usage, deadlineFires, checkTimeMs, denialCount);
     const outcome = state.phase === "ended" ? state.ending.state : state.phase;
     const reason = state.phase === "ended"
@@ -148,7 +148,7 @@ export function driveRun(needs: RunNeeds): DrivenRun {
       from: previous.phase,
       to: outcome,
       ...(reason === undefined ? {} : { reason: needs.redact(reason) }),
-      ...(state.phase === "ended" && state.ending.state !== "done" && unpassedCheck !== undefined ? { check: unpassedCheck } : {}),
+      ...(state.phase === "ended" && state.ending.state !== "done" && unpassedCheck !== undefined ? { checkOutcome: unpassedCheck } : {}),
       counters,
     }).catch(() => {});
     if (step.fact) needs.announce(snapshot());

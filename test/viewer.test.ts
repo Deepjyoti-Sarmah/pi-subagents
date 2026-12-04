@@ -56,12 +56,14 @@ test("the viewer shows the agent, scope and counters, one line per tool call, an
   assert.match(text, /supervisor check passed/);
 });
 
-test("a failed run keeps its viewer showing the ending, its reason and the check output", async (t) => {
+test("a failed run keeps its viewer showing the ending, its reason and where to find the check output", async (t) => {
   const lab = await createLab(t, writeThenFinish(), { containment: { allowUncontained: true } });
   const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("echo 'tests broke: 3 failing'; exit 1") }));
   await within(lab.supervisor.wait([id]), "run to finish");
   const viewer = startViewer(t, eventLog(lab.stateDir), id);
-  await until(() => /tests broke: 3 failing/.test(viewer.text()), "viewer to show the check output", 20_000);
+  // Owner decision 2026-12-04: the event log holds no check output, so the viewer points at subagents_check.
+  await until(() => /check failed — see subagents_check/.test(viewer.text()), "viewer to point at subagents_check", 20_000);
+  assert.doesNotMatch(viewer.text(), /tests broke: 3 failing/);
   assert.match(viewer.frame(), /\x1b\[31mfailed/);
   assert.equal(viewer.child.exitCode, null, "a failed run's viewer must stay");
   // Ours, by pid: a kept viewer stays until its pane is closed.

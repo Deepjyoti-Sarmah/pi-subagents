@@ -50,15 +50,21 @@ test("the event log has one record per tool call, naming the tool only", async (
   assert.deepEqual(tools, ["kind=tool tool=read", "kind=tool tool=write", "kind=tool tool=finish"]);
 });
 
-test("a failed ending in the event log carries the redacted check output", async (t) => {
-  const canary = "check-canary-77ab";
-  const lab = await createLab(t, writeThenFinish(), { wantedEnv: { API_TOKEN: canary }, containment: { allowUncontained: true } });
-  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`echo "tests broke near ${canary}"; exit 1`) }));
+test("a failing check's output leaves no trace in the event log", async (t) => {
+  // Owner decision 2026-12-04: the ending record keeps only the outcome and its reason; the output stays in subagents_check.
+  const marker = "check-output-marker-4c2e";
+  const lab = await createLab(t, writeThenFinish(), { containment: { allowUncontained: true } });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh(`echo "tests broke near ${marker}"; exit 1`) }));
   const [snapshot] = await within(lab.supervisor.wait([id]), "failing check to finish");
   assert.equal(snapshot?.state, "failed");
+  assert.match(snapshot?.check?.output ?? "", new RegExp(marker), "subagents_check must keep the check output");
   const ending = readLog(lab.stateDir, id).find((record) => record.kind === "transition" && record.to === "failed");
   assert.ok(ending, "the log must state the ending");
-  assert.match(String(ending.check), /tests broke near \[REDACTED\]/);
+  assert.equal(typeof ending.reason, "string");
+  const logDir = path.join(lab.stateDir, "logs");
+  for (const name of fs.readdirSync(logDir)) {
+    assert.equal(fs.readFileSync(path.join(logDir, name), "utf8").includes(marker), false, `${name} holds the check output`);
+  }
 });
 
 

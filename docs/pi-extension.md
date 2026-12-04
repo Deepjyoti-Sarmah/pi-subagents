@@ -50,7 +50,7 @@ zellij and Ghostty are accepted names but not built yet (ticket 16): auto detect
 
 A queued run gets its viewer when it starts, so the cap counts only live runs.
 
-The viewer shows the agent name, the scope as a count (`scope: N paths` or `whole root`), request and token counters, elapsed time, and one line per tool call with the tool name only. When the run ends it shows the ending state, its reason, and the check output.
+The viewer shows the agent name, the scope as a count (`scope: N paths` or `whole root`), request and token counters, elapsed time, and one line per tool call with the tool name only. When the run ends it shows the ending state and its reason; when the check did not pass it shows `check failed — see subagents_check` instead of the output, which the event log never holds.
 
 - A `done` or `unverified` run closes its pane.
 - Any other ending (`blocked`, `failed`, `cancelled`, `timed_out`, `crashed`, `interrupted`) keeps the pane open with the final state on screen, so you can read why. Kept panes are removed the next time the supervisor starts.
