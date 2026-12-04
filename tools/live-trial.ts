@@ -532,7 +532,7 @@ function claimsDone(sessionFile: string): boolean {
   return lines.at(-1) === "DONE";
 }
 
-function runArm(config: TrialConfig, block: Block, arm: Arm, runDir: string, output: string): void {
+function runArm(config: TrialConfig, block: Block, arm: Arm, runDir: string, output: string, sharedAuth: string | undefined): void {
   const workspace = path.join(runDir, "workspace");
   const agentDir = path.join(runDir, "agent");
   const home = path.join(runDir, "home");
@@ -540,9 +540,9 @@ function runArm(config: TrialConfig, block: Block, arm: Arm, runDir: string, out
   const sessions = path.join(runDir, "sessions");
   fs.cpSync(block.source, workspace, { recursive: true, verbatimSymlinks: true });
   fs.cpSync(config.agentTemplate, agentDir, { recursive: true });
-  // A refresh token is single use: a refresh in one copy kills every other copy. All runs share the template's file instead.
-  const sharedAuth = path.join(config.agentTemplate, "auth.json");
-  if (fs.existsSync(sharedAuth)) {
+  // A refresh token is single use: a refresh in one copy kills every other copy. All runs share one file instead,
+  // kept in a small folder of its own that a child's sandbox can make writable for pi's lock.
+  if (sharedAuth !== undefined) {
     fs.rmSync(path.join(agentDir, "auth.json"), { force: true });
     fs.symlinkSync(sharedAuth, path.join(agentDir, "auth.json"));
   }
@@ -596,11 +596,20 @@ function drive(configFile: string, output: string, work: string, confirmLive: bo
   const record = path.join(work, "trial-record.jsonl");
   const note = (item: Record<string, unknown>) => fs.appendFileSync(record, `${JSON.stringify(item)}\n`);
   note({ kind: "trial", seed: config.seed, provider: config.provider, model: config.model, piCli: config.piCli, configHash: createHash("sha256").update(fs.readFileSync(configFile)).digest("hex"), blocks: config.blocks.length });
+  const templateAuth = path.join(config.agentTemplate, "auth.json");
+  let sharedAuth: string | undefined;
+  if (fs.existsSync(templateAuth)) {
+    const folder = path.join(work, "auth");
+    fs.mkdirSync(folder, { mode: 0o700 });
+    sharedAuth = path.join(folder, "auth.json");
+    fs.copyFileSync(templateAuth, sharedAuth);
+    fs.chmodSync(sharedAuth, 0o600);
+  }
   const draw = random(config.seed);
   for (const block of config.blocks) {
     const order: Arm[] = draw() < 0.5 ? ["solo", "children"] : ["children", "solo"];
     const sourceHashBefore = hashDirectory(block.source);
-    for (const arm of order) runArm(config, block, arm, path.join(work, block.blockId, arm), output);
+    for (const arm of order) runArm(config, block, arm, path.join(work, block.blockId, arm), output, sharedAuth);
     const sourceHashAfter = hashDirectory(block.source);
     note({ kind: "block", blockId: block.blockId, order, sourceHashBefore, sourceHashAfter });
     require(sourceHashBefore === sourceHashAfter, `source repository changed during block ${block.blockId}; trial stopped`);

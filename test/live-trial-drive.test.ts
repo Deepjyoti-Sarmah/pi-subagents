@@ -151,17 +151,28 @@ test("drive keeps a print-mode parent alive until its child's result is delivere
   assert.equal(good.groundTruthComplete, true, JSON.stringify(good));
 });
 
-test("drive gives every run the template's one auth file, so a refreshed token is never left stale in a copy", async (t) => {
-  const provider = await startFakeProvider(script);
+test("drive gives every run one writable auth file outside the template, which a delegated child can lock", async (t) => {
+  const provider = await startFakeProvider(delegating);
   t.after(() => provider.close());
   const s = setup(t, provider.baseUrl, "fake");
   const trial: unknown = JSON.parse(fs.readFileSync(s.config, "utf8"));
   assert.ok(typeof trial === "object" && trial !== null && "agentTemplate" in trial && typeof trial.agentTemplate === "string");
-  const shared = path.join(trial.agentTemplate, "auth.json");
-  fs.writeFileSync(shared, "{}", { mode: 0o600 });
+  const template = trial.agentTemplate;
+  // A dummy file only: the test never reads the real one.
+  fs.writeFileSync(path.join(template, "auth.json"), "{}", { mode: 0o600 });
   const result = await run(["drive", "--config", s.config, "--output", s.output, "--work", s.work]);
   assert.equal(result.status, 0, result.stderr);
   const runs = ["good", "stray"].flatMap((block) => ["solo", "children"].map((arm) => path.join(s.work, block, arm, "agent", "auth.json")));
-  for (const file of runs) assert.equal(fs.realpathSync(file), fs.realpathSync(shared), file);
-  assert.equal(objects(s.output).length, 4);
+  const good = objects(s.output).find((row) => row.blockId === "good" && row.arm === "children");
+  assert.ok(good);
+  const journals = fs.readdirSync(path.join(s.work, "good", "children", "agent"), { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith(".jsonl")).map((name) => fs.readFileSync(path.join(s.work, "good", "children", "agent", name), "utf8")).join("\n");
+  assert.match(journals, /"type":"child_started"/);
+  assert.doesNotMatch(journals, /EROFS|Credential store/);
+  assert.equal(good.childRuns, 1, JSON.stringify(good));
+  assert.equal(good.terminalState, "done", JSON.stringify(good));
+  const shared = new Set(runs.map((file) => fs.realpathSync(file)));
+  assert.equal(shared.size, 1, [...shared].join(", "));
+  const [file] = [...shared];
+  assert.ok(file !== undefined && !file.startsWith(fs.realpathSync(template) + path.sep), file);
 });
