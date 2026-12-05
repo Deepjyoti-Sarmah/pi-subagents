@@ -468,6 +468,53 @@ test("a supervisor journals writer copies, leases, and checked integration", asy
   await coordinator.close();
 });
 
+test("doctor reports each writer copy as active, integrated or abandoned", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-writer-doctor-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const { repository, storage } = await makeGitRepository(dir, "value=base\n");
+  const supervisor = await createSupervisor({ stateDir: path.join(dir, "state"), agents: {} });
+  t.after(() => supervisor.close());
+  const coordinator = supervisor.multiAgent({
+    repository,
+    storage,
+    resultBranch: "results/doctor",
+    capacity: 1,
+    maxDiskBytes: 100_000,
+    check: { command: [process.execPath, "-e", "process.exit(0)"] },
+  });
+  let integrated = "";
+  await coordinator.submit({ diskBytes: 100 }, async (workspace) => {
+    integrated = workspace.directory;
+    await fs.writeFile(path.join(workspace.directory, "shared.txt"), "value=checked\n");
+  });
+  let abandoned = "";
+  await assert.rejects(coordinator.submit({ diskBytes: 100 }, async (workspace) => {
+    abandoned = workspace.directory;
+    throw new Error("writer gave up");
+  }), /writer gave up/);
+  const hold = gate();
+  const started = gate();
+  let active = "";
+  const running = coordinator.submit({ diskBytes: 100 }, async (workspace) => {
+    active = workspace.directory;
+    started.open();
+    await hold.opened;
+    throw new Error("released");
+  });
+  await within(started.opened, "third writer starts");
+  try {
+    assert.deepEqual(supervisor.doctor().worktrees, [
+      { directory: integrated, state: "integrated" },
+      { directory: abandoned, state: "abandoned" },
+      { directory: active, state: "active" },
+    ]);
+  } finally {
+    hold.open();
+  }
+  await assert.rejects(running, /released/);
+  await coordinator.close();
+});
+
 async function makeGitRepository(dir: string, contents: string): Promise<{ repository: string; storage: string; base: string }> {
   const repository = path.join(dir, "repo");
   const storage = path.join(dir, "writers");

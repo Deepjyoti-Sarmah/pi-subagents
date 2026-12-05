@@ -170,7 +170,7 @@ test("recovery writes an interrupted terminal explanation that can be read from 
   const terminal = records.findLast((record) => record.run === run && record.to === "interrupted");
   assert.ok(terminal, "missing interrupted terminal log");
   assert.equal(terminal.reason, "supervisor stopped before recording an ending");
-  assert.equal(supervisor.doctor().orphans[0]?.id, run);
+  assert.deepEqual(supervisor.doctor().orphans, [{ id: run, reason: "supervisor stopped before recording an ending" }]);
 });
 
 test("an unverified terminal state is explained by its event log record", async (t) => {
@@ -255,3 +255,18 @@ function logCounter(record: Record<string, unknown>, name: string): number {
   const counters = Value.Parse(Counters, record.counters);
   return counters[name] ?? 0;
 }
+
+test("doctor reports whether process containment is available and why not", async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "pi-doctor-containment-"));
+  const supervisors: Awaited<ReturnType<typeof createSupervisor>>[] = [];
+  t.after(async () => {
+    for (const supervisor of supervisors) await supervisor.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+  const missing = await createSupervisor({ stateDir: path.join(directory, "missing"), agents: {}, containment: { bwrapPath: path.join(directory, "no-bwrap") } });
+  supervisors.push(missing);
+  assert.deepEqual(missing.doctor().containment, { available: false, reason: "bwrap PID namespace containment is unavailable" });
+  const present = await createSupervisor({ stateDir: path.join(directory, "present"), agents: {} });
+  supervisors.push(present);
+  assert.deepEqual(present.doctor().containment, { available: true });
+});
