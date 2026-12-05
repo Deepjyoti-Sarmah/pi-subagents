@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { createSupervisor, createWriterIntegrator, createWriterScheduler, createWriterWorkspace, listAbandonedWriterCopies } from "../src/supervisor.ts";
 import { gate, within } from "./support/lab.ts";
 
@@ -58,6 +58,26 @@ test("a concurrent writer cannot pass the capacity reservation", async () => {
   await first;
   await within(started.opened, "second writer starts after capacity releases");
   await second;
+  await scheduler.close();
+});
+
+test("capacity holds once every pending callback has run, not just the first microtask", async () => {
+  const scheduler = createWriterScheduler({ capacity: 1, maxDiskBytes: 100 });
+  const release = gate();
+  let running = 0;
+  let mostRunning = 0;
+  const work = async () => {
+    running += 1;
+    mostRunning = Math.max(mostRunning, running);
+    await release.opened;
+    running -= 1;
+  };
+  const writers = [scheduler.submit({ diskBytes: 10 }, work), scheduler.submit({ diskBytes: 10 }, work)];
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(mostRunning, 1, "a second writer started while the first held the only slot");
+  release.open();
+  await Promise.all(writers);
+  assert.equal(mostRunning, 1);
   await scheduler.close();
 });
 
@@ -364,6 +384,59 @@ test("the coordinator queues isolated writers and integrates successful work", a
   assert.equal(integrated, "left=new\nseparator\nright=new\n");
   assert.deepEqual(await coordinator.listAbandoned(), []);
   await coordinator.close();
+});
+
+async function concurrentOneFileEdits(t: TestContext, name: string, contents: readonly [string, string]) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), `pi-writer-${name}-`));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const { repository, storage } = await makeGitRepository(dir, "left=old\nseparator\nright=old\n");
+  const supervisor = await createSupervisor({ stateDir: path.join(dir, "state"), agents: {} });
+  t.after(() => supervisor.close());
+  const resultBranch = `results/${name}`;
+  const coordinator = supervisor.multiAgent({
+    repository,
+    storage,
+    resultBranch,
+    capacity: 2,
+    maxDiskBytes: 1_000_000,
+    check: { command: [process.execPath, "-e", "process.exit(0)"] },
+  });
+  t.after(() => coordinator.close());
+  const bothEdited = gate();
+  const directories: string[] = [];
+  const edit = (text: string) => coordinator.submit({ diskBytes: 100 }, async (workspace) => {
+    await fs.writeFile(path.join(workspace.directory, "shared.txt"), text);
+    directories.push(workspace.directory);
+    if (directories.length === 2) bothEdited.open();
+    await bothEdited.opened;
+    return workspace.directory;
+  });
+  const results = await within(Promise.allSettled([edit(contents[0]), edit(contents[1])]), "both writers edit at the same time and finish");
+  const integrated = execFileSync("git", ["-C", repository, "show", `${resultBranch}:shared.txt`], { encoding: "utf8" });
+  return { results, integrated, directories, abandoned: await coordinator.listAbandoned() };
+}
+
+test("two concurrent runs editing different lines of one file lose no edit", async (t) => {
+  const { results, integrated } = await concurrentOneFileEdits(t, "one-file", ["left=new\nseparator\nright=old\n", "left=old\nseparator\nright=new\n"]);
+  assert.deepEqual(results.map((result) => result.status), ["fulfilled", "fulfilled"]);
+  assert.equal(integrated, "left=new\nseparator\nright=new\n");
+});
+
+test("two concurrent runs editing the same line report a conflict and keep the losing copy", async (t) => {
+  const { results, integrated, directories, abandoned } = await concurrentOneFileEdits(t, "same-line", ["left=first\nseparator\nright=old\n", "left=second\nseparator\nright=old\n"]);
+  const won = results.filter((result) => result.status === "fulfilled");
+  const lost = results.filter((result) => result.status === "rejected");
+  assert.equal(won.length, 1);
+  assert.equal(lost.length, 1);
+  const reason: unknown = lost[0]?.status === "rejected" ? lost[0].reason : undefined;
+  assert.ok(reason instanceof Error);
+  assert.match(reason.message, /textual conflict/);
+  const winner = won[0]?.status === "fulfilled" ? won[0].value : "";
+  const loser = directories.find((directory) => directory !== winner) ?? "";
+  assert.equal(integrated, await fs.readFile(path.join(winner, "shared.txt"), "utf8"));
+  assert.deepEqual(abandoned, [loser]);
+  assert.notEqual(await fs.readFile(path.join(loser, "shared.txt"), "utf8"), integrated);
+  assert.match(await fs.readFile(path.join(loser, "shared.txt"), "utf8"), /^left=(first|second)\n/);
 });
 
 test("a supervisor journals writer copies, leases, and checked integration", async (t) => {
