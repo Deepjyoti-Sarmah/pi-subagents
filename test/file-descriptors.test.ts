@@ -20,7 +20,7 @@ const SCRIPT = `
   let crowdings = 0;
   childProcess.spawn = (...args) => {
     const command = Array.isArray(args[1]) ? args[1] : [];
-    const target = args[0] === "bwrap" ? command.includes(crowded) : args[0] === crowded;
+    const target = args[0] === crowded || command.includes(crowded); // wrapped in a scope and bwrap, or bare
     if (!target || crowdings++ > 0) return spawn(...args);
     const held = [];
     try { for (;;) held.push(fs.openSync("/dev/null")); } catch { /* none is left */ }

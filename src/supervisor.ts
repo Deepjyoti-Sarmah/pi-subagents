@@ -17,6 +17,7 @@ import { openJsonlLog } from "./adapters/observability/jsonl-log.ts";
 import { buildPiCommand } from "./adapters/pi-process/pi-command.ts";
 import { startChild } from "./adapters/pi-process/start-child.ts";
 import { probeBwrap } from "./adapters/containment/probe-bwrap.ts";
+import { prepareCheckSandbox, type CheckSandboxOptions } from "./adapters/command/check-sandbox.ts";
 import { systemClock } from "./adapters/clock/system-clock.ts";
 import { createPrivateFiles } from "./adapters/private-files/private-files.ts";
 import { removeDeadAssignments } from "./adapters/private-files/remove-dead-assignments.ts";
@@ -200,8 +201,10 @@ export interface SupervisorOptions {
    * PID namespace containment. Uncontained children require an explicit opt-in.
    * `writablePaths`: absolute folders a contained child may write besides its agent folder. Default none; the live trial
    * names its shared auth folder here so children can lock the one auth.json every run links to.
+   * `checks`: a contained check runs with no network and an empty home (tool folders on PATH stay readable), under
+   * memory and task caps in a systemd user scope (default 2 GiB, 512 tasks). Without a scope it runs uncapped, with one note.
    */
-  containment?: { bwrapPath?: string; allowUncontained?: boolean; writablePaths?: readonly string[] };
+  containment?: { bwrapPath?: string; allowUncontained?: boolean; writablePaths?: readonly string[]; checks?: CheckSandboxOptions };
   /** Defaults are first response 120 s, idle 180 s, tool 15 min and total child time 30 min. */
   deadlines?: Partial<DeadlineLimits>;
   /** Injectable timer scheduler. The default uses Node timers. */
@@ -528,7 +531,11 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     return extra;
   }
   const trees = createFrozenTrees(frozenDir, startProcess, inherited);
-  const judging = createJudge(trees, createRunCommand(startProcess, inherited, bwrap));
+  const checkSandbox = prepareCheckSandbox(options.containment?.checks ?? {}, inherited.PATH);
+  if (bwrap.available && checkSandbox.scopeUnavailable) {
+    await journal.append({ type: "check_limits_note", reason: checkSandbox.scopeUnavailable });
+  }
+  const judging = createJudge(trees, createRunCommand(startProcess, inherited, bwrap, checkSandbox));
   const privateFiles = createPrivateFiles(path.join(stateDir, "assignments"));
   const compareToState = createCompareTo(stateDir);
   const runs = new Map<RunId, DrivenRun>();
