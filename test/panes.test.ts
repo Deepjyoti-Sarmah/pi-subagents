@@ -1,10 +1,11 @@
 // Ticket 15 stage 1: viewer panes through S1, against a real tmux server on a private socket.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import type { RunId } from "../src/supervisor.ts";
-import { createLab, gate, sh, until, within, writeThenFinish } from "./support/lab.ts";
+import { createLab, gate, PI_COMMAND, sh, until, within, writeThenFinish } from "./support/lab.ts";
 import type { ProviderRequest, Reply } from "./support/fake-provider.ts";
 import { startPrivateTmux, type PrivateTmux } from "./support/tmux.ts";
 
@@ -274,4 +275,81 @@ test("a queued run has no viewer until it starts", { timeout: TEST_MS }, async (
   release.open();
   await until(() => paneOf(tmux, second.id), "the second viewer to open once it starts", 15_000);
   await within(lab.supervisor.wait([first.id, second.id]), "runs to finish", WAIT_MS);
+});
+
+/** Writes a fresh journal segment the way a supervisor would, so a restart reads it as a crash. */
+function rewriteJournal(stateDir: string, facts: Record<string, unknown>[]): void {
+  const dir = path.join(stateDir, "journal");
+  for (const name of fs.readdirSync(dir)) fs.rmSync(path.join(dir, name));
+  let previous = "0".repeat(64);
+  const lines = facts.map((fact, index) => {
+    const body = JSON.stringify({ seq: index + 1, prev: previous, t: Date.now(), ...fact });
+    const sum = createHash("sha256").update(body).digest("hex");
+    previous = sum;
+    return `${body.slice(0, -1)},"sum":"${sum}"}`;
+  });
+  fs.writeFileSync(path.join(dir, "000001.jsonl"), `${lines.join("\n")}\n`);
+}
+
+function acceptedRecord(stateDir: string, run: string): Record<string, unknown> {
+  const dir = path.join(stateDir, "journal");
+  for (const name of fs.readdirSync(dir)) {
+    for (const line of fs.readFileSync(path.join(dir, name), "utf8").split("\n").filter(Boolean)) {
+      const record: unknown = JSON.parse(line);
+      if (typeof record === "object" && record !== null && "type" in record && record.type === "run_accepted"
+        && "run" in record && record.run === run) return record;
+    }
+  }
+  throw new Error(`no accepted run ${run}`);
+}
+
+test("a resumed run opens a fresh viewer after the crashed run's stale viewer is closed", { timeout: TEST_MS }, async (t) => {
+  const tmux = startPrivateTmux(t);
+  const first = gate();
+  const second = gate();
+  t.after(() => { first.open(); second.open(); });
+  const finish: Reply = { calls: [["finish", { status: "done", summary: "s", evidence: "e" }]] };
+  const lab = await createLab(t, async ({ n }) => {
+    await (n === 0 ? first.opened : second.opened);
+    return finish;
+  }, {
+    containment: { allowUncontained: true },
+    panes: { enabled: true, environment: tmux.environment, viewer: tailViewer },
+  });
+  const assignment = lab.assignment({ check: sh("exit 0") });
+  const original = await lab.supervisor.spawn(assignment);
+  await until(() => paneOf(tmux, original.id), "the original viewer to open", 15_000);
+  const accepted = acceptedRecord(lab.stateDir, original.id);
+  await within(lab.supervisor.close(), "supervisor to close", WAIT_MS);
+  assert.ok(paneOf(tmux, original.id), "control: the crashed run's viewer was left behind");
+  first.open(); // the cancelled child's request is no longer awaited by anyone
+
+  const stat = fs.readFileSync(`/proc/${process.pid}/stat`, "utf8");
+  const startTicks = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
+  const bootId = fs.readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
+  rewriteJournal(lab.stateDir, [
+    { type: "supervisor_opened", format: 1, process: { pid: process.pid, startTicks, bootId } },
+    { type: "run_accepted", run: original.id, tree: accepted.tree, assignment, agent: accepted.agent },
+    { type: "run_ended", run: original.id, ending: { state: "interrupted", reason: "simulated supervisor crash" } },
+  ]);
+  const { createSupervisor } = await import("../src/supervisor.ts");
+  const successor = await createSupervisor({
+    stateDir: lab.stateDir, agents: {}, pi: PI_COMMAND, containment: { allowUncontained: true },
+    panes: { enabled: true, environment: tmux.environment, viewer: tailViewer },
+    env: {
+      HOME: path.join(lab.dir, "home"), TMPDIR: path.join(lab.dir, "tmp"),
+      PI_CODING_AGENT_DIR: path.join(lab.dir, "agent"), PI_OFFLINE: "1", PI_TELEMETRY: "0",
+    },
+  });
+  t.after(() => successor.close());
+  assert.equal(paneOf(tmux, original.id), undefined, "the crashed run's stale viewer stayed open");
+
+  const resumed = await successor.resume(original.id);
+  await until(() => paneOf(tmux, resumed.id), "the resumed run's viewer to open", 15_000);
+  assert.deepEqual(successor.doctor().panes, { backend: "tmux", open: 1, headless: 0 });
+  second.open();
+  const [snapshot] = await within(successor.wait([resumed.id]), "resumed run to finish", WAIT_MS);
+  assert.equal(snapshot?.state, "done");
+  await until(() => paneOf(tmux, resumed.id) === undefined, "the resumed viewer to close", 15_000);
+  assert.deepEqual(paneNotes(lab.stateDir), []);
 });

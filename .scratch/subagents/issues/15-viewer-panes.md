@@ -31,7 +31,7 @@
 - Taking over a child, or typing into it.
 - herdr's remote machines (`--on`).
 - A summary line in the parent's own pane.
-- Viewers for resumed runs. To revisit after the first version ships.
+- ~~Viewers for resumed runs.~~ Done, see decision 12.
 
 ## Tasks
 
@@ -57,3 +57,9 @@ Amended (owner, 2026-12-03): the task line is dropped from the start record beca
 Amended again (owner, 2026-12-03): the scope paths are private under ticket 01 too, so the start record holds only their number, `scopeCount` (absent means the whole root). The header shows `scope: N paths` or `whole root`. Closed (owner, 2026-12-03): tool records drop `path` too, since an edit path can repeat a scoped name; a tool record is `{kind, tool}` and each viewer line shows the tool name only.
 
 Amended (owner decision 2026-12-04): the check output is dropped from the event log. The ending record keeps only the outcome of a check that did not pass (`checkOutcome`) and the reason; the viewer shows `check failed — see subagents_check`. The journal and `subagents_check` keep the output as before.
+
+## Decision 12 (owner, 2026-12-05): viewers for resumed runs
+
+A resumed run opens a fresh viewer exactly like a new run: same cap, same close/keep rules. The crashed run's stale viewer is closed by the startup sweep before anything resumes. The old pane is never reattached. Resume itself is unchanged (ticket 04 and ticket 12 settle what can be resumed).
+
+The existing code already did this, because `resume` goes through the same spawn path and the sweep covers every restored run. Proof in `test/panes.test.ts` ("a resumed run opens a fresh viewer after the crashed run's stale viewer is closed"): green 1466; mutants killed: resume opens no viewer 1467, sweep keeps a crashed run's viewer 1468.
