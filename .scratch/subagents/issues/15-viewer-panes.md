@@ -42,7 +42,7 @@
 - [x] herdr: prove a private hc server is isolated (with a control), then build the adapter (`--no-notify` checked by a test)
 - [x] (follow-up ticket) zellij and Ghostty adapters (moved to ticket 16: Ghostty done (5da035a), zellij done 2026-12-05)
 - [ ] manual check on each installed backend (open: owner's manual check in tmux, herdr and zellij)
-- [x] `npm run verify` green apart from the known hard-link failures (2026-12-05: 1226 pass; fails are the 4 hard-link tests plus one memory-floor load flake (passes alone))
+- [x] `npm run verify` green apart from the known hard-link failures (2026-12-06: 1252 tests, 1248 pass; the only fails are the 4 known hard-link tests)
 
 ## herdr isolation proof (2026-12-03)
 
