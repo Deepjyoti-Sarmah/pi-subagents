@@ -87,6 +87,15 @@ test("what a check started in the background is ended with it", async (t) => {
   assert.deepEqual(lab.processes(), [], "a process of the check survived");
 });
 
+test("what an uncontained check started in the background is ended with its process group", async (t) => {
+  const lab = await createLab(t, () => ({ hang: true }), {
+    pi: claimingPi(t),
+    containment: { bwrapPath: "/missing/bwrap", allowUncontained: true },
+  });
+  assert.equal((await judged(lab, "sleep 300 >/dev/null 2>&1 & exit 0")).state, "done");
+  assert.deepEqual(lab.processes(), [], "a process of the uncontained check survived");
+});
+
 test("a check's result does not wait for a process that escaped it and holds its output open", async (t) => {
   const lab = await claiming(t);
   const started = Date.now();

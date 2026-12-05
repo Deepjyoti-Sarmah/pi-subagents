@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** done (merged 4d981fc). Mutants not run. (audit 2026-12-05)
+**Status:** done (merged 4d981fc). Mutants run 2026-12-05: all caught (ledger 1459-1465).
 
 - [x] distinct reasons for first-response, idle, tool and wall deadlines
 - [x] a slow child that keeps streaming is not killed by the idle deadline; a long tool call is not idle
@@ -15,7 +15,7 @@
 - [x] filesystem containment: a check sees the live root and the real git directories read-only or not at all. Proved against each way back that a copy alone leaves open: the root's absolute path; hooksPath, include.path and alternates; symlinks inside `.git` that leave the root; absolute core.worktree in `.git/modules/*`; bare repositories; links and directories outside that lead back
 - [x] if containment is unavailable, spawn refuses unless explicitly allowed, and records that
 - [x] when pi compacts a child, the run continues and the assignment stays verbatim; a failed compaction ends with a reason
-- [ ] mutants: assignment in the user prompt; one shared deadline; no suspend handling; kill only the direct child (open: no mutant run recorded)
+- [x] mutants: assignment in the user prompt; one shared deadline; no suspend handling; kill only the direct child (ledger 1459 private-assignment, 1460 and 1461 deadlines, 1462 pi without its pid namespace caught by endings and child-process; the check-command group kill survived, so a new uncontained-check test in check-process kills it: mutant 1463, red 1465, green 1464)
 
 ## Evidence
 
