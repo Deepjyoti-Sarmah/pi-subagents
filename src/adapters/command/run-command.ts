@@ -2,6 +2,7 @@ import path from "node:path";
 import { constants as osConstants } from "node:os";
 import type { RunCommand } from "../../ports/command.ts";
 import type { StartProcess } from "../../ports/start-process.ts";
+import { hidingArguments, managerEnvironment, type CheckSandbox } from "./check-sandbox.ts";
 
 type BwrapCapability = { available: true; path: string } | { available: false; path: string; reason: string };
 
@@ -22,23 +23,29 @@ const checkWrapper = (contained: boolean) => [
   'child.once("error", error => report("start", error.code || "UNKNOWN", 127));',
   `child.once("exit", (code, signal) => { child.stdout.destroy(); child.stderr.destroy(); ${contained ? 'try { process.kill(-1, "SIGKILL"); } catch {} ' : ""}signal ? report("signal", signal, code ?? 1) : flushThenExit(code ?? 1); });`,
 ].join("\n");
-export function createRunCommand(startProcess: StartProcess, env: Readonly<Record<string, string>>, containment: BwrapCapability): RunCommand {
+export function createRunCommand(startProcess: StartProcess, env: Readonly<Record<string, string>>, containment: BwrapCapability, sandbox: CheckSandbox): RunCommand {
   return async ({ command, directory, timeoutMs, signal }) => {
     let output = "";
     const collector = () => {
       const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
       return (data: Uint8Array) => { output = (output + decoder.decode(data, { stream: true })).slice(-OUTPUT_TAIL); };
     };
+    // Without the ceiling, git in a copy that has no .git would find a repository above it.
+    const checkEnv = { ...env, GIT_CEILING_DIRECTORIES: path.dirname(directory) };
     const checkCommand = [process.execPath, "-e", checkWrapper(containment.available), ...command];
     const start = await startProcess({
       command: containment.available ? [
+        // systemd-run execs bwrap in place, so the pid and group stay the ones started here.
+        ...(sandbox.scope ?? []),
         containment.path, "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "/", "/",
+        ...hidingArguments(sandbox),
         "--bind", directory, directory, "--proc", "/proc", "--dev", "/dev",
+        // systemd-run needs the manager's address; the check gets only its own environment.
+        ...(sandbox.scope ? ["--clearenv", ...Object.entries(checkEnv).flatMap(([name, value]) => ["--setenv", name, value])] : []),
         "--chdir", directory, "--", ...checkCommand,
       ] : checkCommand,
       directory: containment.available ? "/" : directory, input: "none",
-      // Without the ceiling, git in a copy that has no .git would find a repository above it.
-      env: { ...env, GIT_CEILING_DIRECTORIES: path.dirname(directory) },
+      env: containment.available && sandbox.scope ? { ...checkEnv, ...managerEnvironment() } : checkEnv,
       group: "own", // so that ending it ends what it started (a setsid descendant escapes: ticket 03)
       onOutput: collector(),
       onErrors: collector(),

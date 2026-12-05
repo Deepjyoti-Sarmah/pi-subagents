@@ -31,6 +31,8 @@ for (const syncNumber of [1, 2, 3, 4, 5, 6, 7]) {
         PI_CODING_AGENT_DIR: agentDir,
         PI_OFFLINE: "1",
         PI_TELEMETRY: "0",
+        // The user manager, so checks get their scope and the journal holds no limits note to shift the boundaries.
+        ...Object.fromEntries(["XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"].flatMap((name) => { const value = process.env[name]; return value ? [[name, value]] : []; })),
       },
       stdio: "ignore",
     });
