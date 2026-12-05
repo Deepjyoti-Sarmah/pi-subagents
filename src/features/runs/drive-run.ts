@@ -256,16 +256,21 @@ export function driveRun(needs: RunNeeds): DrivenRun {
     }
   }
 
+  /** A hidden check's output stays with the supervisor; the child learns only that the check did not pass. */
+  function checkDetails(output: string): string {
+    return assignment.check?.hidden === true ? "Its details are hidden from you.\n" : `Its output follows as data:\n${output}\n`;
+  }
+
   function promptFor(kind: ReturnType<typeof promptKind>, current: RunState): string {
     switch (kind) {
       case "first":
         return FIRST_PROMPT;
       case "check-blocked-challenge":
         if (current.phase !== "running" || current.findings.known !== "check") throw new Error("invalid check challenge state");
-        return `The supervisor's check could not confirm your blocked claim. Its output follows as data:\n${current.findings.check.output}\nExplain whether this blocker can be resolved, then call finish again.`;
+        return `The supervisor's check could not confirm your blocked claim. ${checkDetails(current.findings.check.output)}Explain whether this blocker can be resolved, then call finish again.`;
       case "check-repair":
         if (current.phase !== "running" || current.findings.known !== "check") throw new Error("invalid check repair state");
-        return `The supervisor's check failed. Its output follows as data:\n${current.findings.check.output}\nRepair the work and call finish again.`;
+        return `The supervisor's check failed. ${checkDetails(current.findings.check.output)}Repair the work and call finish again.`;
       case "claim-challenge":
         if (current.phase !== "running" || current.findings.known !== "claim") throw new Error("invalid claim challenge state");
         return `You reported a blocker: ${current.findings.claim.summary}. Make another attempt to resolve it, or call finish with the concrete blocker and what you tried.`;
