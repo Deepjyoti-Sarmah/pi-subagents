@@ -27,6 +27,7 @@ import { startProcess } from "./adapters/process/start-process.ts";
 import { createGhosttyPanes } from "./adapters/ghostty-panes/ghostty-panes.ts";
 import { createHerdrPanes } from "./adapters/herdr-panes/herdr-panes.ts";
 import { createTmuxPanes } from "./adapters/tmux-panes/tmux-panes.ts";
+import { createZellijPanes } from "./adapters/zellij-panes/zellij-panes.ts";
 import { admitAssignment, problemWithAgents } from "./features/admission/admit-assignment.ts";
 import { createJudge, DEFAULT_TIMEOUT_MS } from "./features/checks/create-judge.ts";
 import { startRunDeadlines, type DeadlineLimits } from "./features/deadlines/run-deadlines.ts";
@@ -179,7 +180,7 @@ export interface SupervisorDoctor {
 /** Read-only viewer panes, one per run, in the terminal the parent runs in (ticket 15). Off by default. */
 export interface PaneOptions {
   enabled?: boolean;
-  /** "auto" picks the innermost of herdr, tmux, zellij and ghostty. herdr, tmux and ghostty are built. Default "auto". */
+  /** "auto" picks the innermost of herdr, tmux, zellij and ghostty. All four are built. Default "auto". */
   backend?: "auto" | PaneBackendName;
   /** Most viewers open at once; later runs stay headless. Default 4. */
   max?: number;
@@ -270,9 +271,15 @@ async function openViewerPanes(given: PaneOptions | undefined, journal: Journal)
     }
     return createViewerPanes(createGhosttyPanes({ PATH, HOME, ...Object.fromEntries(shown) }), max, note);
   }
-  if (name !== "tmux") {
-    await note(undefined, `${name} viewer panes are not built yet; runs stay headless`);
-    return createViewerPanes(null, max, note);
+  if (name === "zellij") {
+    const session = environment.ZELLIJ_SESSION_NAME ?? "";
+    if (session === "") {
+      await note(undefined, "zellij was asked for but $ZELLIJ_SESSION_NAME names no zellij session; runs stay headless");
+      return createViewerPanes(null, max, note);
+    }
+    // Only what finds the session's socket: the session is named on every call, and no call reaches another server.
+    const shown = ["ZELLIJ_SOCKET_DIR", "XDG_RUNTIME_DIR", "TMPDIR"].flatMap((key) => environment[key] ? [[key, environment[key]] as const] : []);
+    return createViewerPanes(createZellijPanes(session, { PATH, HOME, ...Object.fromEntries(shown) }), max, note);
   }
   const [socket = "", , session = ""] = (environment.TMUX ?? "").split(",");
   if (socket === "" || session === "") {
