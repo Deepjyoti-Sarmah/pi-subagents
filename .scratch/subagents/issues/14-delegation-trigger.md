@@ -4,7 +4,7 @@
 
 **Blocked by:** 13
 
-**Status:** reopened (2026-12-02): delegation trigger works (holdOpen + split hint, 80/80 runs delegated), but every child failed on DNS (sandbox hid /etc/resolv.conf; fixed). childTokens was 0 because children never reached the provider, not a counting bug. Child work under a real provider is still unshown.
+**Status:** closed (2026-12-05): the trigger (holdOpen + split hint) works, and child work under a real provider is now shown (ticket 13 rerun, c7bbd99).
 
 Tickets 11 and 13 (pilot) both had 0 child runs. In ticket 13's pilot, 10-function blocks still took about 1 minute and fit easily in one context. The children arm's peak context was 11–16% above solo, purely from the extension's tools.
 
@@ -55,3 +55,12 @@ The zero child tokens were not a counting fault. Every one of the 219 child runs
 In the 2-block live probe, 2 of 6 child runs implemented their functions, then ended blocked because they had no shell to run code (the instructions said not to report unverified work). Fixed in branch verify-means: the instructions now define verification as reading back the work, and say that being unable to run code is not a blocker. Ledger 1272 red, 1273 green. This has not been checked against a live model yet.
 
 Live check (2026-12-02, same 2 blocks): all 4 child runs ended unverified with 0 challenges, none blocked. All 4 parent runs ended done with ground truth complete.
+
+## Closed (2026-12-05)
+
+Ticket 13's completed rerun (80/80 valid pairs, c7bbd99) answers both open points:
+- **Delegation happens:** all 80 children-arm runs delegated, 223 child runs (about 2.8 per block).
+- **Child work under a real provider is shown:** children reached the provider with no DNS, sign-in or sandbox failures. Mean child tokens were 49,657 per children-arm run, so child usage is counted.
+- Delegated work was safe and complete: false DONE 0/80, completion 80/80 in both arms.
+
+The H1 result itself (16.2% lower parent peak, failing the 20% bar) belongs to ticket 13. No further probes are planned.
