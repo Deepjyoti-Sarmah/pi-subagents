@@ -4,7 +4,7 @@
 
 **Blocked by:** none. It touches the supervisor's spawn path, so it starts after ticket 15's tmux branch merges.
 
-**Status:** spec agreed (owner, 2026-12-03); no code yet.
+**Status:** done (merged 9045acb; review fixes 4e44171). (audit 2026-12-05)
 
 ## Decisions (owner, 2026-12-03)
 
@@ -45,7 +45,7 @@ Answered from S1 (2026-12-03), as proposed:
 
 ## Tasks
 
-- [ ] measure the real RSS of one child (no model calls: a fakePi child) to set the default
-- [ ] S1 tests: limit honored, ordering, cancel while queued, deadline from start, queue timeout, memory floor holds starts, restart fails a queued run (amended 2026-12-04)
-- [ ] implementation in features/runs (scheduler) and the supervisor
-- [ ] `npm run verify` green apart from the known hard-link failures
+- [x] measure the real RSS of one child (no model calls: a fakePi child) to set the default
+- [x] S1 tests: limit honored, ordering, cancel while queued, deadline from start, queue timeout, memory floor holds starts, restart fails a queued run (amended 2026-12-04)
+- [x] implementation in features/runs (scheduler) and the supervisor
+- [x] `npm run verify` green apart from the known hard-link failures (2026-12-05: 1226 pass; fails are the 4 hard-link tests plus a journal test that queued under the memory floor when the host was low on memory (passes 3/3 alone))

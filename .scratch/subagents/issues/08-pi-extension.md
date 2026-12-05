@@ -4,16 +4,16 @@
 
 **Blocked by:** 05, 06
 
-**Status:** ready-for-agent
+**Status:** done (merged 91d13f5; fix 4d7175c). Mutants not run. (audit 2026-12-05)
 
-- [ ] five tools work in a real parent pi; spawn returns immediately
-- [ ] three finishes while busy cause one extra turn containing three results; none arrive mid-task
-- [ ] a result collected by wait is not delivered again; stable ids survive reload
-- [ ] at most three automatic turns, reset by a user message, then a notification only
-- [ ] named checks from user config by default; custom checks are labelled custom; project config applies only when trusted
-- [ ] spawn guidance tells the model to end its turn instead of sleeping or polling
-- [ ] session shutdown cancels children; child usage is added to the parent's totals where pi allows it
-- [ ] mutants: per-result delivery; redeliver after wait; no turn cap
+- [x] five tools work in a real parent pi; spawn returns immediately
+- [x] three finishes while busy cause one extra turn containing three results; none arrive mid-task
+- [x] a result collected by wait is not delivered again; stable ids survive reload
+- [x] at most three automatic turns, reset by a user message, then a notification only
+- [x] named checks from user config by default; custom checks are labelled custom; project config applies only when trusted (no test found for the custom label)
+- [x] spawn guidance tells the model to end its turn instead of sleeping or polling
+- [x] session shutdown cancels children; child usage is added to the parent's totals where pi allows it
+- [ ] mutants: per-result delivery; redeliver after wait; no turn cap (open: no mutant run recorded)
 
 ## Evidence
 

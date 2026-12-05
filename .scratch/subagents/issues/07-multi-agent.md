@@ -4,16 +4,16 @@
 
 **Blocked by:** 04, 05, 06
 
-**Status:** ready-for-agent
+**Status:** done (merged 76c8336; fix 21b88ac). Open: two-runs-one-file test, mutants. (audit 2026-12-05)
 
-- [ ] each writer gets its own worktree from a recorded base; dirty parent changes are refused or recorded, never lost
-- [ ] capacity is enforced without races; excess runs queue in order; cancel works while queued
-- [ ] leases on named resources (database, port) are exclusive and released on every terminal state and after a crash
-- [ ] integration is serial; a textual conflict stops with both versions preserved
-- [ ] a textually clean but semantically broken merge is caught by the post-merge check and rolled back
-- [ ] two runs editing one file lose no edit
-- [ ] abandoned worktrees are reported; one with unmerged work is never deleted automatically
-- [ ] mutants: shared worktree; no post-merge check; capacity check after an await
+- [x] each writer gets its own worktree from a recorded base; dirty parent changes are refused or recorded, never lost
+- [x] capacity is enforced without races; excess runs queue in order; cancel works while queued
+- [x] leases on named resources (database, port) are exclusive and released on every terminal state and after a crash
+- [x] integration is serial; a textual conflict stops with both versions preserved
+- [x] a textually clean but semantically broken merge is caught by the post-merge check and rolled back
+- [ ] two runs editing one file lose no edit (open: no test for two runs editing one file)
+- [x] abandoned worktrees are reported; one with unmerged work is never deleted automatically
+- [ ] mutants: shared worktree; no post-merge check; capacity check after an await (open: no mutant run recorded)
 
 ## Evidence
 

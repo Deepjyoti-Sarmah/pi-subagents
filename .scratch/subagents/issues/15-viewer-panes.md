@@ -4,7 +4,7 @@
 
 **Blocked by:** none (independent of 13/14)
 
-**Status:** spec agreed (2026-12-03); testing amended the same day (see decision 10); no code yet.
+**Status:** built (merged cf5e0d9 tmux, d20fc4a viewer, b601c17 herdr, 4e44171 fixes). Open: owner's manual check; zellij in ticket 16. (audit 2026-12-05)
 
 ## Decisions (owner, 2026-12-03)
 
@@ -35,14 +35,14 @@
 
 ## Tasks
 
-- [ ] `PaneBackend` port; tests through S1 against real tmux on a private socket
-- [ ] viewer process (event-log tail, header, body, success/failure exit behavior)
-- [ ] supervisor wiring: settings, detection, cap, open on start, close/keep on ending, journal notes, sweep on start
-- [ ] tmux adapter (CI)
+- [x] `PaneBackend` port; tests through S1 against real tmux on a private socket
+- [x] viewer process (event-log tail, header, body, success/failure exit behavior)
+- [x] supervisor wiring: settings, detection, cap, open on start, close/keep on ending, journal notes, sweep on start
+- [x] tmux adapter (CI) (no CI in the repo; runs in `npm test`)
 - [x] herdr: prove a private hc server is isolated (with a control), then build the adapter (`--no-notify` checked by a test)
-- [ ] (follow-up ticket) zellij and Ghostty adapters
-- [ ] manual check on each installed backend
-- [ ] `npm run verify` green apart from the known hard-link failures
+- [ ] (follow-up ticket) zellij and Ghostty adapters (moved to ticket 16: Ghostty done (5da035a), zellij open)
+- [ ] manual check on each installed backend (open: owner's manual check in tmux and herdr)
+- [x] `npm run verify` green apart from the known hard-link failures (2026-12-05: 1226 pass; fails are the 4 hard-link tests plus one memory-floor load flake (passes alone))
 
 ## herdr isolation proof (2026-12-03)
 

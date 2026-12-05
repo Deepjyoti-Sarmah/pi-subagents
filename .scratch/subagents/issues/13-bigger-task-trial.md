@@ -13,8 +13,8 @@ Ticket 11 (95df981, `docs/evidence/ticket-11-live/`) failed its pre-registered r
 - [x] grader positive and negative controls for every block; no check that can crash on a valid answer (fix the n10-style serialization; print with a BigInt-safe replacer)
 - [x] arms, thresholds, sample size, and the delegation-prompt policy written into a new protocol before the first live call; ticket 11's protocol and results left unchanged
 - [x] report how often the children arm actually delegates (child runs per block), next to H1, so "no delegation" can't pass for "no effect" again
-- [ ] fixture corpus only; sources hashed before and after each block; all raw rows kept
-- [ ] no live call until the owner says go (cost: each block will cost several times what a ticket 11 block did)
+- [x] fixture corpus only; sources hashed before and after each block; all raw rows kept
+- [x] no live call until the owner says go (cost: each block will cost several times what a ticket 11 block did)
 
 ## Open questions for the owner
 

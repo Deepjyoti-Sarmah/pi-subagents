@@ -8,14 +8,14 @@
 
 Tickets 11 and 13 (pilot) both had 0 child runs. In ticket 13's pilot, 10-function blocks still took about 1 minute and fit easily in one context. The children arm's peak context was 11–16% above solo, purely from the extension's tools.
 
-- [ ] owner picks which levers to try (each is a separate small probe, few runs, unrecorded):
+- [x] owner picks which levers to try (each is a separate small probe, few runs, unrecorded):
   - (a) the task text suggests delegating ("split this among sub-agents where it helps")
   - (b) blocks too big for one context: many modules with real reading, or a context budget the parent cannot fit alone
   - (c) a direct test of the children tool: the task requires children, and we measure correctness, cost and false DONE of delegated work
   - (d) review the extension's tool descriptions and system prompt for anything that discourages use
-- [ ] a probe counts as a success only if the children arm starts children in most runs; the threshold is fixed before the probe runs
-- [ ] no provider call until the owner says go for each probe
-- [ ] if a lever works, write a new protocol for a recorded trial (ticket 11/13 protocols and results stay unchanged)
+- [x] a probe counts as a success only if the children arm starts children in most runs; the threshold is fixed before the probe runs
+- [x] no provider call until the owner says go for each probe
+- [x] if a lever works, write a new protocol for a recorded trial (ticket 11/13 protocols and results stay unchanged)
 
 ## Comments
 - 2026-12-01, lever (d) review (no model calls). **Delegation was impossible in tickets 11 and 13.** `trial-blocks.ts build` wrote `subagents: {}`, so the children arm had no agent types: the supervisor did not start, and every spawn would have been refused. The parent was never told any agent type name. The six tools also all shared one summary line ("Supervise delegated work…"), which says nothing about what delegating is for. The parent never tried to spawn, so the recorded numbers stand, but neither trial tested delegation. Ticket 11's results are left unchanged.

@@ -4,17 +4,17 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** partly done (merged 45b24ee, 80c9b12). Open: sandbox network/memory/process limits, hidden-check test, untrusted-framing test, mutants. (audit 2026-12-05)
 
-- [ ] protected files (tests, check config, package manifest, .git) are restored pristine in the judged copy, and a change to them refuses `done`
-- [ ] out-of-scope changes refuse `done` and are named, including via the shell, symlinks, hard links, renames, deletions and mode changes
-- [ ] hidden checks and their output details never reach the child's root, environment or prompts unless allowed
-- [ ] a check reporting fewer tests than its configured minimum fails
-- [ ] the sandbox shell has no network, no home, no host processes, and bounded time, output, memory and processes
-- [ ] path guard: absolute, .., ~, file://, @, symlink, sibling-prefix and not-yet-existing paths
-- [ ] the child environment is an allowlist; secrets in our logs, journal and results are redacted
-- [ ] child results are framed as untrusted data for the parent
-- [ ] mutants: each guard disabled in turn
+- [x] protected files (tests, check config, package manifest, .git) are restored pristine in the judged copy, and a change to them refuses `done`
+- [x] out-of-scope changes refuse `done` and are named, including via the shell, symlinks, hard links, renames, deletions and mode changes
+- [ ] hidden checks and their output details never reach the child's root, environment or prompts unless allowed (open: no test for hidden checks)
+- [x] a check reporting fewer tests than its configured minimum fails
+- [ ] the sandbox shell has no network, no home, no host processes, and bounded time, output, memory and processes (open: child has no shell tool, but bwrap does not cut the network or limit memory or processes)
+- [x] path guard: absolute, .., ~, file://, @, symlink, sibling-prefix and not-yet-existing paths
+- [x] the child environment is an allowlist; secrets in our logs, journal and results are redacted
+- [ ] child results are framed as untrusted data for the parent (open: framed in code (src/extension.ts, src/schema/claim.ts), no test asserts it)
+- [ ] mutants: each guard disabled in turn (open: no mutant run recorded)
 
 ## Evidence
 
