@@ -551,6 +551,7 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
   /** Runs that have not ended, including those not yet accepted. */
   const active = new Set<DrivenRun>();
   const writerCoordinators = new Set<MultiAgentCoordinator>();
+  const writerFacts: Record<string, unknown>[] = [];
   const liveAssignments = new Map<string, Promise<RunId>>();
   const completed = new Map<string, { id: RunId; tree: string }[]>();
   const listeners = new Set<(snapshot: RunSnapshot) => void>();
@@ -821,14 +822,20 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
       return cancelled.map((run) => run.snapshot());
     },
     list: () => [...restoredRuns.values(), ...[...runs.values()].map((run) => run.snapshot())],
-    doctor: () => ({ ...describeSupervisor(restoredRuns, runs, journal.records, bwrap, logger.status()), panes: panes.status() }),
+    doctor: () => ({ ...describeSupervisor(restoredRuns, runs, [...journal.records, ...writerFacts], bwrap, logger.status()), panes: panes.status() }),
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
     multiAgent(coordinatorOptions) {
       if (closing) throw new Error("the supervisor is closed");
-      const coordinator = makeMultiAgentCoordinator(coordinatorOptions, journal);
+      // journal.records holds only prior segments; doctor also needs this session's writer facts.
+      const recording: Journal = {
+        records: journal.records,
+        append: async (fact) => { await journal.append(fact); writerFacts.push({ ...fact }); },
+        close: () => journal.close(),
+      };
+      const coordinator = makeMultiAgentCoordinator(coordinatorOptions, recording);
       writerCoordinators.add(coordinator);
       return coordinator;
     },

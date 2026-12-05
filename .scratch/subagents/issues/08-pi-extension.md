@@ -4,7 +4,7 @@
 
 **Blocked by:** 05, 06
 
-**Status:** done (merged 91d13f5; fix 4d7175c). Mutants not run. (audit 2026-12-05)
+**Status:** done (merged 91d13f5; fix 4d7175c). Mutants run on branch t08-09, 2026-12-05: all three killed.
 
 - [x] five tools work in a real parent pi; spawn returns immediately
 - [x] three finishes while busy cause one extra turn containing three results; none arrive mid-task
@@ -13,7 +13,7 @@
 - [x] named checks from user config by default; custom checks are labelled custom; project config applies only when trusted (no test found for the custom label)
 - [x] spawn guidance tells the model to end its turn instead of sleeping or polling
 - [x] session shutdown cancels children; child usage is added to the parent's totals where pi allows it
-- [ ] mutants: per-result delivery; redeliver after wait; no turn cap (open: no mutant run recorded)
+- [x] mutants: per-result delivery (killed, 1450); redeliver after wait (killed, 1452); no turn cap (killed, 1451)
 
 ## Evidence
 
