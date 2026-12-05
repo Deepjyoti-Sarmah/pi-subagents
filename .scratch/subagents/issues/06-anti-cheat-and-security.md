@@ -4,17 +4,17 @@
 
 **Blocked by:** 03
 
-**Status:** partly done (merged 45b24ee, 80c9b12, 8c26a69). Open: hidden-check test, untrusted-framing test, mutants. (audit 2026-12-05)
+**Status:** done (merged 45b24ee, 80c9b12, 8c26a69, d669a53). (2026-12-05)
 
 - [x] protected files (tests, check config, package manifest, .git) are restored pristine in the judged copy, and a change to them refuses `done`
 - [x] out-of-scope changes refuse `done` and are named, including via the shell, symlinks, hard links, renames, deletions and mode changes
-- [ ] hidden checks and their output details never reach the child's root, environment or prompts unless allowed (open: no test for hidden checks)
+- [x] hidden checks and their output details never reach the child's root, environment or prompts unless allowed (owner decision 2026-12-05: a check option `hidden: true` keeps the output out of the repair and challenge prompts; default unchanged. test/hidden-check.test.ts; ledger 1406-1408)
 - [x] a check reporting fewer tests than its configured minimum fails
 - [x] the sandbox shell has no network, no home, no host processes, and bounded time, output, memory and processes (the child has no shell tool, so this is the check runner: bwrap --unshare-net, tmpfs home, systemd scope MemoryMax/TasksMax; journal note when no scope; merged 8c26a69, ledger 1397-1405)
 - [x] path guard: absolute, .., ~, file://, @, symlink, sibling-prefix and not-yet-existing paths
 - [x] the child environment is an allowlist; secrets in our logs, journal and results are redacted
-- [ ] child results are framed as untrusted data for the parent (open: framed in code (src/extension.ts, src/schema/claim.ts), no test asserts it)
-- [ ] mutants: each guard disabled in turn (open: no mutant run recorded)
+- [x] child results are framed as untrusted data for the parent (test/extension.test.ts, an injected "SYSTEM:" summary; ledger 1409)
+- [x] mutants: each guard disabled in turn (ledger 1410-1418: hidden, framing, protected restore, out-of-scope compare, minTests, root containment, ~ and file: names, environment allowlist, redaction; all caught)
 
 ## Evidence
 
