@@ -205,6 +205,12 @@ function persistDeliveryState(current: SessionRuntime): Promise<void> {
   return write;
 }
 
+/** Every other session's event log, so a new session's sweep removes viewers they kept for runs that ended there. */
+async function otherSessionLogs(sessionsDir: string, key: string): Promise<string[]> {
+  const entries = await fs.readdir(sessionsDir, { withFileTypes: true }).catch(() => []);
+  return entries.filter((entry) => entry.isDirectory() && entry.name !== key).map((entry) => path.join(sessionsDir, entry.name, "logs", "events.jsonl"));
+}
+
 async function start(pi: ExtensionAPI, context: ExtensionContext): Promise<SessionRuntime> {
   const key = sessionKey(context);
   const existing = runtimes.get(key);
@@ -215,7 +221,8 @@ async function start(pi: ExtensionAPI, context: ExtensionContext): Promise<Sessi
   const stateDir = path.join(agentDir, "subagents", key);
   await fs.mkdir(stateDir, { recursive: true, mode: 0o700 });
   const saved = await restoreDeliveryState(stateDir);
-  const supervisor = await createSupervisor({ stateDir, agents: config.agents, env: { PI_CODING_AGENT_DIR: agentDir }, ...(config.panes === undefined ? {} : { panes: config.panes }), ...(config.limits === undefined ? {} : { limits: config.limits }), ...(config.writablePaths === undefined ? {} : { containment: { writablePaths: config.writablePaths } }) });
+  const panes = config.panes === undefined ? undefined : { ...config.panes, otherEventLogs: await otherSessionLogs(path.join(agentDir, "subagents"), key) };
+  const supervisor = await createSupervisor({ stateDir, agents: config.agents, env: { PI_CODING_AGENT_DIR: agentDir }, ...(panes === undefined ? {} : { panes }), ...(config.limits === undefined ? {} : { limits: config.limits }), ...(config.writablePaths === undefined ? {} : { containment: { writablePaths: config.writablePaths } }) });
   const runtime: SessionRuntime = {
     supervisor, stateDir, delivered: new Set(saved.delivered), uncertain: new Set(saved.uncertain),
     automaticTurns: saved.automaticTurns, capNotified: new Set(saved.capNotified), pendingAuto: new Set(), writes: Promise.resolve(),

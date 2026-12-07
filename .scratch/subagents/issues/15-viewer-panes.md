@@ -26,6 +26,12 @@
 9. ~~**Testing:** one backend contract suite (open, close, keep, list by label, lost pane, cap) runs against a fake backend and against a headless tmux server in CI. herdr, zellij and Ghostty run the same suite but skip when their tool is not installed. herdr is checked on the owner's machine. No model calls are needed: children come from fakePi.~~ Superseded by 10.
 10. **Testing, amended (owner, 2026-12-03):** TESTING.md forbids skips and fake versions of our own modules, so each adapter is tested only against its real tool, isolated. Stage 1: tmux on a private socket (`tmux -S <temp>/sock`). herdr follows once a private `hc` server is shown, with a control, to be isolated from the owner's running herdr (dropped otherwise). zellij (not installed) and Ghostty (it would open desktop windows) move to a follow-up ticket.
 
+**Decision 6, amended (owner, 2026-12-07):** the variables are inherited, so tmux started inside herdr still has `$HC_TERMINAL_SOCKET`, and the old order picked herdr. Now the nearest ancestor process that is a backend (`herdr-core`, `tmux: server`, `zellij`, `ghostty`, read from `/proc`) wins, if its variable is set. The variable order is the fallback when no ancestor matches. Found in the owner's tmux manual check.
+
+**Decision 7, amended (owner, 2026-12-07):** each pi session has its own state dir, so a new session never swept a viewer kept by an earlier one. The startup sweep now also removes kept viewers of runs whose ending is in another session's event log under the same agent dir. A run that is still live elsewhere has no ending and is left alone. A crashed session's viewers stay until that session is opened again. Found in the same tmux manual check.
+
+Proof for both amendments: `test/panes.test.ts` ("auto detection picks the innermost terminal…", "…runs that ended in another session") and `test/extension.test.ts` ("a new session's start removes a viewer another session kept…"). Green 1469, and 1473 after the log parse was typed. Mutants killed: detection ignores ancestry 1470, sweep ignores other sessions' logs 1471, any logged run counts as ended 1472 (1474 on the typed parse).
+
 ## Out of scope
 
 - Taking over a child, or typing into it.
@@ -41,7 +47,7 @@
 - [x] tmux adapter (CI) (no CI in the repo; runs in `npm test`)
 - [x] herdr: prove a private hc server is isolated (with a control), then build the adapter (`--no-notify` checked by a test)
 - [x] (follow-up ticket) zellij and Ghostty adapters (moved to ticket 16: Ghostty done (5da035a), zellij done 2026-12-05)
-- [ ] manual check on each installed backend (open: owner's manual check in tmux, herdr and zellij)
+- [ ] manual check on each installed backend (tmux done 2026-12-07: open, live view, close on done, keep on failed, same-session sweep all passed; it found the two bugs fixed under decisions 6 and 7 amended. Open: herdr and zellij)
 - [x] `npm run verify` green apart from the known hard-link failures (2026-12-06: 1252 tests, 1248 pass; the only fails are the 4 known hard-link tests)
 
 ## herdr isolation proof (2026-12-03)

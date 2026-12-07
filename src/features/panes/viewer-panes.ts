@@ -6,12 +6,33 @@ import type { RunSnapshot } from "../../schema/run-snapshot.ts";
 export const PANE_BACKENDS = ["herdr", "tmux", "zellij", "ghostty"] as const;
 export type PaneBackendName = (typeof PANE_BACKENDS)[number];
 
-/** Innermost first (ticket 15, decision 6): herdr runs inside tmux, tmux inside a terminal, and so on. */
-export function detectPaneBackend(environment: Readonly<Record<string, string | undefined>>): PaneBackendName | null {
-  if (environment.HC_TERMINAL_SOCKET) return "herdr";
-  if (environment.TMUX) return "tmux";
-  if (environment.ZELLIJ) return "zellij";
-  if (environment.TERM_PROGRAM === "ghostty") return "ghostty";
+/** The process names each backend's own process has, so an ancestor can be told apart from an inherited variable. */
+const ANCESTOR_NAMES: Readonly<Record<string, PaneBackendName>> = { "herdr-core": "herdr", "tmux: server": "tmux", zellij: "zellij", ghostty: "ghostty" };
+
+/** Whether the variables a backend needs are set; an ancestor without them cannot be reached. */
+function present(name: PaneBackendName, environment: Readonly<Record<string, string | undefined>>): boolean {
+  switch (name) {
+    case "herdr": return Boolean(environment.HC_TERMINAL_SOCKET);
+    case "tmux": return Boolean(environment.TMUX);
+    case "zellij": return Boolean(environment.ZELLIJ);
+    case "ghostty": return environment.TERM_PROGRAM === "ghostty";
+  }
+}
+
+/**
+ * The innermost terminal wins (ticket 15, decision 6, amended 2026-12-07). Variables are inherited, so tmux started in
+ * herdr still has $HC_TERMINAL_SOCKET: the nearest ancestor process that is a backend decides. Only when no ancestor is
+ * one (or the ancestry is unknown) does the variable order herdr, tmux, zellij, Ghostty decide.
+ */
+export function detectPaneBackend(
+  environment: Readonly<Record<string, string | undefined>>,
+  ancestry: readonly string[] = [],
+): PaneBackendName | null {
+  for (const comm of ancestry) {
+    const name = ANCESTOR_NAMES[comm];
+    if (name !== undefined && present(name, environment)) return name;
+  }
+  for (const name of PANE_BACKENDS) if (present(name, environment)) return name;
   return null;
 }
 

@@ -7,6 +7,7 @@ import { once } from "node:events";
 import { test } from "node:test";
 import { startFakeProvider } from "./support/fake-provider.ts";
 import { gate, until } from "./support/lab.ts";
+import { RUN_TAG, startPrivateTmux } from "./support/tmux.ts";
 
 const PI_PACKAGE = path.join(os.homedir(), ".pi/agent/install/releases/1.6.0/node_modules/@earendil-works/pi-coding-agent");
 const PI_CLI = path.join(PI_PACKAGE, "dist/bundle/cli.js");
@@ -646,6 +647,58 @@ test("the user's panes setting reaches the supervisor, as subagents_doctor shows
   child.stdin.write(`${JSON.stringify({ id: "panes", type: "prompt", message: "show the doctor" })}\n`);
   const report = await until(() => provider.requests.flatMap((request) => request.messages).find((message) => message.text.includes("Supervisor diagnostics")), "doctor report", 20_000);
   assert.match(report.text, /"panes":\{"backend":"tmux","open":0,"headless":0\}/);
+});
+
+test("a new session's start removes a viewer another session kept for a run that ended there", async (t) => {
+  const tmux = startPrivateTmux(t);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-other-session-"));
+  const agentDir = path.join(dir, "agent");
+  const ended = "11111111-1111-4111-8111-111111111111";
+  const live = "22222222-2222-4222-8222-222222222222";
+  // An earlier session's log: one run failed (its viewer was kept), one is still running there.
+  const otherLogs = path.join(agentDir, "subagents", "earlier-session", "logs");
+  fs.mkdirSync(otherLogs, { recursive: true });
+  fs.writeFileSync(path.join(otherLogs, "events.jsonl"), [
+    { kind: "transition", run: ended, seq: 1, wallTime: 1, event: "check_failed", from: "judging", to: "failed" },
+    { kind: "transition", run: live, seq: 1, wallTime: 1, event: "child_started", from: "starting", to: "running" },
+  ].map((record) => JSON.stringify(record)).join("\n") + "\n");
+  for (const run of [ended, live]) {
+    const pane = tmux.tmux("split-window", "-d", "-P", "-F", "#{pane_id}", "-t", "parent", "cat").trim();
+    tmux.tmux("set-option", "-p", "-t", pane, RUN_TAG, run);
+  }
+  const provider = await startFakeProvider((request) => {
+    const text = request.messages.map((message) => message.text).join("\n");
+    if (request.tools.includes("subagents_doctor") && !text.includes("Supervisor diagnostics")) return { calls: [["subagents_doctor", {}]] };
+    return { text: "done" };
+  });
+  fs.writeFileSync(path.join(agentDir, "models.json"), JSON.stringify({ providers: {
+    fake: { baseUrl: provider.baseUrl, apiKey: "x", api: "openai-completions", models: [{ id: "fake" }] },
+  } }));
+  fs.writeFileSync(path.join(agentDir, "subagents.json"), JSON.stringify({
+    agents: { writer: { model: "fake/fake", tools: ["read", "write"] } },
+    panes: { enabled: true, backend: "tmux", max: 2 },
+  }));
+  // Named tmux and no herdr variables: nothing here can reach a herdr core.
+  const { HC_TERMINAL_SOCKET: _socket, HC_TERMINAL_ID: _id, HC_SCOPE: _scope, ...inherited } = process.env;
+  const child = spawn(process.execPath, [PI_CLI, "--mode", "rpc", "--no-session", "--no-approve", "--provider", "fake", "--model", "fake", "--extension", SOURCE], {
+    cwd: dir,
+    env: { ...inherited, HOME: dir, PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_TELEMETRY: "0", ...tmux.environment },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  child.stdout.resume();
+  child.stderr.resume();
+  t.after(async () => {
+    child.stdin.end();
+    if (child.exitCode === null) await beforeDeadline(once(child, "exit"), () => new Error("pi shutdown deadline"), 5_000).catch(() => {});
+    if (child.exitCode === null && child.pid !== undefined && child.pid > 0) child.kill("SIGKILL");
+    await provider.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  child.stdin.write(`${JSON.stringify({ id: "panes", type: "prompt", message: "show the doctor" })}\n`);
+  await until(() => provider.requests.flatMap((request) => request.messages).find((message) => message.text.includes("Supervisor diagnostics")), "doctor report", 20_000);
+  const runs = tmux.panes().map((pane) => pane.run);
+  assert.ok(!runs.includes(ended), "the ended run's kept viewer is removed");
+  assert.ok(runs.includes(live), "a run still live in the other session keeps its viewer");
 });
 
 test("a child's claim reaches the parent framed as untrusted data, with the supervisor's state beside it", async (t) => {

@@ -236,6 +236,47 @@ test("the next supervisor start removes kept viewers of finished runs and leaves
   }
 });
 
+test("auto detection picks the innermost terminal: tmux started inside herdr gets tmux viewers", { timeout: TEST_MS }, async (t) => {
+  const tmux = startPrivateTmux(t);
+  // herdr's variables are inherited into tmux; the socket names no core, so nothing can reach a real herdr.
+  const environment = { ...tmux.environment, HC_TERMINAL_SOCKET: path.join(tmux.socket, "..", "no-such-hc.sock"), HC_TERMINAL_ID: "outer" };
+  const lab = await createLab(t, writeThenFinish(), {
+    containment: { allowUncontained: true },
+    panes: { enabled: true, environment, ancestry: ["zsh", "tmux: server", "zsh", "herdr-core", "systemd"], viewer: tailViewer },
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("exit 1") }));
+  await within(lab.supervisor.wait([id]), "run to fail", WAIT_MS);
+  await until(() => paneOf(tmux, id) !== undefined, "the viewer to open in tmux", WAIT_MS);
+  assert.equal(lab.supervisor.doctor().panes.backend, "tmux");
+});
+
+test("the next supervisor start also removes kept viewers of runs that ended in another session", { timeout: TEST_MS }, async (t) => {
+  const tmux = startPrivateTmux(t);
+  const lab = await createLab(t, writeThenFinish(), {
+    containment: { allowUncontained: true },
+    panes: { enabled: true, environment: tmux.environment, viewer: tailViewer },
+  });
+  const { id } = await lab.supervisor.spawn(lab.assignment({ check: sh("exit 1") }));
+  await within(lab.supervisor.wait([id]), "run to fail", WAIT_MS);
+  await within(lab.supervisor.close(), "supervisor to close", WAIT_MS);
+  assert.ok(paneOf(tmux, id), "control: the failed run's viewer was kept");
+  const stranger = tmux.tmux("split-window", "-d", "-P", "-F", "#{pane_id}", "-t", "parent", "cat").trim();
+  tmux.tmux("set-option", "-p", "-t", stranger, "@pi-subagents-run", "00000000-0000-4000-8000-000000000000");
+  const otherSession = fs.mkdtempSync(path.join(path.dirname(lab.stateDir), "other-session-"));
+  t.after(() => fs.rmSync(otherSession, { recursive: true, force: true }));
+  const { createSupervisor } = await import("../src/supervisor.ts");
+  const next = await createSupervisor({
+    stateDir: otherSession, agents: { writer: { model: "fake/fake", tools: ["read"] } }, containment: { allowUncontained: true },
+    panes: { enabled: true, environment: tmux.environment, viewer: tailViewer, otherEventLogs: [path.join(lab.stateDir, "logs", "events.jsonl")] },
+  });
+  try {
+    assert.equal(paneOf(tmux, id), undefined);
+    assert.ok(paneOf(tmux, "00000000-0000-4000-8000-000000000000"), "a pane of a run no event log ended was removed");
+  } finally {
+    await next.close();
+  }
+});
+
 test("a real tmux pane runs the real viewer, which shows the run's header and never its task", { timeout: TEST_MS }, async (t) => {
   const tmux = startPrivateTmux(t);
   const lab = await createLab(t, writeThenFinish(), {
