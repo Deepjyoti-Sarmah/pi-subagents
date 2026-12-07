@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { access, chmod, constants, mkdir, open, realpath } from "node:fs/promises";
 import path from "node:path";
+import { Type } from "typebox";
 import { Value } from "typebox/value";
 import { createRunCommand } from "./adapters/command/run-command.ts";
 import { readInheritedEnvironment } from "./adapters/environment/inherited-environment.ts";
@@ -44,6 +45,8 @@ import type { RunLogger } from "./ports/observability.ts";
 import { AgentType as AgentTypeSchema, Assignment as AssignmentSchema, WaitTimeout, type AgentType, type Assignment, type Check } from "./schema/assignment.ts";
 import { CHILD_CONFIG_ENV, type ChildConfig } from "./schema/child-config.ts";
 import { RunId } from "./schema/run-id.ts";
+import { readAncestry } from "./adapters/process-ancestry/read-ancestry.ts";
+import { terminalState } from "./features/viewer/run-view.ts";
 import type { RunSnapshot } from "./schema/run-snapshot.ts";
 import { Usage as UsageSchema } from "./schema/usage.ts";
 import { createWriterIntegrator, type WriterIntegrationCheck } from "./adapters/multi-agent/writer-integrator.ts";
@@ -188,6 +191,10 @@ export interface PaneOptions {
   viewer?: (run: { id: RunId; eventLog: string }) => readonly string[];
   /** Where the terminal is detected from. Default process.env. */
   environment?: Readonly<Record<string, string | undefined>>;
+  /** Process names of this process's ancestors, nearest first; the nearest backend among them wins. Default: read from /proc. */
+  ancestry?: readonly string[];
+  /** Event logs of other sessions: the startup sweep also removes kept viewers of runs that ended in them. */
+  otherEventLogs?: readonly string[];
 }
 
 export interface SupervisorOptions {
@@ -238,6 +245,32 @@ function defaultMaxLive(memory: Memory): number {
   return Math.min(8, Math.max(1, Math.floor(reading.totalBytes / (1.5 * GIB))));
 }
 
+const LoggedTransition = Type.Object({ kind: Type.Literal("transition"), to: Type.String(), run: RunId });
+
+/** One event-log line, or null when it does not parse. */
+function parsedLine(line: string): unknown {
+  try {
+    const value: unknown = JSON.parse(line);
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+/** Runs with an ending in the given event logs. A log that cannot be read, or a line that does not parse, adds nothing. */
+function endedIn(eventLogs: readonly string[]): RunId[] {
+  const ended: RunId[] = [];
+  for (const eventLog of eventLogs) {
+    let text: string;
+    try { text = fs.readFileSync(eventLog, "utf8"); } catch { continue; }
+    for (const line of text.split("\n")) {
+      const record = parsedLine(line);
+      if (Value.Check(LoggedTransition, record) && terminalState(record.to) !== null) ended.push(record.run);
+    }
+  }
+  return ended;
+}
+
 /** Chooses the backend. A backend that is named or detected but cannot be used leaves runs headless, with one note. */
 async function openViewerPanes(given: PaneOptions | undefined, journal: Journal): Promise<ViewerPanes> {
   const noteFor = (backend: string) => async (run: RunId | undefined, reason: string) => {
@@ -246,7 +279,7 @@ async function openViewerPanes(given: PaneOptions | undefined, journal: Journal)
   if (given?.enabled !== true) return createViewerPanes(null, 0, noteFor("none"));
   const environment = given.environment ?? process.env;
   const max = given.max ?? DEFAULT_PANE_MAX;
-  const name = given.backend === undefined || given.backend === "auto" ? detectPaneBackend(environment) : given.backend;
+  const name = given.backend === undefined || given.backend === "auto" ? detectPaneBackend(environment, given.ancestry ?? readAncestry()) : given.backend;
   if (name === null) return createViewerPanes(null, max, noteFor("none"));
   const note = noteFor(name);
   const PATH = environment.PATH ?? process.env.PATH ?? "/usr/bin:/bin";
@@ -503,7 +536,8 @@ export async function createSupervisor(options: SupervisorOptions): Promise<Supe
     }
     await restoreWriters(journal);
     panes = await openViewerPanes(options.panes, journal);
-    await panes.sweep(new Set(restoredRuns.keys())); // every restored run has ended, so its kept viewer is done
+    // Every restored run has ended, so its kept viewer is done; so has every run another session's log records an ending for.
+    await panes.sweep(new Set([...restoredRuns.keys(), ...endedIn(options.panes?.otherEventLogs ?? [])]));
   } catch (error) {
     await stateLock.close();
     throw error;
