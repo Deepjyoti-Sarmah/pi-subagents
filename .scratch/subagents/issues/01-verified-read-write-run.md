@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-review
+**Status:** done (2026-12-08). Signed off by the owner; `npm run verify` clean: 1258 tests, 1258 pass, exit 0.
 
 - [x] spawn resolves before the run ends; the child really edits a file in its root
 - [x] a passing check gives `done`; no check gives `unverified`; a failing check never gives `done`

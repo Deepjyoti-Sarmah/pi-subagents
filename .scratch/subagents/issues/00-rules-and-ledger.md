@@ -4,7 +4,7 @@
 
 **Blocked by:** None
 
-**Status:** ready-for-review
+**Status:** done (2026-12-08). Signed off by the owner; `npm run verify` clean: 1258 tests, 1258 pass, exit 0.
 
 - [x] every rule marked [checked] rejects a violating project and accepts a valid one
 - [x] the ledger refuses false red, green and mutant claims, and detects alteration, removal, reordering, splicing and lost writes

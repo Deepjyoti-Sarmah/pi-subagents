@@ -80,6 +80,8 @@ export async function createLab(
     agents: AGENTS,
     pi: piWith ? piWith(stateDir) : PI_COMMAND,
     env: { HOME: home, TMPDIR: tmp, PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_TELEMETRY: "0", ...wantedEnv },
+    // A fixed, plentiful memory reading: the real /proc/meminfo would queue runs under load, and a fake clock never retries them.
+    memory: { read: () => ({ availableBytes: 16 * 2 ** 30, totalBytes: 16 * 2 ** 30 }) },
     ...overrides,
   });
   return {
