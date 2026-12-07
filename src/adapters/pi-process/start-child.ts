@@ -168,11 +168,12 @@ export async function startChild(options: {
     ? [
         options.containment.path, "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "/", "/",
         "--unsetenv", "PWD",
+        // The empty TMPDIR goes first, so an agent folder or writable path under it is bound on top, not hidden.
+        ...(options.env.TMPDIR ? ["--tmpfs", options.env.TMPDIR] : []),
         ...(options.env.PI_CODING_AGENT_DIR
           ? ["--bind", options.env.PI_CODING_AGENT_DIR, options.env.PI_CODING_AGENT_DIR]
           : []),
         ...(options.containment.writablePaths ?? []).flatMap((writable) => ["--bind", writable, writable]),
-        ...(options.env.TMPDIR ? ["--tmpfs", options.env.TMPDIR] : []),
         "--tmpfs", "/run",
         // The tmpfs hides a resolver config that /etc/resolv.conf links into /run (systemd-resolved), which breaks provider lookups.
         ...resolverUnderRun(),

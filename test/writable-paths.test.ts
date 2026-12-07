@@ -39,3 +39,22 @@ test("a child can write a folder the supervisor names as writable", async (t) =>
   await runOnce(lab);
   assert.equal(fs.existsSync(path.join(shared, "probe")), true, "the named folder was not writable");
 });
+
+// The child gets an empty TMPDIR. An agent folder or writable path under TMPDIR must still show through it.
+const SEES_AGENT = ["sh", "-c", 'exec <&-; test -f "$PI_CODING_AGENT_DIR/models.json" && touch "$PI_CODING_AGENT_DIR/seen"; exit 3'];
+
+test("an agent folder under TMPDIR stays visible and writable to the child", async (t) => {
+  const lab = await createLab(t, HANG, { pi: SEES_AGENT, wantedEnv: { TMPDIR: os.tmpdir() } });
+  await runOnce(lab);
+  assert.equal(fs.existsSync(path.join(lab.dir, "agent", "seen")), true, "the empty TMPDIR hid the agent folder");
+});
+
+test("a writable path under TMPDIR stays writable to the child", async (t) => {
+  const shared = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-shared-auth-")));
+  t.after(() => fs.rmSync(shared, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(shared, "auth.json"), "{}", { mode: 0o600 });
+  const lab = await createLab(t, HANG, { pi: PROBE, wantedEnv: { TMPDIR: os.tmpdir() }, containment: { writablePaths: [shared] } });
+  fs.symlinkSync(path.join(shared, "auth.json"), path.join(lab.dir, "agent", "auth.json"));
+  await runOnce(lab);
+  assert.equal(fs.existsSync(path.join(shared, "probe")), true, "the empty TMPDIR hid the writable path");
+});
