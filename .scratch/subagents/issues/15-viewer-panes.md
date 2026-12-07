@@ -4,7 +4,7 @@
 
 **Blocked by:** none (independent of 13/14)
 
-**Status:** built (merged cf5e0d9 tmux, d20fc4a viewer, b601c17 herdr, 4e44171 fixes). Open: owner's manual check in herdr (tmux and zellij done). zellij built in ticket 16 (2026-12-05).
+**Status:** built (merged cf5e0d9 tmux, d20fc4a viewer, b601c17 herdr, 4e44171 fixes). Manual checks done in tmux, zellij and herdr (2026-12-08). zellij built in ticket 16 (2026-12-05).
 
 ## Decisions (owner, 2026-12-03)
 
@@ -47,7 +47,8 @@ Proof for both amendments: `test/panes.test.ts` ("auto detection picks the inner
 - [x] tmux adapter (CI) (no CI in the repo; runs in `npm test`)
 - [x] herdr: prove a private hc server is isolated (with a control), then build the adapter (`--no-notify` checked by a test)
 - [x] (follow-up ticket) zellij and Ghostty adapters (moved to ticket 16: Ghostty done (5da035a), zellij done 2026-12-05)
-- [ ] manual check on each installed backend (tmux done 2026-12-07: open, live view, close on done, keep on failed, same-session sweep all passed; it found the two bugs fixed under decisions 6 and 7 amended. zellij done 2026-12-08, see ticket 16. Open: herdr)
+- [x] manual check on each installed backend (tmux done 2026-12-07: open, live view, close on done, keep on failed, same-session sweep all passed; it found the two bugs fixed under decisions 6 and 7 amended. zellij done 2026-12-08, see ticket 16. herdr done 2026-12-08: real pi and codex inside a private hc core; the viewer `sa-<id>` opened parented under pi with label `pi-subagents=<run>`, showed the header, counters and tool lines, closed and was removed on done (hello.txt written); on a failed check it stayed (`die_with_parent: false`) showing `failed · the check failed` and `check failed — see subagents_check`; it outlived its pi, and a new session's startup sweep removed it; no herdr notes reached pi's input; control: the real `/run/user/1000/herdr-core/` was unchanged)
+- [ ] follow-up found in the herdr check: the child's bwrap binds `PI_CODING_AGENT_DIR` and then mounts `--tmpfs $TMPDIR` (`src/adapters/pi-process/start-child.ts:175`), so an agent dir under TMPDIR (e.g. `TMPDIR=/tmp`, agent dir in /tmp) is hidden and the child fails with "No API key found". Not seen with the default `~/.pi/agent`. Same risk for `writablePaths` under TMPDIR.
 - [x] `npm run verify` green apart from the known hard-link failures (2026-12-08, after the innermost-viewers merge: 1255 tests, 1251 pass; the only fails are the 4 known hard-link tests)
 
 ## herdr isolation proof (2026-12-03)
