@@ -4,13 +4,13 @@
 
 **Blocked by:** 15 (port, viewer, wiring)
 
-**Status:** done. Ghostty built (owner OK to test with real windows, 2026-12-04); zellij built 2026-12-05 (zellij 0.46.1 installed to ~/.local/bin). Open: owner's manual check inside a real zellij session.
+**Status:** done. Ghostty built (owner OK to test with real windows, 2026-12-04); zellij built 2026-12-05 (zellij 0.46.1 installed to ~/.local/bin). zellij manual check done 2026-12-08.
 
 ## Tasks
 
 - [x] Ghostty: `ghostty --gtk-single-instance=false -e <viewer> --wait-key`, one window per run, tested against real Ghostty with a private HOME/XDG config (test/ghostty-panes.test.ts)
 - [x] zellij: prove a private server is isolated (with a control), then build the adapter (`src/adapters/zellij-panes/zellij-panes.ts`, test/zellij-panes.test.ts, ledger red/green 1419–1426, 6 mutants all caught)
-- [ ] owner's manual check in a real zellij session
+- [x] manual check in zellij (2026-12-08, run by Claude at the owner's request): real pi with the extension and real codex calls, inside a private zellij 0.46.1 server (temp HOME, socket dir, runtime dir and TMPDIR). Passed: a `subagents` tab opens with a live viewer (agent, scope, counters, one line per tool); the viewer closes on `done`; on `failed` it stays, showing `failed · the check failed` and `check failed — see subagents_check`; a new pi session's startup sweep removes the kept viewer (cross-session sweep, ticket 15 decision 7 amended) and leaves the other panes. Note: zellij 0.46 names sockets by session id and resolves `-s <name>` through HOME, so pi must share the zellij server's HOME. That always holds in a real session; the first try failed only because the check gave pi a different HOME.
 
 ## Notes
 

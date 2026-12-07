@@ -4,7 +4,7 @@
 
 **Blocked by:** none (independent of 13/14)
 
-**Status:** built (merged cf5e0d9 tmux, d20fc4a viewer, b601c17 herdr, 4e44171 fixes). Open: owner's manual check. zellij built in ticket 16 (2026-12-05).
+**Status:** built (merged cf5e0d9 tmux, d20fc4a viewer, b601c17 herdr, 4e44171 fixes). Open: owner's manual check in herdr (tmux and zellij done). zellij built in ticket 16 (2026-12-05).
 
 ## Decisions (owner, 2026-12-03)
 
@@ -47,7 +47,7 @@ Proof for both amendments: `test/panes.test.ts` ("auto detection picks the inner
 - [x] tmux adapter (CI) (no CI in the repo; runs in `npm test`)
 - [x] herdr: prove a private hc server is isolated (with a control), then build the adapter (`--no-notify` checked by a test)
 - [x] (follow-up ticket) zellij and Ghostty adapters (moved to ticket 16: Ghostty done (5da035a), zellij done 2026-12-05)
-- [ ] manual check on each installed backend (tmux done 2026-12-07: open, live view, close on done, keep on failed, same-session sweep all passed; it found the two bugs fixed under decisions 6 and 7 amended. Open: herdr and zellij)
+- [ ] manual check on each installed backend (tmux done 2026-12-07: open, live view, close on done, keep on failed, same-session sweep all passed; it found the two bugs fixed under decisions 6 and 7 amended. zellij done 2026-12-08, see ticket 16. Open: herdr)
 - [x] `npm run verify` green apart from the known hard-link failures (2026-12-08, after the innermost-viewers merge: 1255 tests, 1251 pass; the only fails are the 4 known hard-link tests)
 
 ## herdr isolation proof (2026-12-03)
