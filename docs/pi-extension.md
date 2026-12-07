@@ -43,10 +43,10 @@ These keys are read from user configuration only; project-local `.pi/subagents.j
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Turns viewer panes on. |
-| `backend` | `"auto"` | `"herdr"`, `"tmux"`, `"ghostty"` or `"auto"`. Auto picks the innermost terminal: herdr (`$HC_TERMINAL_SOCKET`), then tmux (`$TMUX`), then zellij (`$ZELLIJ`), then Ghostty (`$TERM_PROGRAM=ghostty`). |
+| `backend` | `"auto"` | `"herdr"`, `"tmux"`, `"zellij"`, `"ghostty"` or `"auto"`. Auto picks the innermost terminal: herdr (`$HC_TERMINAL_SOCKET`), then tmux (`$TMUX`), then zellij (`$ZELLIJ`), then Ghostty (`$TERM_PROGRAM=ghostty`). |
 | `max` | `4` | Most viewers open at once. Later runs stay headless. |
 
-zellij is an accepted name but not built yet (ticket 16): auto detection that lands on it, or naming it, leaves runs headless. A named backend that is not present (no `$HC_TERMINAL_SOCKET`, no `$TMUX`, or for Ghostty neither `$DISPLAY` nor `$WAYLAND_DISPLAY`) also leaves runs headless.
+zellij viewers are named panes in one `subagents` tab of the session pi runs in (`$ZELLIJ_SESSION_NAME`). A named backend that is not present (no `$HC_TERMINAL_SOCKET`, no `$TMUX`, no `$ZELLIJ_SESSION_NAME`, or for Ghostty neither `$DISPLAY` nor `$WAYLAND_DISPLAY`) leaves runs headless.
 
 Ghostty on Linux has no pane API and no way to close a window from outside, so each viewer opens in its own window (`ghostty --gtk-single-instance=false -e <viewer> --wait-key`), a separate Ghostty process that never joins your open Ghostty. The window gets only the display, the XDG dirs, `PATH` and `HOME`. A run that ends `done` or `unverified` closes its window, because the viewer exits; any other ending leaves the window open until you press a key in it. The next supervisor start can't remove those windows. In each case nothing errors; the supervisor journals one note.
 
