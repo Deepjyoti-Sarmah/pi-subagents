@@ -48,7 +48,7 @@ Proof for both amendments: `test/panes.test.ts` ("auto detection picks the inner
 - [x] herdr: prove a private hc server is isolated (with a control), then build the adapter (`--no-notify` checked by a test)
 - [x] (follow-up ticket) zellij and Ghostty adapters (moved to ticket 16: Ghostty done (5da035a), zellij done 2026-12-05)
 - [ ] manual check on each installed backend (tmux done 2026-12-07: open, live view, close on done, keep on failed, same-session sweep all passed; it found the two bugs fixed under decisions 6 and 7 amended. Open: herdr and zellij)
-- [x] `npm run verify` green apart from the known hard-link failures (2026-12-06: 1252 tests, 1248 pass; the only fails are the 4 known hard-link tests)
+- [x] `npm run verify` green apart from the known hard-link failures (2026-12-08, after the innermost-viewers merge: 1255 tests, 1251 pass; the only fails are the 4 known hard-link tests)
 
 ## herdr isolation proof (2026-12-03)
 
