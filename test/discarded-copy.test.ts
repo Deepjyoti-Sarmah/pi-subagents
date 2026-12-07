@@ -23,6 +23,12 @@ const frozenLeft = (lab: Lab): string[] => fs.readdirSync(path.join(lab.stateDir
 const state = (directory: string): string =>
   execFileSync("sh", ["-c", "find . -printf '%p %y %m\\n' | sort; find . -type f | sort | xargs cksum"], { cwd: directory, encoding: "utf8" });
 
+/**
+ * A contained check sees its copy as its own mount, and Linux refuses a hard link across mounts (EXDEV). Hard links out
+ * of a copy can be made only by an uncontained check (no bwrap, `allowUncontained`), so the discard tests run that way.
+ */
+const UNCONTAINED = { containment: { bwrapPath: "/nonexistent/bwrap", allowUncontained: true } } as const;
+
 /** Not to be removed before the directory is opened up. */
 const SHUT = "mkdir shut && mv dep shut && chmod 0 shut";
 
@@ -33,7 +39,7 @@ const HARD_LINKS: [string, (outside: string, lab: Lab) => string][] = [
 ];
 for (const [what, link] of HARD_LINKS) {
   test(`discarding a copy into which a check hard-linked ${what} changes no mode there`, async (t) => {
-    const lab = await createLab(t, writeThenFinish("good"));
+    const lab = await createLab(t, writeThenFinish("good"), UNCONTAINED);
     const outside = path.join(lab.dir, "outside");
     repository(path.join(outside, "other"));
     fs.writeFileSync(path.join(outside, "blob"), "b", { mode: 0o444 });
@@ -48,6 +54,15 @@ for (const [what, link] of HARD_LINKS) {
     assert.deepEqual(frozenLeft(lab), [], "a copy was left behind");
   });
 }
+
+test("a contained check cannot hard-link a file from outside its copy", async (t) => {
+  const lab = await createLab(t, writeThenFinish("good"));
+  const outside = path.join(lab.dir, "outside");
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside, "blob"), "b", { mode: 0o444 });
+  const run = await judged(lab, `ln ${outside}/blob dep 2>&1; test ! -e dep`);
+  assert.equal(run.state, "done", `the link was made: ${run.check?.output}`);
+});
 
 test("a copy with nested directories that cannot be read, or not be written, is removed", async (t) => {
   const lab = await createLab(t, writeThenFinish("good"));
@@ -186,7 +201,7 @@ for (const [what, failing, code, make, all] of STOPS) {
 }
 
 test("discarding a copy opens up no hard link whose directory is shut meanwhile", async (t) => {
-  const lab = await createLab(t, writeThenFinish("good"));
+  const lab = await createLab(t, writeThenFinish("good"), UNCONTAINED);
   const outside = path.join(lab.dir, "outside");
   fs.mkdirSync(outside);
   fs.writeFileSync(path.join(outside, "f"), "outside", { mode: 0o400 });

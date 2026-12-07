@@ -206,3 +206,7 @@ Decided by the user on 2026-11-24 (round 3):
 
 - This ticket fixes the private-file removal failure, failing test first: the run ends normally and the failure is recorded in the journal and the result. The gate exception does not cover this change. The retry at next start is ticket 04's.
 - Known limits of this ticket, fixed in 06: the default scope lets a child rewrite its check; no final scope comparison; a write through a pre-existing hard link changes a file outside the root.
+
+## Hard-link discard tests (2026-12-08)
+
+The four hard-link tests in `test/discarded-copy.test.ts` had failed since checks became contained (ticket 06, 158640a). A contained check sees its copy as its own bind mount, and Linux refuses a hard link across mounts (EXDEV), so the check's `ln` failed before discarding was ever reached. Only an uncontained check (no bwrap, `allowUncontained`) can hard-link out of its copy, so those four tests now run that way, where discarding is still the only guard; their controls (link count 2, EACCES) show the case is reached. A new test, "a contained check cannot hard-link a file from outside its copy", shows the contained case. The file is 23/23 green.
