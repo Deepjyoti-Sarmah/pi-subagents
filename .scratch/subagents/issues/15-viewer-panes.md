@@ -4,7 +4,7 @@
 
 **Blocked by:** none (independent of 13/14)
 
-**Status:** done (2026-12-08), signed off by the owner. Built (merged cf5e0d9 tmux, d20fc4a viewer, b601c17 herdr, 4e44171 fixes). Manual checks done in tmux, zellij and herdr (2026-12-08). zellij built in ticket 16 (2026-12-05).
+**Status:** done (2026-12-08), signed off by the owner. Built (merged cf5e0d9 tmux, d20fc4a viewer, b601c17 herdr, 4e44171 fixes). Manual checks done in tmux, zellij, herdr and Ghostty (2026-12-08). zellij built in ticket 16 (2026-12-05).
 
 ## Decisions (owner, 2026-12-03)
 
@@ -70,3 +70,7 @@ Amended (owner decision 2026-12-04): the check output is dropped from the event 
 A resumed run opens a fresh viewer exactly like a new run: same cap, same close/keep rules. The crashed run's stale viewer is closed by the startup sweep before anything resumes. The old pane is never reattached. Resume itself is unchanged (ticket 04 and ticket 12 settle what can be resumed).
 
 The existing code already did this, because `resume` goes through the same spawn path and the sweep covers every restored run. Proof in `test/panes.test.ts` ("a resumed run opens a fresh viewer after the crashed run's stale viewer is closed"): green 1466; mutants killed: resume opens no viewer 1467, sweep keeps a crashed run's viewer 1468.
+
+## Ghostty manual check (2026-12-08)
+
+Real Ghostty windows, opened by a private Ghostty (temporary HOME and config) from a temporary test file, with fakePi children and no model calls. Done run: its window opened and closed by itself when the run ended done (about 10 s). Failed run: its window stayed open after the run failed and the supervisor closed, and it closed on a key press (owner pressed it). Owner saw: `writer`, `scope: whole root`, `requests 4 · tokens 0 · elapsed 10s`, tool lines `write`, `finish` ×3 (the first finish, then the repair turns after the failed check), then `failed · the check failed`, `check failed — see subagents_check`, `press a key to close`. Tokens are 0 because the fake provider reports none. The temporary file was deleted afterwards.
