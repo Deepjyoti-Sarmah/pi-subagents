@@ -4,7 +4,7 @@
 
 **Blocked by:** none (independent of 13/14)
 
-**Status:** built (merged cf5e0d9 tmux, d20fc4a viewer, b601c17 herdr, 4e44171 fixes). Manual checks done in tmux, zellij and herdr (2026-12-08). zellij built in ticket 16 (2026-12-05).
+**Status:** done (2026-12-08), signed off by the owner. Built (merged cf5e0d9 tmux, d20fc4a viewer, b601c17 herdr, 4e44171 fixes). Manual checks done in tmux, zellij and herdr (2026-12-08). zellij built in ticket 16 (2026-12-05).
 
 ## Decisions (owner, 2026-12-03)
 
