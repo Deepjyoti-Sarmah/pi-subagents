@@ -2,6 +2,8 @@
 
 Subagents for the [pi](https://github.com/earendil-works/pi) coding agent. The parent pi session hands a task to a child pi process, and a supervisor decides whether the work is done by running a check itself. The child's own claim that it finished is never taken as evidence.
 
+![pi-subagents demo: pi hands a task to a writer subagent, a live viewer pane follows it, and the supervisor's own test run decides it is done](docs/demo.gif)
+
 Built for pi 1.6.0 and Node 22.19 or later. No runtime dependencies.
 
 ## What it does
